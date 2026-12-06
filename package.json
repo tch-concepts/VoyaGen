@@ -18,7 +18,7 @@
     "schema"
   ],
   "author": "TCH Concepts",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "devDependencies": {
     "ajv": "^8.17.1",
     "js-yaml": "4.1.0"

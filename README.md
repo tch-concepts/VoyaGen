@@ -121,3 +121,9 @@ https://tch-concepts.github.io/VoyaGen/?data=https://drive.google.com/uc?export=
 3. timeline 中請善用 notes 欄位補充實用的旅遊資訊（票價、注意事項等）
 4. 若有多人分頭行動的情境，請使用 split 類型
 ```
+
+## License
+
+Copyright (C) 2026 TCH Concepts
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License version 3 as published by the Free Software Foundation. This program is distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE) for details.
