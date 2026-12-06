@@ -57,11 +57,11 @@
         <div class="bg-white rounded-3xl border border-slate-100 shadow-xl p-8 md:p-10 space-y-8">
             <div>
                 <h1 class="text-3xl font-black text-slate-900 mb-3 tracking-tight">隱私權政策</h1>
-                <p class="text-xs text-slate-400">最後更新日期：2026 年 7 月 25 日</p>
+                <p class="text-xs text-slate-400">最後更新日期：2026 年 12 月 6 日</p>
             </div>
 
             <p class="text-sm leading-relaxed text-slate-600">
-                歡迎使用 <strong>VoyaGen</strong>！我們非常重視您的隱私，因此我們將本應用程式設計為一個完全<strong>無伺服器</strong>運作的前端靜態工具。這意味著您的所有資料都掌握在您自己手中。以下是我們的隱私權說明：
+                歡迎使用 <strong>VoyaGen</strong>！我們非常重視您的隱私。本應用程式為以前端靜態網頁為主的工具，您的行程檔案儲存於您個人的 Google 雲端硬碟。以下是我們的隱私權說明：
             </p>
 
             <hr class="border-slate-100">
@@ -70,10 +70,10 @@
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-server text-indigo-600 text-base"></i>
-                    <span>1. 我們不收集任何資料</span>
+                    <span>1. 資料的處理方式</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    VoyaGen 沒有任何後端資料庫或伺服器。我們<strong>不會收集、不會儲存、也不會分析</strong>您的行程內容、Google 帳號資訊、對話記錄或任何個人身分資料。本專案的程式碼完全開源於 GitHub，接受公開檢視。
+                    VoyaGen 本身未設置資料庫，亦未自行架設網站後端。您登入後，行程檔案儲存於您個人的 Google 雲端硬碟。於下列兩種情形，VoyaGen 會改由開發者個人帳號的 Google Apps Script 讀取 Google 雲端硬碟中的行程（詳見第 5 節）：（一）您未登入而開啟分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時僅傳送檔案 ID，不傳送您的登入憑證；行程內容僅於讀取成功時經過該程式。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。開啟其他網址的行程檔案時，亦不經過該程式。本專案的程式碼於 GitHub 開放原始碼，接受公開檢視。
                 </p>
             </div>
 
@@ -84,7 +84,13 @@
                     <span>2. 資料儲存與存取 (Google Drive)</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    當您連結 Google 帳號後，您建立的所有行程檔案均直接且唯一儲存在您個人的 <strong>Google 雲端硬碟 (Google Drive)</strong> 中。我們僅申請並使用 <code>drive.file</code> 權限範圍，這代表 VoyaGen 僅能讀取與寫入「由 VoyaGen 建立或開啟的特定檔案」，無權且無法存取您雲端硬碟中的其他任何私密檔案。
+                    當您連結 Google 帳號後，您建立的所有行程檔案均直接且唯一儲存在您個人的 <strong>Google 雲端硬碟 (Google Drive)</strong> 中。就雲端硬碟而言，我們僅申請 <code>drive.file</code> 權限範圍，這代表 VoyaGen 僅能讀取與寫入「由 VoyaGen 建立或開啟的特定檔案」，無權且無法存取您雲端硬碟中的其他任何私密檔案。您登入時，VoyaGen 另會請求 <code>openid</code>、<code>profile</code>、<code>email</code> 權限（用於顯示您的帳號名稱、電子郵件及大頭貼），以及使用 Gemini 的權限（用於第 4 節的 AI 功能）。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    新行程儲存於 VoyaGen 在您雲端硬碟中的「VoyaGen_Itineraries」資料夾，預設不開放連結：可檢視的人為您本人，以及您在 Google 雲端硬碟另行指定的人。若該資料夾設有「知道連結的人」的共用設定，存入其中的新行程亦將隨之公開。因此您登入後，VoyaGen 會嘗試移除該資料夾上的此項設定；移除後，原本僅靠該資料夾連結檢視的檔案將無法再以連結開啟。若無法移除，VoyaGen 將暫不在該資料夾中建立新行程，並請您至雲端硬碟將其改為「限制」；若無法確認其共用設定，亦暫不建立，並請您稍後再試。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    您點選「分享」時，VoyaGen 會嘗試為該檔案加上「知道連結的人都能檢視」的權限；設定成功後，取得連結的人方可檢視，且無須登入。點選「停止分享」，將移除該檔案上「知道連結的人可檢視」的設定，無論該設定是由 VoyaGen 加上，或由您自行在 Google 雲端硬碟加上；其他共用設定（指定的人、可編輯的連結等）不受影響。停止分享無法收回他人已取得的內容。
                 </p>
             </div>
 
@@ -95,7 +101,7 @@
                     <span>3. Google 帳號授權與驗證</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    VoyaGen 使用 Google 官方的安全登入 SDK (Google Identity Services)。當您進行登入授權時，登入憑證的驗證均直接在 Google 的安全網域內完成。VoyaGen 在瀏覽器端僅會獲取臨時的存取權杖 (Access Token) 以呼叫 Google APIs。此權杖僅留存於您的本機記憶體中，關閉網頁或登出後即失效，絕不會傳送給任何第三方。
+                    VoyaGen 使用 Google 官方的安全登入 SDK (Google Identity Services)。當您進行登入授權時，登入憑證的驗證均直接在 Google 的安全網域內完成。VoyaGen 在瀏覽器端僅會獲取臨時的存取權杖 (Access Token) 以呼叫 Google APIs。此權杖及您的基本個人資料（姓名、電子郵件、大頭貼網址）將儲存於您瀏覽器的 localStorage，於您登出時，或權杖到期後 VoyaGen 下次檢查時清除；關閉網頁並不會清除。此權杖僅用於呼叫 Google 的服務。
                 </p>
             </div>
 
@@ -103,18 +109,41 @@
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-robot text-indigo-600 text-base"></i>
-                    <span>4. AI 行程生成服務 (Gemini)</span>
+                    <span>4. AI 行程服務 (Gemini)</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    本網站的 AI 行程規劃功能是透過 Google 提供的 Gemini API 服務完成。您輸入的行程目的地與描述，將直接送往 Google 伺服器進行 AI 生成。這項過程同樣完全由您的 Google 登入帳號授權（或您自行設定的專屬中繼服務）直接與 Google API 進行通信，VoyaGen 亦不會轉載或存檔這些對話。
+                    AI 功能使用 Google 提供的 Gemini API。網頁將以您的 Google 登入授權，直接將請求傳送至 Google 的伺服器，不經過 VoyaGen 或開發者的其他伺服器。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    <strong>開啟 AI 助理：</strong>您於行程頁展開 AI 助理時，網頁會先向 Google 查詢可用的模型清單。此請求附有您的 Google 登入授權及本應用程式的專案編號，不含行程或聊天內容。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    <strong>AI 產生新行程：</strong>您於表單填寫的目的地、天數、日期及行程草稿，將傳送至 Google 的 Gemini 以產生行程。儲存成功時，所產生的行程將儲存於您的 Google 雲端硬碟。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    <strong>AI 聊天修改：</strong>您於行程頁使用 AI 助理修改行程時，<strong>整份行程的內容</strong>將連同您輸入的指令，一併直接傳送至 Google 的 Gemini，而非僅傳送您欲修改的部分。儲存成功時，修改後的行程將存回您的 Google 雲端硬碟；聊天內容僅顯示於目前的網頁，VoyaGen 不另行儲存。
                 </p>
             </div>
 
             <!-- Section 5 -->
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-globe text-indigo-600 text-base"></i>
+                    <span>5. 外部服務與中繼</span>
+                </h3>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    於下列情形，網頁會將檔案 ID 傳送至由開發者個人 Google 帳號部署的 Google Apps Script，由其讀取檔案後，將內容回傳至您的瀏覽器：（一）您未登入而開啟 Google 雲端硬碟的分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時僅傳送檔案 ID，不傳送您的登入憑證；行程內容僅於讀取成功時經過此中繼。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。此中繼是否留存紀錄，取決於 Google Apps Script 平台及開發者的設定，本政策不就此作出承諾。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
+                    此外，網頁會自外部網址載入資源，包括 Google（登入元件、字型與大頭貼圖片）、Tailwind CSS 的 CDN，以及 cdnjs（圖示與 YAML 解析套件）。開啟其他網址的行程檔案時，瀏覽器將直接向檔案來源取得檔案；GitHub 檔案頁的網址會先轉換為原始檔網址。載入時，上述服務及網站可能收到您的 IP 位址及瀏覽器資訊。
+                </p>
+            </div>
+
+            <!-- Section 6 -->
+            <div class="space-y-3">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-envelope text-indigo-600 text-base"></i>
-                    <span>5. 聯絡我們</span>
+                    <span>6. 聯絡我們</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
                     如果您對本應用程式的隱私政策或程式碼運作方式有任何疑問，歡迎隨時透過以下電子郵件與我們聯絡：
@@ -130,7 +159,7 @@
     <footer class="py-6 border-t border-slate-200 bg-white text-center text-xs text-slate-400">
         <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <div>
-                © 2026 TCH Concepts. All rights reserved.
+                © 2026 TCH Concepts. Licensed under GPL-3.0.
             </div>
             <div class="flex items-center gap-3">
                 <a href="privacy.html" class="hover:text-slate-600">隱私權政策</a>
