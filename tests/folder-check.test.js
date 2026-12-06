@@ -85,6 +85,14 @@ const cases = [
     ['200 但權限清單不是陣列', () => makeRes(200, () => ({ permissions: 'x' })), UNKNOWN, 0],
     ['500', () => makeRes(500, () => ({})), UNKNOWN, 0],
     ['發不出請求', () => { throw new TypeError('Failed to fetch'); }, UNKNOWN, 0],
+    ['200 但清單是 [null]', () => makeRes(200, () => ({ permissions: [null] })), UNKNOWN, 0],
+    ['200 但清單裡有 null 和正常的人', () => makeRes(200, () => ({ permissions: [null, { id: 'u', type: 'user', role: 'owner' }] })), UNKNOWN, 0],
+    ['200 但清單裡有沒有 type 的物件', () => makeRes(200, () => ({ permissions: [{ id: 'x', role: 'reader' }] })), UNKNOWN, 0],
+    ['200 但清單裡有字串', () => makeRes(200, () => ({ permissions: ['anyone'] })), UNKNOWN, 0],
+    ['200 但清單裡有陣列', () => makeRes(200, () => ({ permissions: [[]] })), UNKNOWN, 0],
+    ['200 但 type 是空字串', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: '' }] })), UNKNOWN, 0],
+    ['指定的人、群組、網域 (不公開)', () => makeRes(200, () => ({ permissions: [{ id: 'u', type: 'user', role: 'owner' }, { id: 'g', type: 'group', role: 'reader' }, { id: 'd', type: 'domain', role: 'reader' }] })), null, 1],
+    ['空清單 (不公開)', () => makeRes(200, () => ({ permissions: [] })), null, 1],
     ['確認仍公開', () => makeRes(200, () => ({ permissions: [{ id: 'anyoneWithLink', type: 'anyone', role: 'reader', allowFileDiscovery: false }] })), PUBLIC, 0],
     ['確認不公開', () => makeRes(200, () => ({ permissions: [{ id: 'owner', type: 'user', role: 'owner' }] })), null, 1],
 ];
@@ -133,7 +141,38 @@ async function cleanup(bodyFn, status = 200) {
 }
 await test('清理：200 但缺少權限清單 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({})), false); });
 await test('清理：200 但本文不是 JSON -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => { throw new SyntaxError('x'); }), false); });
-await test('清理：200 但清單裡有 null -> 不丟錯，照常處理', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [null, { type: 'user' }] })), true); });
+await test('清理：清單裡有 null -> 不算清理完成，下次重試', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [null, { type: 'user' }] })), false); });
+await test('清理：清單是 [null] -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [null] })), false); });
+await test('清理：清單裡有沒有 type 的物件 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [{ id: 'x', role: 'reader' }] })), false); });
+await test('清理：要移除的連結權限沒有 ID -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [{ type: 'anyone', role: 'reader', allowFileDiscovery: false }] })), false); });
+await test('清理：指定的人、群組、網域、可搜尋的公開 -> 都不碰，算清理完成', async () => {
+    assert.strictEqual(await cleanup(() => ({ permissions: [
+        { id: 'u', type: 'user', role: 'owner' }, { id: 'g', type: 'group', role: 'reader' },
+        { id: 'd', type: 'domain', role: 'reader' }, { id: 'a', type: 'anyone', role: 'reader', allowFileDiscovery: true },
+    ] })), true);
+});
+
+// 清理遇到看不懂的清單：下次取用資料夾時會再清理一次 (沒有被記成已清理)
+await test('清理沒完成時，下一次建檔會再清理一次', async () => {
+    let reads = 0;
+    const { ctx, calls } = load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
+    const base = ctx.fetch;
+    ctx.fetch = async (url, opt) => {
+        if (String(url).includes('/FOLDER1/permissions?')) {
+            reads++;
+            if (reads === 1) return makeRes(200, () => ({ permissions: [null] }));    // 第一次清理：看不懂
+            return makeRes(200, () => ({ permissions: [] }));
+        }
+        return base(url, opt);
+    };
+    let m1 = null, m2 = null;
+    try { await ctx.voyaDrive.saveItineraryToDrive('T', trip); } catch (e) { m1 = e.message; }
+    try { await ctx.voyaDrive.saveItineraryToDrive('T', trip); } catch (e) { m2 = e.message; }
+    // 第 1 次：清理 (看不懂) + 建檔前確認 (空清單) -> 建立；第 2 次：再清理一次 + 確認 -> 建立
+    assert.strictEqual(m1, null); assert.strictEqual(m2, null);
+    assert.strictEqual(reads, 4, `讀權限 ${reads} 次`);
+    assert.strictEqual(calls.uploads, 2);
+});
 await test('清理：沒有公開連結 -> 清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [] })), true); });
 
 console.log(failed === 0 ? `\n🎉 通過所有 ${passed} 個單元測試！` : `\n${failed} 個失敗`);
