@@ -48,6 +48,37 @@ for (const [name, input, normalized, id] of supported) {
     });
 }
 
+// 1b. 這一版的寫法：真網站前有帳號、結尾一個點、預設連接埠、雙斜線開頭、前後有換行或 Tab
+const RAW = 'https://raw.githubusercontent.com/u/r/main/a.yaml';
+const extra = [
+    ['真 Drive 網站前有使用者名稱', `https://reader@drive.google.com/file/d/${ID}/view`, DIRECT, ID],
+    ['真 Drive 網站前有帳號密碼', `https://reader:secret@drive.google.com/file/d/${ID}/view`, DIRECT, ID],
+    ['帳號裡有編碼過的 @', `https://a%40b@drive.google.com/file/d/${ID}/view`, DIRECT, ID],
+    ['真 GitHub 網站前有使用者名稱', 'https://reader@github.com/u/r/blob/main/a.yaml', RAW, null],
+    ['真 GitHub 網站前有帳號密碼', 'https://reader:secret@github.com/u/r/blob/main/a.yaml', RAW, null],
+    ['Drive 網站名稱結尾一個點', `https://drive.google.com./file/d/${ID}/view`, DIRECT, ID],
+    ['Docs 網站名稱結尾一個點', `https://docs.google.com./uc?export=download&id=${ID}`, DIRECT, ID],
+    ['lh3 網站名稱結尾一個點', `https://lh3.googleusercontent.com./d/${ID}`, DIRECT, ID],
+    ['GitHub 網站名稱結尾一個點', 'https://github.com./u/r/blob/main/a.yaml', RAW, null],
+    ['https 的 :443', `https://drive.google.com:443/file/d/${ID}/view`, DIRECT, ID],
+    ['http 的 :80', `http://drive.google.com:80/file/d/${ID}/view`, DIRECT, ID],
+    ['GitHub https 的 :443', 'https://github.com:443/u/r/blob/main/a.yaml', RAW, null],
+    ['雙斜線開頭的 Drive', `//drive.google.com/file/d/${ID}/view`, DIRECT, ID],
+    ['雙斜線開頭的 GitHub', '//github.com/u/r/blob/main/a.yaml', RAW, null],
+    ['前後有換行和 Tab', `\n\thttps://drive.google.com/file/d/${ID}/view\t\n`, DIRECT, ID],
+    ['網址中間有換行 (瀏覽器會去掉)', `https://drive.google.com/file/d/${ID}\n/view`, DIRECT, ID],
+    ['uc 的參數順序反過來', `https://drive.google.com/uc?id=${ID}&export=download`, DIRECT, ID],
+    ['GitHub 網站名稱大寫', 'https://GitHub.com/u/r/blob/main/a.yaml', RAW, null],
+];
+for (const [name, input, normalized, id] of extra) {
+    check(`支援：${name}`, () => {
+        const out = normalizeDataUrl(input);
+        assert.strictEqual(out, normalized);
+        assert.strictEqual(voyaUrl.driveFileIdFromUrl(out), id);
+        assert.ok(!/reader|secret|a%40b/.test(out), '轉換後的網址不可以有帳號密碼');
+    });
+}
+
 // 2. 舊的分享連結：?data= 後面是 App 產生的直連網址 (有編碼)
 check('舊分享連結 ?data=(編碼過的直連網址) 照舊能開', () => {
     const shared = `https://tch-concepts.github.io/VoyaGen/?data=${encodeURIComponent(DIRECT)}`;
@@ -63,8 +94,26 @@ const lookalikes = [
     `https://example.com/a.yaml?src=${encodeURIComponent(DIRECT)}`,
     `https://example.com/a.yaml#https://drive.google.com/file/d/${ID}`,
     `https://drive.google.com@example.com/file/d/${ID}/view`,
-    `https://user:pass@drive.google.com/file/d/${ID}/view`,
+    `https://reader@drive.google.com@example.org/file/d/${ID}/view`,
+    `https://example.org\\@drive.google.com/file/d/${ID}/view`,
     `https://mydrive.google.com/file/d/${ID}/view`,
+    `https://drive.google.com../file/d/${ID}/view`,        // 結尾兩個點
+    `https://github.com../u/r/blob/main/a.yaml`,
+    `https://drive.google.com:8443/file/d/${ID}/view`,     // 非預設連接埠
+    `http://drive.google.com:443/file/d/${ID}/view`,       // http 的 443 不是預設
+    `https://github.com:8443/u/r/blob/main/a.yaml`,
+    `https://drive.google.com//file//d/${ID}`,              // 多餘的斜線
+    `https://drive.google.com/file//d/${ID}/view`,
+    `https://drive.google.com//uc?export=download&id=${ID}`,
+    `https://[::1]/file/d/${ID}/view`,                      // IPv6
+    `https://xn--drve-m9d.google.com/file/d/${ID}/view`,    // 西里爾字母的 і
+    `/DRIVE.Google.com/file/d/LocalOnly/view`,              // 站內路徑
+    `/drive.google.com/file/d/LocalOnly/view`,
+    `/GitHub.com/u/r/blob/main/trip.yaml`,
+    `/github.com/u/r/blob/main/trip.yaml`,
+    `\\drive.google.com/file/d/LocalOnly/view`,             // 反斜線開頭 = 站內路徑
+    `ftp://github.com/u/r/blob/main/a.yaml`,
+    `ftp://docs.google.com/uc?export=download&id=${ID}`,
     `https://evil-drive.google.com.attacker.net/uc?export=download&id=${ID}`,
     `https://example.com/lh3.googleusercontent.com/d/${ID}`,
     `https://lh3.googleusercontent.com.example.com/d/${ID}`,
@@ -81,7 +130,7 @@ const lookalikes = [
 ];
 for (const input of lookalikes) {
     check(`不認成 Drive／GitHub：${input.slice(0, 70)}`, () => {
-        assert.strictEqual(normalizeDataUrl(input), input);
+        assert.strictEqual(normalizeDataUrl(input), input.trim());
         assert.strictEqual(voyaUrl.driveFileIdFromUrl(input), null);
         assert.strictEqual(voyaUrl.githubRawUrl(input), null);
     });
