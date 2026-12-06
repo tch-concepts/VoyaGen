@@ -744,11 +744,10 @@ async function init(forceReload = false) {
         let headers = {};
         let finalUrl = dataUrl;
 
-        const gDriveIdMatch = dataUrl.match(/lh3\.googleusercontent\.com\/d\/([^/?#]+)/) ||
-            dataUrl.match(/(?:drive|docs)\.google\.com\/uc\?export=download&id=([^&]+)/) ||
-            dataUrl.match(/(?:drive|docs)\.google\.com\/file\/d\/([^/?#]+)/);
-
-        const fileId = gDriveIdMatch ? gDriveIdMatch[1] : null;
+        // 只有網站名稱真的是 Google 雲端硬碟的網址才當成 Drive 檔 (判斷在 url-parser.js，和 normalizeDataUrl 共用)；
+        // 其他網址照原樣由瀏覽器直接取檔，不經中繼、不帶 Google 授權
+        const fileId = (window.voyaUrl && typeof window.voyaUrl.driveFileIdFromUrl === 'function')
+            ? window.voyaUrl.driveFileIdFromUrl(dataUrl) : null;
         if (fileId && !voyaSafe.isValidDriveId(fileId)) {
             throw new Error('網址裡的 Google Drive 檔案 ID 格式不正確。');
         }
