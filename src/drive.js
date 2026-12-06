@@ -126,11 +126,13 @@ async function findOrCreateAppFolders(ctx) {
 const FOLDER_PUBLIC_MSG = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
 const FOLDER_UNKNOWN_MSG = '無法確認資料夾的共用設定，請稍後再試。';
 
-// 權限清單看得懂：有 permissions 陣列，而且每一筆都是物件、type 是非空的文字。
-// 只要有一筆看不懂 (null、不是物件、沒有 type)，整份都算「無法確認」
+// 權限清單看得懂：有 permissions 陣列，而且每一筆都是物件、type 是認得的種類。
+// 只要有一筆看不懂 (null、不是物件、沒有 type、陌生的 type)，整份都算「無法確認」
+// Drive 的權限種類只有這四種；空白、前後有空白、其他文字都算看不懂
+const KNOWN_PERMISSION_TYPES = ['user', 'group', 'domain', 'anyone'];
 function isReadablePermissionList(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.permissions)) return false;
-    return data.permissions.every(p => p && typeof p === 'object' && !Array.isArray(p) && typeof p.type === 'string' && p.type !== '');
+    return data.permissions.every(p => p && typeof p === 'object' && !Array.isArray(p) && KNOWN_PERMISSION_TYPES.includes(p.type));
 }
 
 /**

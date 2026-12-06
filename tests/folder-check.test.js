@@ -91,6 +91,13 @@ const cases = [
     ['200 但清單裡有字串', () => makeRes(200, () => ({ permissions: ['anyone'] })), UNKNOWN, 0],
     ['200 但清單裡有陣列', () => makeRes(200, () => ({ permissions: [[]] })), UNKNOWN, 0],
     ['200 但 type 是空字串', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: '' }] })), UNKNOWN, 0],
+    ['200 但 type 只有空白', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: '  ' }] })), UNKNOWN, 0],
+    ['200 但 type 前後有空白', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: ' user ' }] })), UNKNOWN, 0],
+    ['200 但 type 是陌生文字', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: 'unrecognized' }] })), UNKNOWN, 0],
+    ['200 但 type 是大寫', () => makeRes(200, () => ({ permissions: [{ id: 'x', type: 'USER' }] })), UNKNOWN, 0],
+    ['200 但正常的人之外有一筆陌生 type', () => makeRes(200, () => ({ permissions: [{ id: 'u', type: 'user', role: 'owner' }, { id: 'x', type: 'unrecognized' }] })), UNKNOWN, 0],
+    ['只有 type: user 也能建立', () => makeRes(200, () => ({ permissions: [{ type: 'user' }] })), null, 1],
+    ['選填欄位不影響 (emailAddress、domain、permissionDetails)', () => makeRes(200, () => ({ permissions: [{ id: 'u', type: 'user', role: 'owner', emailAddress: 'a@x' }, { id: 'd', type: 'domain', role: 'reader', domain: 'x.com', permissionDetails: [] }] })), null, 1],
     ['指定的人、群組、網域 (不公開)', () => makeRes(200, () => ({ permissions: [{ id: 'u', type: 'user', role: 'owner' }, { id: 'g', type: 'group', role: 'reader' }, { id: 'd', type: 'domain', role: 'reader' }] })), null, 1],
     ['空清單 (不公開)', () => makeRes(200, () => ({ permissions: [] })), null, 1],
     ['確認仍公開', () => makeRes(200, () => ({ permissions: [{ id: 'anyoneWithLink', type: 'anyone', role: 'reader', allowFileDiscovery: false }] })), PUBLIC, 0],
@@ -134,9 +141,14 @@ await test('讀本文成功後換了帳號 -> 登入狀態已變更，不建立'
 });
 
 // 背景清理那一段：缺少權限清單時不能當成清理完成
+// 記下每一次 DELETE 的目標 (cleanup.deleted)，讀權限的請求回 bodyFn，刪除回 204
 async function cleanup(bodyFn, status = 200) {
     const { ctx } = load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
-    ctx.fetch = async () => makeRes(status, bodyFn);
+    cleanup.deleted = [];
+    ctx.fetch = async (url, opt = {}) => {
+        if ((opt.method || 'GET').toUpperCase() === 'DELETE') { cleanup.deleted.push(String(url).split('/permissions/')[1]); return makeRes(204, () => ({})); }
+        return makeRes(status, bodyFn);
+    };
     return vm.runInContext('removeFolderPublicPermission', ctx)('FOLDER1', 'tokA');
 }
 await test('清理：200 但缺少權限清單 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({})), false); });
@@ -145,12 +157,26 @@ await test('清理：清單裡有 null -> 不算清理完成，下次重試', as
 await test('清理：清單是 [null] -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [null] })), false); });
 await test('清理：清單裡有沒有 type 的物件 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [{ id: 'x', role: 'reader' }] })), false); });
 await test('清理：要移除的連結權限沒有 ID -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [{ type: 'anyone', role: 'reader', allowFileDiscovery: false }] })), false); });
-await test('清理：指定的人、群組、網域、可搜尋的公開 -> 都不碰，算清理完成', async () => {
+await test('清理：指定的人、群組、網域、可搜尋的公開 -> 都不刪，算清理完成', async () => {
     assert.strictEqual(await cleanup(() => ({ permissions: [
         { id: 'u', type: 'user', role: 'owner' }, { id: 'g', type: 'group', role: 'reader' },
         { id: 'd', type: 'domain', role: 'reader' }, { id: 'a', type: 'anyone', role: 'reader', allowFileDiscovery: true },
     ] })), true);
+    assert.deepStrictEqual(cleanup.deleted, []);
 });
+await test('清理：只刪不可搜尋的 anyone 連結那一筆，其他不刪', async () => {
+    assert.strictEqual(await cleanup(() => ({ permissions: [
+        { id: 'u', type: 'user', role: 'owner' }, { id: 'link1', type: 'anyone', role: 'reader', allowFileDiscovery: false },
+        { id: 'd', type: 'domain', role: 'reader' },
+    ] })), true);
+    assert.deepStrictEqual(cleanup.deleted, ['link1']);
+});
+for (const [label, type] of [['只有空白', '  '], ['前後有空白', ' anyone '], ['陌生文字', 'unrecognized'], ['大寫', 'ANYONE'], ['數字', 1]]) {
+    await test(`清理：type ${label} -> 不算清理完成，什麼都不刪`, async () => {
+        assert.strictEqual(await cleanup(() => ({ permissions: [{ id: 'x', type, role: 'reader', allowFileDiscovery: false }] })), false);
+        assert.deepStrictEqual(cleanup.deleted, []);
+    });
+}
 
 // 清理遇到看不懂的清單：下次取用資料夾時會再清理一次 (沒有被記成已清理)
 await test('清理沒完成時，下一次建檔會再清理一次', async () => {
