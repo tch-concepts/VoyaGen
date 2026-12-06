@@ -1,5 +1,10 @@
 // 渲染單個行程時間軸項目
 function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
+    // 行程檔的值一律先過濾再拼進 HTML；dayNum / itemIdx 必須是整數才會進事件程式
+    const esc = voyaSafe.escapeHtml;
+    colorTheme = voyaSafe.safeColorTheme(colorTheme);
+    dayNum = voyaSafe.toPositiveInt(dayNum);
+    itemIdx = (Number.isSafeInteger(itemIdx) && itemIdx >= 0) ? itemIdx : null;
     let classes = "";
     let dotClass = "";
     const itemClass = (colorTheme && colorTheme !== 'amber')
@@ -18,9 +23,10 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     }
     
     let mapHtml = "";
-    if (item.map_link) {
+    const mapUrl = voyaSafe.safeHttpsUrl(item.map_link);
+    if (mapUrl) {
         mapHtml = `
-            <a href="${item.map_link}" target="_blank" class="ml-1 map-link-${colorTheme || 'theme'}" title="Google Maps導航">
+            <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="ml-1 map-link-${colorTheme || 'theme'}" title="Google Maps導航">
                 <i class="fa-solid fa-location-dot text-[10px]"></i>
             </a>
         `;
@@ -28,7 +34,7 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     
     let descHtml = "";
     if (item.description) {
-        descHtml = `<p class="text-slate-600 text-sm">${item.description}</p>`;
+        descHtml = `<p class="text-slate-600 text-sm">${esc(item.description)}</p>`;
     }
     
     let bulletHtml = "";
@@ -36,7 +42,7 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     if (bullets.length > 0) {
         bulletHtml = `
             <ul class="bullet-list text-slate-600 text-sm mt-1">
-                ${bullets.map(b => `<li>${b}</li>`).join("")}
+                ${bullets.map(b => `<li>${esc(b)}</li>`).join("")}
             </ul>
         `;
     }
@@ -46,15 +52,15 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     if (notes.length > 0) {
         notesHtml = notes.map(note => {
             const noteClass = (colorTheme && colorTheme !== 'amber') ? `note-box-${colorTheme}` : "";
-            const iconClass = note.icon || "fa-solid fa-lightbulb";
+            const iconClass = voyaSafe.safeIconClass(note.icon);
             const iconStyle = !noteClass ? `style="color: var(--color-accent-primary)"` : "";
 
             return `
                 <div class="note-box ${noteClass} text-xs p-3.5 rounded-lg flex items-start mt-3 shadow-sm">
-                    <i class="${iconClass} text-[14px] mr-2 shrink-0 mt-0.5" ${iconStyle}></i>
+                    <i class="${esc(iconClass)} text-[14px] mr-2 shrink-0 mt-0.5" ${iconStyle}></i>
                     <div>
-                        <span class="font-bold block mb-0.5">${note.title || ''}</span>
-                        ${note.content || ''}
+                        <span class="font-bold block mb-0.5">${esc(note.title)}</span>
+                        ${esc(note.content)}
                     </div>
                 </div>
             `;
@@ -66,7 +72,7 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     let editBarHtml = "";
     if (isEdit) {
         const days = (typeof window.getItineraryData === 'function' && window.getItineraryData()?.days) ? window.getItineraryData().days : [];
-        const dayOptions = days.map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
+        const dayOptions = days.filter(d => voyaSafe.toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
 
         editBarHtml = `
             <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between text-xs shadow-sm">
@@ -94,9 +100,9 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
         <div class="${[baseClass, classes].filter(Boolean).join(' ')}" ${dragAttrs}>
             ${editBarHtml}
             <div class="${dotClass}"></div>
-            <div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${item.time || ''}</div>
+            <div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${esc(item.time)}</div>
             <h3 class="text-lg font-bold text-slate-800 mb-1 leading-snug">
-                ${item.title || ''}
+                ${esc(item.title)}
                 ${mapHtml}
             </h3>
             ${descHtml}
@@ -108,19 +114,20 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
 
 // 渲染雙軌分流區塊
 function renderSplitHtml(item) {
+    const esc = voyaSafe.escapeHtml;
     const colClass = "px-4 py-4 md:first:border-r md:first:border-slate-100";
     const tracks = item.tracks || [];
     
     const tracksHtml = tracks.map(track => {
-        const theme = track.color_theme || '';
+        const theme = voyaSafe.safeColorTheme(track.color_theme);
         const badgeClass = `split-badge-${(theme && theme !== 'amber') ? theme : 'theme'}`;
-        const badgeIcon = track.icon || 'fa-solid fa-star';
+        const badgeIcon = voyaSafe.safeIconClass(track.icon, 'fa-solid fa-star');
         const items = track.items || [];
         
         return `
             <div class="${colClass}">
                 <div class="inline-flex items-center ${badgeClass} border text-xs font-bold px-3 py-1.5 rounded-md mb-5 shadow-sm">
-                    <i class="${badgeIcon} mr-1.5"></i>${track.track_name || ''}
+                    <i class="${esc(badgeIcon)} mr-1.5"></i>${esc(track.track_name)}
                 </div>
                 <div class="pt-2">
                     ${items.map(subItem => renderItemHtml(subItem, theme)).join("")}
@@ -137,7 +144,7 @@ function renderSplitHtml(item) {
                     <i class="fa-solid fa-users"></i>
                 </div>
                 <div>
-                    <h4 class="font-bold text-slate-800 text-sm">${item.converge_note}</h4>
+                    <h4 class="font-bold text-slate-800 text-sm">${esc(item.converge_note)}</h4>
                 </div>
             </div>
         `;
@@ -147,7 +154,7 @@ function renderSplitHtml(item) {
         <div class="bg-slate-50/50 rounded-2xl border border-slate-100 mb-6 overflow-hidden mt-4">
             <div class="bg-white/80 px-4 py-3 border-b border-slate-200 flex items-center">
                 <i class="fa-solid fa-code-branch text-slate-600 mr-2 mt-0.5"></i>
-                <h3 class="font-bold text-slate-900 leading-none">${item.time || ''} ${item.title || ''}</h3>
+                <h3 class="font-bold text-slate-900 leading-none">${esc(item.time)} ${esc(item.title)}</h3>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2">
                 ${tracksHtml}
@@ -155,4 +162,10 @@ function renderSplitHtml(item) {
             ${convergeHtml}
         </div>
     `;
+}
+
+// 讓 Node 測試可以呼叫 (瀏覽器裡函式本來就是全域的)
+if (typeof globalThis !== 'undefined') {
+    globalThis.renderItemHtml = renderItemHtml;
+    globalThis.renderSplitHtml = renderSplitHtml;
 }

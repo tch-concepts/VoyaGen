@@ -400,7 +400,7 @@
                                 </button>
 
                                 <!-- 6. 複製分享網址 -->
-                                <button id="btn-share-toolbar" onclick="navigator.clipboard.writeText(window.location.href); voyaDrive.showToast('已複製分享網址！', 'success');" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="複製分享連結">
+                                <button id="btn-share-toolbar" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="分享">
                                     <i class="fa-solid fa-share-nodes"></i>
                                 </button>
                             </div>
@@ -611,6 +611,8 @@
 
     <!-- Core Scripts -->
     <script src="src/config.js"></script>
+    <script src="src/sanitize.js"></script>
+    <script src="src/session.js"></script>
     <script src="src/url-parser.js"></script>
     <script src="src/auth.js"></script>
     <script src="src/drive.js"></script>

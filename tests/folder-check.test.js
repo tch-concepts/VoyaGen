@@ -1,0 +1,140 @@
+// 建新檔前確認資料夾共用設定：不管哪一步失敗，都不建立，並顯示「無法確認資料夾的共用設定，請稍後再試。」
+// 用 Node 的 vm 載入 src/session.js、src/sanitize.js、src/drive.js，Drive 的回應用假的 fetch 決定。
+// 執行：node tests/folder-check.test.js
+import fs from 'fs';
+import vm from 'vm';
+import assert from 'assert';
+
+const UNKNOWN = '無法確認資料夾的共用設定，請稍後再試。';
+const PUBLIC = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
+const LOGIN_CHANGED = '登入狀態已變更，請重新載入頁面。';
+const EXPIRED = '登入已過期，請重新登入。';
+const trip = { meta: { title: 'T' }, days: [{ day_number: 1, day_title: 'D1', timeline: [] }] };
+
+function makeRes(status, bodyFn) {
+    return { ok: status >= 200 && status < 300, status, json: async () => bodyFn() };
+}
+
+// perm: 第二次 (建檔前的確認) 讀資料夾權限時的回應。第一次 (背景清理) 一律回空清單
+function load({ perm, onPermRead }) {
+    const calls = { uploads: 0, permReads: 0, deletes: 0 };
+    const store = { voyagen_access_token: 'tokA', voyagen_token_expiry: String(Date.now() + 3600e3) };
+    let token = 'tokA';
+    let expired = false;
+    const ctx = {
+        console: { log() {}, warn() {}, error() {}, info() {} },
+        setTimeout, clearTimeout, URL, URLSearchParams, Promise, Date, JSON, Error, TypeError,
+        localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+        document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, appendChild() {}, remove() {} }) },
+        location: { origin: 'http://localhost', pathname: '/index.html' },
+        confirm: () => true,
+        alert() {},
+    };
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+    ctx.voyaAuth = {
+        getAccessToken: () => token,
+        isLoggedIn: () => !!token,
+        loginMsg: (fallback) => (expired ? EXPIRED : fallback),
+        toastLoginNeeded() {},
+        isLoginExpired: () => expired,
+    };
+    ctx.fetch = async (url, opt = {}) => {
+        url = String(url);
+        const method = (opt.method || 'GET').toUpperCase();
+        if (url.includes('/drive/v3/files?q=')) return makeRes(200, () => ({ files: [{ id: 'FOLDER1', createdTime: '2026-01-01T00:00:00Z' }] }));
+        if (url.includes('/FOLDER1/permissions?')) {
+            calls.permReads++;
+            if (calls.permReads === 1) return makeRes(200, () => ({ permissions: [] })); // 背景清理
+            if (onPermRead) onPermRead({ setToken: t => { token = t; }, expire: () => { token = null; expired = true; } });
+            return perm();
+        }
+        if (url.includes('/FOLDER1/permissions/') && method === 'DELETE') { calls.deletes++; return makeRes(204, () => ({})); }
+        if (url.includes('/upload/drive/v3/files')) { calls.uploads++; return makeRes(200, () => ({ id: 'NEWFILE1', name: 'T.yaml' })); }
+        return makeRes(404, () => ({}));
+    };
+    vm.createContext(ctx);
+    for (const f of ['src/sanitize.js', 'src/session.js', 'src/drive.js']) {
+        vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
+    }
+    return { ctx, calls };
+}
+
+async function save(opts) {
+    const { ctx, calls } = load(opts);
+    let message = null;
+    try {
+        await ctx.voyaDrive.saveItineraryToDrive('T', trip);
+    } catch (e) {
+        message = e.message;
+    }
+    return { message, uploads: calls.uploads, calls };
+}
+
+let passed = 0, failed = 0;
+async function test(name, fn) {
+    try { await fn(); console.log(`✅ [PASS] ${name}`); passed++; }
+    catch (e) { console.error(`❌ [FAIL] ${name}\n   ${e.message}`); failed++; }
+}
+
+const cases = [
+    ['200 但讀取本文失敗 (斷線)', () => makeRes(200, () => { throw new TypeError('network error'); }), UNKNOWN, 0],
+    ['200 但本文不是 JSON', () => makeRes(200, () => { throw new SyntaxError('Unexpected token < in JSON'); }), UNKNOWN, 0],
+    ['200 但本文是 null', () => makeRes(200, () => null), UNKNOWN, 0],
+    ['200 但缺少權限清單', () => makeRes(200, () => ({ kind: 'drive#permissionList' })), UNKNOWN, 0],
+    ['200 但權限清單不是陣列', () => makeRes(200, () => ({ permissions: 'x' })), UNKNOWN, 0],
+    ['500', () => makeRes(500, () => ({})), UNKNOWN, 0],
+    ['發不出請求', () => { throw new TypeError('Failed to fetch'); }, UNKNOWN, 0],
+    ['確認仍公開', () => makeRes(200, () => ({ permissions: [{ id: 'anyoneWithLink', type: 'anyone', role: 'reader', allowFileDiscovery: false }] })), PUBLIC, 0],
+    ['確認不公開', () => makeRes(200, () => ({ permissions: [{ id: 'owner', type: 'user', role: 'owner' }] })), null, 1],
+];
+for (const [name, perm, msg, uploads] of cases) {
+    await test(`建檔前確認：${name} -> ${msg === null ? '照常建立' : '不建立：' + msg}`, async () => {
+        const r = await save({ perm });
+        assert.strictEqual(r.message, msg);
+        assert.strictEqual(r.uploads, uploads);
+    });
+}
+
+// 登入狀態換了或過期：原本的訊息不被蓋掉
+await test('讀本文失敗前換了帳號 -> 登入狀態已變更，不建立', async () => {
+    let hooks;
+    const r = await save({
+        onPermRead: h => { hooks = h; },
+        perm: () => makeRes(200, () => { hooks.setToken('tokB'); throw new TypeError('network error'); }),
+    });
+    assert.strictEqual(r.message, LOGIN_CHANGED);
+    assert.strictEqual(r.uploads, 0);
+});
+await test('讀本文失敗前登入過期 -> 登入已過期，不建立', async () => {
+    let hooks;
+    const r = await save({
+        onPermRead: h => { hooks = h; },
+        perm: () => makeRes(200, () => { hooks.expire(); throw new SyntaxError('bad json'); }),
+    });
+    assert.strictEqual(r.message, EXPIRED);
+    assert.strictEqual(r.uploads, 0);
+});
+await test('讀本文成功後換了帳號 -> 登入狀態已變更，不建立', async () => {
+    let hooks;
+    const r = await save({
+        onPermRead: h => { hooks = h; },
+        perm: () => makeRes(200, () => { hooks.setToken('tokB'); return { permissions: [] }; }),
+    });
+    assert.strictEqual(r.message, LOGIN_CHANGED);
+    assert.strictEqual(r.uploads, 0);
+});
+
+// 背景清理那一段：缺少權限清單時不能當成清理完成
+async function cleanup(bodyFn, status = 200) {
+    const { ctx } = load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
+    ctx.fetch = async () => makeRes(status, bodyFn);
+    return vm.runInContext('removeFolderPublicPermission', ctx)('FOLDER1', 'tokA');
+}
+await test('清理：200 但缺少權限清單 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({})), false); });
+await test('清理：200 但本文不是 JSON -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => { throw new SyntaxError('x'); }), false); });
+await test('清理：200 但清單裡有 null -> 不丟錯，照常處理', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [null, { type: 'user' }] })), true); });
+await test('清理：沒有公開連結 -> 清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [] })), true); });
+
+console.log(failed === 0 ? `\n🎉 通過所有 ${passed} 個單元測試！` : `\n${failed} 個失敗`);
+if (failed) process.exit(1);

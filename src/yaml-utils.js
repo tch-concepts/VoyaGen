@@ -21,7 +21,8 @@ function parseYamlOrJson(text) {
         try {
             const result = jsyaml.load(cleanText);
             if (result && typeof result === 'object') {
-                return result;
+                // 沒加引號的日期 (例如 2026-12-06) 會被 js-yaml 讀成 Date，轉回文字，和加引號的結果一樣
+                return datesToText(result);
             }
         } catch (e) {
             console.warn('jsyaml 解析失敗，嘗試 JSON 容錯解析:', e.message);
@@ -34,6 +35,27 @@ function parseYamlOrJson(text) {
     } catch (e) {
         throw new Error(`YAML/JSON 解析失敗: ${e.message}`);
     }
+}
+
+/**
+ * 把物件裡所有 Date 換成文字：只有日期的 (UTC 午夜) 變成 YYYY-MM-DD，有時間的變成 ISO 8601。
+ * js-yaml 4.1.0 的預設 schema 會把 YAML timestamp 讀成 UTC 的 Date，所以用 UTC 取年月日。
+ */
+function datesToText(value) {
+    if (value instanceof Date) {
+        if (isNaN(value.getTime())) return '';
+        const iso = value.toISOString();
+        return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
+    }
+    if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i++) value[i] = datesToText(value[i]);
+        return value;
+    }
+    if (value && typeof value === 'object') {
+        for (const key of Object.keys(value)) value[key] = datesToText(value[key]);
+        return value;
+    }
+    return value;
 }
 
 /**
@@ -65,9 +87,10 @@ function dumpYaml(obj) {
 }
 
 // 暴露全域 API
+const voyaYamlApi = { parseYamlOrJson, dumpYaml };
 if (typeof window !== 'undefined') {
-    window.voyaYaml = {
-        parseYamlOrJson,
-        dumpYaml
-    };
+    window.voyaYaml = voyaYamlApi;
+}
+if (typeof globalThis !== 'undefined') {
+    globalThis.voyaYaml = voyaYamlApi; // 給 Node 測試用
 }

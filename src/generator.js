@@ -149,11 +149,19 @@ async function generateItineraryWithAI() {
 
     const token = voyaAuth.getAccessToken();
     if (!token) {
-        voyaDrive.showToast('請先登入 Google 帳號以使用 AI 規劃功能！', 'error');
+        voyaAuth.toastLoginNeeded('請先登入 Google 帳號以使用 AI 規劃功能！', 'error');
         return;
     }
 
     setGenLoadingState(true);
+
+    // 記下開始產生時的登入狀態；回來時換了就整個丟掉：不顯示、不存、不設公開
+    const genCtx = voyaSession.capture();
+    const loginChanged = () => {
+        if (voyaSession.isSameLogin(genCtx)) return false;
+        voyaAuth.toastLoginNeeded('登入狀態已變更，未儲存此次結果。', 'info', 6000);
+        return true;
+    };
 
     try {
         const systemInstruction = voyaPrompts.buildSystemInstruction('auto');
@@ -201,6 +209,7 @@ async function generateItineraryWithAI() {
         }
 
         const resData = await res.json();
+        if (loginChanged()) return;
         const rawText = resData.candidates?.[0]?.content?.parts?.[0]?.text;
 
         if (!rawText) {
@@ -210,33 +219,36 @@ async function generateItineraryWithAI() {
         const parsed = cleanAndParseContent(rawText);
         const generatedItinerary = normalizeItinerarySchema(parsed);
 
+        const invalidGenMsg = voyaSafe.validateItineraryData(generatedItinerary);
+        if (invalidGenMsg) throw new Error(`AI 回傳的行程格式不正確：${invalidGenMsg}`);
+
         voyaDrive.showToast('✨ AI 旅遊規劃師已完成行程！正在儲存至 Google Drive...', 'success');
 
         let savedDirectUrl = null;
-        if (voyaAuth.isLoggedIn()) {
-            try {
-                const targetTitle = (currentEditSourceData && currentEditSourceData.meta && currentEditSourceData.meta.title)
-                    ? currentEditSourceData.meta.title
-                    : (generatedItinerary.meta ? generatedItinerary.meta.title : 'itinerary');
+        try {
+            const targetTitle = (currentEditSourceData && currentEditSourceData.meta && currentEditSourceData.meta.title)
+                ? currentEditSourceData.meta.title
+                : (generatedItinerary.meta ? generatedItinerary.meta.title : 'itinerary');
 
-                const saveResult = await voyaDrive.saveItineraryToDrive(targetTitle, generatedItinerary);
-                savedDirectUrl = saveResult.directUrl;
-            } catch (saveErr) {
-                console.warn('自動儲存至 Drive 失敗，改用記憶體快取:', saveErr);
-            }
+            const saveResult = await voyaDrive.saveItineraryToDrive(targetTitle, generatedItinerary);
+            savedDirectUrl = saveResult.directUrl;
+        } catch (saveErr) {
+            if (loginChanged()) return;
+            console.warn('自動儲存至 Drive 失敗，保留在畫面上:', saveErr);
+            // 原因本身已經以句尾標點結尾時不再多接句號
+            voyaDrive.showToast(`${voyaSafe.endSentence(`行程未儲存：${saveErr.message}`)}可按「下載」存檔。`, 'error', 10000);
         }
-
-        if (typeof window.renderItineraryData === 'function') {
-            window.renderItineraryData(generatedItinerary);
-        }
+        if (loginChanged()) return;
 
         if (savedDirectUrl) {
-            window.location.hash = `#viewer?data=${encodeURIComponent(savedDirectUrl)}`;
+            // 存檔成功：打開那個新檔 (網址 ?data= 指向它)，從 Drive 讀回並確認可以編輯
+            window.voyaRender.openSavedItinerary(savedDirectUrl);
         } else {
-            window.location.hash = '#viewer';
-        }
-        if (typeof window.navigateTo === 'function') {
-            window.navigateTo('viewer');
+            // 存檔失敗：產生的結果唯讀留在畫面上，可以下載，不換成範本
+            window.voyaRender.showDetachedItinerary(generatedItinerary);
+            if (typeof window.navigateTo === 'function') {
+                window.navigateTo('viewer');
+            }
         }
 
     } catch (err) {
@@ -287,9 +299,17 @@ async function fetchGeminiWithRetry(apiUrl, requestHeaders, requestBody, statusE
 async function chatModifyWithAI(userInstruction) {
     if (!userInstruction || !userInstruction.trim()) return;
 
+    // AI 會改動並存回行程，只有確認可寫的檔案才能用。記住送出當時的檔案 ID，回覆回來時用來比對
+    const fileIdAtSend = window.currentLoadedFileId;
+    const chatCtx = voyaSession.capture(); // 送出時的登入狀態與畫面
+    if (!fileIdAtSend) {
+        voyaAuth.toastLoginNeeded('這個行程是唯讀的，無法使用 AI 修改。', 'info');
+        return;
+    }
+
     const token = voyaAuth.getAccessToken();
     if (!token) {
-        voyaDrive.showToast('請先登入 Google 帳號才能使用 AI 對話助理！', 'error');
+        voyaAuth.toastLoginNeeded('請先登入 Google 帳號才能使用 AI 對話助理！', 'error');
         return;
     }
 
@@ -353,6 +373,16 @@ async function chatModifyWithAI(userInstruction) {
         };
 
         const rawText = await fetchGeminiWithRetry(apiUrl, requestHeaders, requestBody, statusText, 2);
+
+        // 等待期間換了檔案 (或變成唯讀、重新開檔)：丟掉這次回覆，不畫也不存
+        const dataNow = (typeof window.getItineraryData === 'function') ? window.getItineraryData() : null;
+        if (!voyaSession.isCurrent(chatCtx) || window.currentLoadedFileId !== fileIdAtSend || dataNow !== currentData) {
+            if (statusText) statusText.innerText = '';
+            if (sendBtn) sendBtn.disabled = false;
+            voyaDrive.showToast('行程已經換了，這次 AI 回覆已丟棄，沒有套用。', 'info', 5000);
+            return;
+        }
+
         const parsed = cleanAndParseContent(rawText);
 
         // 3. Smart Merge 區塊替換邏輯
@@ -377,6 +407,10 @@ async function chatModifyWithAI(userInstruction) {
 
         updatedData.meta.last_updated = new Date().toISOString().split('T')[0];
 
+        // AI 回傳的天數也要通過結構檢查 (day_number 必須是正整數)，否則不畫也不存
+        const invalidMsg = voyaSafe.validateItineraryData(updatedData);
+        if (invalidMsg) throw new Error(`AI 回傳的行程格式不正確：${invalidMsg}`);
+
         // 4. 重新渲染畫面
         if (typeof window.renderItineraryData === 'function') {
             window.renderItineraryData(updatedData);
@@ -387,13 +421,15 @@ async function chatModifyWithAI(userInstruction) {
         if (chatLog) {
             const aiMsgEl = document.createElement('div');
             aiMsgEl.className = 'chat-msg ai bg-white border border-slate-200/80 rounded-2xl p-4 text-sm text-slate-700 shadow-sm mr-6 leading-relaxed animate-fade-in';
+            // 靜態標題用 innerHTML；AI 回傳的摘要是不可信的文字，只能用 textContent
             aiMsgEl.innerHTML = `
                 <div class="flex items-center gap-1.5 font-bold text-sky-600 mb-1">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
                     <span>AI 修改完成</span>
                 </div>
-                <div>${summaryText}</div>
+                <div class="ai-summary-text"></div>
             `;
+            aiMsgEl.querySelector('.ai-summary-text').textContent = String(summaryText);
             chatLog.appendChild(aiMsgEl);
             chatLog.scrollTop = chatLog.scrollHeight;
         }
@@ -402,15 +438,17 @@ async function chatModifyWithAI(userInstruction) {
         voyaDrive.showToast(`✨ ${summaryText}`, 'success');
 
         // 6. 同步覆蓋儲存至 Google Drive (在背景執行)
-        if (voyaAuth.isLoggedIn() && window.currentLoadedFileId) {
-            voyaDrive.saveItineraryToDrive(
-                updatedData.meta.title || 'itinerary',
-                updatedData,
-                window.currentLoadedFileId
-            ).catch(err => console.warn('背景同步至 Drive 失敗:', err));
-        }
+        voyaDrive.saveItineraryToDrive(
+            updatedData.meta.title || 'itinerary',
+            updatedData,
+            fileIdAtSend
+        ).catch(err => {
+            console.warn('背景同步至 Drive 失敗:', err);
+            voyaDrive.showToast(voyaSafe.endSentence(`修改未儲存：${err.message}`), 'error', 6000);
+        });
 
     } catch (err) {
+        if (!voyaSession.isCurrent(chatCtx)) return; // 已經換了檔案或登入狀態，不把舊錯誤留在新畫面
         console.error('AI 對話微調失敗:', err);
         voyaDrive.showToast(`微調失敗: ${err.message}`, 'error');
 

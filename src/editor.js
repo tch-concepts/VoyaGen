@@ -15,10 +15,31 @@ function isEditMode() {
 }
 
 /**
+ * 寫入入口的總閘：只有登入、而且 Drive 回報這個檔可以編輯 (render.js 的 init 設定
+ * window.currentLoadedFileId) 才能改動行程。其他情況一律唯讀。
+ */
+function isWritable() {
+    return !!window.currentLoadedFileId && typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
+}
+
+function requireWritable() {
+    if (isWritable()) return true;
+    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
+        // 登入到期失效時一律顯示「登入已過期」那一句
+        voyaAuth.toastLoginNeeded(voyaSession.loginChangedSinceConfirm()
+            ? '登入狀態已變更，請重新載入頁面。'
+            : '這個行程是唯讀的，無法編輯。', 'info', 5000);
+    }
+    return false;
+}
+
+/**
  * 切換手動編輯模式
  */
-function toggleEditMode(forceState = null) {
-    editModeActive = (forceState !== null) ? forceState : !editModeActive;
+function toggleEditMode(forceState = null, rerender = true) {
+    const nextState = (forceState !== null) ? forceState : !editModeActive;
+    if (nextState && !requireWritable()) return;
+    editModeActive = nextState;
 
     const btn = document.getElementById('btn-toggle-edit-mode');
     if (btn) {
@@ -37,7 +58,7 @@ function toggleEditMode(forceState = null) {
     }
 
     // 重繪當前行程檢視
-    if (typeof window.renderItineraryData === 'function' && typeof window.getItineraryData === 'function') {
+    if (rerender && typeof window.renderItineraryData === 'function' && typeof window.getItineraryData === 'function') {
         const data = window.getItineraryData();
         if (data) {
             window.renderItineraryData(data);
@@ -49,6 +70,7 @@ function toggleEditMode(forceState = null) {
  * 將目前行程狀態推入 Undo 並發起自動寫入 Google Drive
  */
 function recordStateAndSave(data) {
+    if (!isWritable()) return;
     if (window.voyaUndoStack && typeof window.voyaUndoStack.push === 'function') {
         window.voyaUndoStack.push(data);
     }
@@ -58,28 +80,27 @@ function recordStateAndSave(data) {
         window.renderItineraryData(data);
     }
 
-    // 自動異步同步至 Google Drive
-    if (typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn() && window.currentLoadedFileId) {
-        const title = (data.meta && data.meta.title) ? data.meta.title : 'itinerary';
-        if (typeof voyaDrive !== 'undefined' && voyaDrive.saveItineraryToDrive) {
-            voyaDrive.saveItineraryToDrive(title, data).catch(err => {
-                console.warn('手動編輯後自動同步至 Drive 失敗:', err);
-            });
-        }
-    }
+    // 自動異步同步至 Google Drive：只更新目前打開、已確認可編輯的那個檔案 ID，不用檔名找檔
+    const fileId = window.currentLoadedFileId;
+    const title = (data.meta && data.meta.title) ? data.meta.title : 'itinerary';
+    voyaDrive.saveItineraryToDrive(title, data, fileId).catch(err => {
+        console.warn('手動編輯後自動同步至 Drive 失敗:', err);
+        voyaDrive.showToast(voyaSafe.endSentence(`修改未儲存：${err.message}`), 'error', 6000);
+    });
 }
 
 /**
  * 開啟項目編輯 Modal
  */
 function openItemEditModal(dayNumber, itemIndex) {
+    if (!requireWritable()) return;
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === dayNumber);
     if (!day || !day.timeline || !day.timeline[itemIndex]) return;
 
-    editingTarget = { dayNumber, itemIndex };
+    editingTarget = { dayNumber, itemIndex, fileId: window.currentLoadedFileId, ctx: voyaSession.capture() };
     const item = day.timeline[itemIndex];
 
     // 填入 modal 欄位
@@ -127,7 +148,7 @@ function addBulletInputRow(container, value = '') {
     const div = document.createElement('div');
     div.className = 'flex items-center gap-2 mb-2 bullet-row';
     div.innerHTML = `
-        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${escapeHtml(value)}" placeholder="新增重點提醒 (例如：建議提前預訂門票)">
+        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${voyaSafe.escapeHtml(value)}" placeholder="新增重點提醒 (例如：建議提前預訂門票)">
         <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
             <i class="fa-solid fa-trash-can"></i>
         </button>
@@ -143,11 +164,11 @@ function addNoteInputRow(container, title = '', content = '', icon = 'fa-solid f
     div.className = 'bg-slate-50 p-3 rounded-lg border border-slate-200 mb-2.5 note-row';
     div.innerHTML = `
         <div class="flex items-center gap-2 mb-1.5">
-            <input type="text" class="note-title-input w-1/3 px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
-            <input type="text" class="note-icon-input w-2/3 px-2.5 py-1 text-xs rounded border border-slate-200 font-mono text-slate-500" value="${escapeHtml(icon)}" placeholder="FontAwesome Icon (如: fa-solid fa-taxi)">
+            <input type="text" class="note-title-input w-1/3 px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
+            <input type="text" class="note-icon-input w-2/3 px-2.5 py-1 text-xs rounded border border-slate-200 font-mono text-slate-500" value="${voyaSafe.escapeHtml(icon)}" placeholder="FontAwesome Icon (如: fa-solid fa-taxi)">
         </div>
         <div class="flex items-center gap-2">
-            <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${escapeHtml(content)}" placeholder="詳細提醒內容...">
+            <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${voyaSafe.escapeHtml(content)}" placeholder="詳細提醒內容...">
             <button type="button" onclick="this.closest('.note-row').remove()" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
@@ -160,7 +181,15 @@ function addNoteInputRow(container, title = '', content = '', icon = 'fa-solid f
  * 儲存 Modal 編輯變更
  */
 function saveItemModal() {
+    if (!requireWritable()) return;
     if (!editingTarget) return;
+
+    // 編輯視窗必須是在同一個檔案、同一個登入狀態、同一份畫面上打開的
+    if (!voyaSession.isCurrent(editingTarget.ctx) || editingTarget.fileId !== window.currentLoadedFileId) {
+        closeItemEditModal();
+        voyaDrive.showToast('行程或登入狀態已經換了，這次編輯沒有儲存。', 'info', 5000);
+        return;
+    }
 
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data || !data.days) return;
@@ -224,12 +253,22 @@ function closeItemEditModal() {
     const modal = document.getElementById('item-edit-modal');
     if (modal) modal.classList.add('hidden');
     editingTarget = null;
+    // 清空欄位，不留上一個行程的內容
+    ['modal-edit-time', 'modal-edit-title', 'modal-edit-desc', 'modal-edit-maplink'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    ['modal-edit-bullets-container', 'modal-edit-notes-container'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = '';
+    });
 }
 
 /**
  * 於同天內調整項目順序 (-1: 上移, 1: 下移)
  */
 function moveItem(dayNumber, itemIndex, direction) {
+    if (!requireWritable()) return;
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data || !data.days) return;
 
@@ -251,6 +290,7 @@ function moveItem(dayNumber, itemIndex, direction) {
  * 跨 Day 移動項目 (將項目移至目標天數末尾)
  */
 function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
+    if (!requireWritable()) return;
     toDayNumber = Number(toDayNumber);
     if (fromDayNumber === toDayNumber) return;
 
@@ -278,6 +318,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
  * 刪除項目
  */
 function deleteItem(dayNumber, itemIndex) {
+    if (!requireWritable()) return;
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data || !data.days) return;
 
@@ -299,6 +340,7 @@ function deleteItem(dayNumber, itemIndex) {
  * 新增行程項目
  */
 function addItem(dayNumber) {
+    if (!requireWritable()) return;
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data || !data.days) return;
 
@@ -331,6 +373,7 @@ function addItem(dayNumber) {
  * HTML5 拖曳控制 (Drag & Drop)
  */
 function handleDragStart(event, dayNumber, itemIndex) {
+    if (!requireWritable()) return;
     draggedItemInfo = { dayNumber, itemIndex };
     event.dataTransfer.effectAllowed = 'move';
     event.dataTransfer.setData('text/plain', JSON.stringify(draggedItemInfo));
@@ -347,6 +390,7 @@ function handleDragEnd(event) {
 }
 
 function handleDropOnDay(event, targetDayNumber) {
+    if (!requireWritable()) return;
     event.preventDefault();
     if (!draggedItemInfo) return;
     const { dayNumber, itemIndex } = draggedItemInfo;
@@ -374,6 +418,7 @@ function handleItemDragLeave(event) {
 }
 
 function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
+    if (!requireWritable()) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.currentTarget && event.currentTarget.classList) {
@@ -427,7 +472,7 @@ function reindexDays(data) {
     data.days.forEach((day, index) => {
         const newNum = index + 1;
         day.day_number = newNum;
-        if (!day.date_label || /^DAY\s*\d+$/i.test(day.date_label.trim())) {
+        if (!day.date_label || /^DAY\s*\d+$/i.test(String(day.date_label).trim())) {
             day.date_label = `DAY ${newNum}`;
         }
     });
@@ -437,6 +482,7 @@ function reindexDays(data) {
  * 手動新增一天 (Add Day)
  */
 function addDay() {
+    if (!requireWritable()) return;
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
     if (!data) return;
     if (!data.days) data.days = [];
@@ -469,6 +515,7 @@ function addDay() {
  * 調整 Day 順序 (-1: 左/前移, 1: 右/後移)
  */
 function moveDay(dayNumber, direction, event = null) {
+    if (!requireWritable()) return;
     if (event) event.stopPropagation();
 
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
@@ -500,6 +547,7 @@ function moveDay(dayNumber, direction, event = null) {
  * 刪除整天 (Delete Day)
  */
 function deleteDay(dayNumber, event = null) {
+    if (!requireWritable()) return;
     if (event) event.stopPropagation();
 
     const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
@@ -545,6 +593,7 @@ function deleteDay(dayNumber, event = null) {
 let draggedDayNumber = null;
 
 function handleDayTabDragStart(event, dayNumber) {
+    if (!requireWritable()) return;
     draggedDayNumber = dayNumber;
     event.dataTransfer.effectAllowed = 'move';
     if (event.currentTarget && event.currentTarget.classList) {
@@ -560,6 +609,7 @@ function handleDayTabDragEnd(event) {
 }
 
 function handleDayTabDrop(event, targetDayNumber) {
+    if (!requireWritable()) return;
     event.preventDefault();
     if (!draggedDayNumber || draggedDayNumber === targetDayNumber) return;
 
@@ -581,11 +631,6 @@ function handleDayTabDrop(event, targetDayNumber) {
     if (typeof window.switchDay === 'function') {
         window.switchDay(newTargetDayNum);
     }
-}
-
-function escapeHtml(str) {
-    if (!str) return '';
-    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 // 暴露全域 API
