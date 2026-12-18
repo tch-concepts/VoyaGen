@@ -13,10 +13,16 @@ const MAX_UNDO_STEPS = 20;
 const undoStackInternal = [];
 
 window.voyaUndoStack = {
+    // baseline：畫面上這份行程「修改前」的樣子。每次修改時，先把它放進復原紀錄，再換成修改後的樣子。
+    // (呼叫 push 時 data 已經是修改後的內容，所以不能把 data 本身當成復原點)
+    baseline: null,
+    setBaseline(data) {
+        this.baseline = data ? JSON.parse(JSON.stringify(data)) : null;
+    },
     push(data) {
         if (!data) return;
-        const snapshot = JSON.parse(JSON.stringify(data));
-        undoStackInternal.push(snapshot);
+        if (this.baseline) undoStackInternal.push(this.baseline);
+        this.baseline = JSON.parse(JSON.stringify(data));
         if (undoStackInternal.length > MAX_UNDO_STEPS) {
             undoStackInternal.shift();
         }
@@ -27,6 +33,7 @@ window.voyaUndoStack = {
         if (!window.currentLoadedFileId || typeof voyaAuth === 'undefined' || !voyaAuth.isLoggedIn()) return;
         if (undoStackInternal.length === 0) return;
         const previousState = undoStackInternal.pop();
+        this.baseline = JSON.parse(JSON.stringify(previousState));
         window.renderItineraryData(previousState);
         this.updateButtonState();
         if (window.voyaDrive) voyaDrive.showToast('↺ 已成功復原上一次修改！', 'info');
@@ -49,6 +56,7 @@ window.voyaUndoStack = {
     },
     clear() {
         undoStackInternal.length = 0;
+        this.baseline = null;
         this.updateButtonState();
     }
 };
@@ -826,6 +834,8 @@ async function init(forceReload = false) {
 
         // 到這裡才把「帳號 + 檔案 + 資料」一起換成這一次的結果
         itineraryData = parsed;
+        window.voyaUndoStack.clear();          // 新開的行程有自己的復原紀錄
+        window.voyaUndoStack.setBaseline(parsed);
         currentLoadedKey = loadKey;
         detachedActive = false;
         voyaSession.bumpView();
