@@ -1049,7 +1049,11 @@ window.renderItineraryData = (data) => {
 
     checkPermissionsAndToggleUI();
 
-    const startDay = itineraryData.days.length > 0 ? itineraryData.days[0].day_number : 1;
+    // 重畫後留在原本選的那一天；那一天已不存在 (例如被刪掉) 才回到第一天
+    const savedDay = parseInt(localStorage.getItem('selectedDay')) || 1;
+    const startDay = itineraryData.days.some(d => d.day_number === savedDay)
+        ? savedDay
+        : (itineraryData.days.length > 0 ? itineraryData.days[0].day_number : 1);
     switchDay(startDay);
 };
 
