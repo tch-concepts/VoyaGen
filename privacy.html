@@ -135,6 +135,9 @@
                     於下列情形，網頁會將檔案 ID 傳送至由開發者個人 Google 帳號部署的 Google Apps Script，由其讀取檔案後，將內容回傳至您的瀏覽器：（一）您未登入而開啟 Google 雲端硬碟的分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時僅傳送檔案 ID，不傳送您的登入憑證；行程內容僅於讀取成功時經過此中繼。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。此中繼是否留存紀錄，取決於 Google Apps Script 平台及開發者的設定，本政策不就此作出承諾。
                 </p>
                 <p class="text-sm leading-relaxed text-slate-500">
+                    分享連結的網址會被本站主機收到。請勿在連結中放入帳號、密碼或其他機密。
+                </p>
+                <p class="text-sm leading-relaxed text-slate-500">
                     此外，網頁會自外部網址載入資源，包括 Google（登入元件、字型與大頭貼圖片）、Tailwind CSS 的 CDN，以及 cdnjs（圖示與 YAML 解析套件）。開啟其他網址的行程檔案時，瀏覽器將直接向檔案來源取得檔案；GitHub 檔案頁的網址會先轉換為原始檔網址。載入時，上述服務及網站可能收到您的 IP 位址及瀏覽器資訊。
                 </p>
             </div>

@@ -9,7 +9,8 @@
     "test:url": "node tests/url-parser.test.js",
     "test:sanitize": "node tests/sanitize.test.js",
     "test:yaml": "node tests/yaml.test.js",
-    "test": "npm run test:url && npm run test:sanitize && npm run test:yaml && npm run validate"
+    "test:folder": "node tests/folder-check.test.js",
+    "test": "npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run validate"
   },
   "keywords": [
     "travel",

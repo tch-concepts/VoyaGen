@@ -126,6 +126,15 @@ async function findOrCreateAppFolders(ctx) {
 const FOLDER_PUBLIC_MSG = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
 const FOLDER_UNKNOWN_MSG = '無法確認資料夾的共用設定，請稍後再試。';
 
+// 權限清單看得懂：有 permissions 陣列，而且每一筆都是物件、type 是認得的種類。
+// 只要有一筆看不懂 (null、不是物件、沒有 type、陌生的 type)，整份都算「無法確認」
+// Drive 的權限種類只有這四種；空白、前後有空白、其他文字都算看不懂
+const KNOWN_PERMISSION_TYPES = ['user', 'group', 'domain', 'anyone'];
+function isReadablePermissionList(data) {
+    if (!data || typeof data !== 'object' || !Array.isArray(data.permissions)) return false;
+    return data.permissions.every(p => p && typeof p === 'object' && !Array.isArray(p) && KNOWN_PERMISSION_TYPES.includes(p.type));
+}
+
 /**
  * 寫新檔之前呼叫：等資料夾的清理做完，再讀一次資料夾的權限。
  * 還有任何 type=anyone (不管角色、能不能被搜尋)，或讀不到權限，就丟出錯誤，不建立新檔。
@@ -153,8 +162,8 @@ async function assertFolderNotPublic(folderId, ctx) {
         throw new Error(FOLDER_UNKNOWN_MSG);
     }
     assertSameLogin(ctx);
-    if (!data || typeof data !== 'object' || !Array.isArray(data.permissions)) throw new Error(FOLDER_UNKNOWN_MSG);
-    if (data.permissions.some(p => p && p.type === 'anyone')) {
+    if (!isReadablePermissionList(data)) throw new Error(FOLDER_UNKNOWN_MSG);
+    if (data.permissions.some(p => p.type === 'anyone')) {
         // 資料夾又變公開了：下次取用資料夾時也要重新清理
         folderCleanupDone.delete(folderId);
         throw new Error(FOLDER_PUBLIC_MSG);
@@ -192,12 +201,17 @@ async function removeFolderPublicPermission(folderId, token) {
             return false;
         }
         const listData = await listRes.json();
-        // 缺少權限清單：無法確認有沒有公開連結，不能當成「本來就沒有」而記成清理完成
-        if (!listData || !Array.isArray(listData.permissions)) {
-            console.warn(`讀取資料夾權限失敗 (${folderId})：回應沒有權限清單`);
+        // 缺少權限清單、或清單裡有看不懂的項目：無法確認有沒有公開連結，不能當成「本來就沒有」而記成清理完成
+        if (!isReadablePermissionList(listData)) {
+            console.warn(`讀取資料夾權限失敗 (${folderId})：權限清單缺少或無法辨認`);
             return false;
         }
-        const linkPerms = listData.permissions.filter(p => p && p.type === 'anyone' && p.allowFileDiscovery === false);
+        const linkPerms = listData.permissions.filter(p => p.type === 'anyone' && p.allowFileDiscovery === false);
+        // 要移除的那一筆沒有 ID：刪不掉，不算清理完成
+        if (linkPerms.some(p => typeof p.id !== 'string' || !p.id)) {
+            console.warn(`移除資料夾公開權限失敗 (${folderId})：權限沒有 ID`);
+            return false;
+        }
         let allOk = true;
         for (const perm of linkPerms) {
             const delRes = await fetch(`https://www.googleapis.com/drive/v3/files/${folderId}/permissions/${encodeURIComponent(perm.id)}`, {

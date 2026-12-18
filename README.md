@@ -101,11 +101,13 @@ VoyaGen/
 1. 使用 AI 依照 `templates/itinerary.json` 格式生成你的行程 JSON
 2. 將 JSON 上傳至 Google Drive，右鍵 → 共用 → 設為「知道連結的人都能查看」
 3. 取得直接下載連結（需將 `drive.google.com/file/d/FILE_ID/view` 轉換為 `drive.google.com/uc?export=download&id=FILE_ID`）
-4. 組合分享網址：
+4. 組合分享網址（`?data=` 後面的整條下載連結要先編碼）：
 
 ```
-https://tch-concepts.github.io/VoyaGen/?data=https://drive.google.com/uc?export=download&id=YOUR_FILE_ID
+https://tch-concepts.github.io/VoyaGen/?data=https%3A%2F%2Fdrive.google.com%2Fuc%3Fexport%3Ddownload%26id%3DYOUR_FILE_ID
 ```
+
+用 App 的「分享」按鈕複製連結最簡單，它會自動組好這個網址。
 
 ## 🛠 給 AI 的生成提示詞
 
