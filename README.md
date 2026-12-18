@@ -1,6 +1,6 @@
-# VoyaGen - 旅遊行程 AI 產生器 (Travel Itinerary Generator)
+# VoyaGen - 旅遊行程編輯與分享 (Travel Itinerary Planner)
 
-一個結合 AI 行程生成、Google Drive 雲端儲存與零伺服器費用的網頁旅遊行程展示 App。透過 JSON 資料檔描述行程，部署至 GitHub Pages 搭配存放在 Google Drive 的個人行程資料，產出精美的分享連結。
+一個結合 Google Drive 雲端儲存與零伺服器費用的網頁旅遊行程展示 App。透過 JSON 資料檔描述行程，部署至 GitHub Pages 搭配存放在 Google Drive 的個人行程資料，產出精美的分享連結。
 
 ## ✨ 功能特色
 
@@ -52,7 +52,7 @@ VoyaGen/
 │       └── theme.css       # 主題樣式（時間軸、里程碑、提示框等）
 ├── src/
 │   ├── auth.js             # Google OAuth 2.0 登入授權與 Token 管理
-│   ├── router.js           # 前端 SPA Hash 路由器 (Dashboard, Generator, Login, Viewer)
+│   ├── router.js           # 前端 SPA Hash 路由器 (Dashboard, Login, Viewer)
 │   ├── url-parser.js       # Google Drive / GitHub Raw 網址自動解析轉換
 │   ├── render.js           # 核心渲染邏輯（資料載入、主題套用、Timeline 渲染）
 │   └── templates.js        # HTML 片段產生器
