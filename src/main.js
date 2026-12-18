@@ -4,7 +4,6 @@
 // 順序重要：session.js 必須最先被評估 (它建立 window.currentLoadedFileId 存取器，7d 再改成明確的存取函式)。
 
 import './session.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
-import { openDonateModal, closeDonateModal } from './donate.js';
 import { voyaAuth } from './auth.js';
 import { voyaDrive } from './drive.js';
 import { voyaEditor } from './editor.js';
@@ -14,8 +13,6 @@ import { navigateTo, initRouter } from './router.js';
 // BEGIN handler-bridge
 // 行內事件 (onclick、onchange、oninput、onsubmit、拖曳等) 實際用到的名稱；scripts\check-inline-handlers.js 會核對
 Object.assign(window, {
-    openDonateModal,
-    closeDonateModal,
     navigateTo,
     switchDay,
     voyaAuth,
