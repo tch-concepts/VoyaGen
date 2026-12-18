@@ -28,7 +28,7 @@ function parseKnownUrl(text) {
         candidate = `https:${trimmed}`;               // //網站/路徑：瀏覽器也把它當成另一個網站
     } else if (/^[\\/]/.test(trimmed)) {
         return null;                                   // /路徑：本站
-    } else if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+    } else if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed) && !isBareUserinfo(trimmed)) {
         candidate = trimmed;
     } else {
         candidate = `https://${trimmed}`;
@@ -46,6 +46,13 @@ function parseKnownUrl(text) {
     return { url, host };
 }
 
+// 沒寫協定、但寫了 使用者:密碼@網站 的簡寫：冒號前的字不是協定。
+// 判斷：冒號後不是 //，而且第一個 / ? # 之前有 @。
+function isBareUserinfo(text) {
+    const m = text.match(/^[^:]*:(?!\/\/)([^\/?#\\]*)/);
+    return !!m && m[1].includes('@');
+}
+
 function isKnownHost(hostname) {
     return DRIVE_HOSTS.includes(hostname) || hostname === DRIVE_IMAGE_HOST || GITHUB_HOSTS.includes(hostname);
 }
@@ -57,6 +64,7 @@ function driveFileIdFromUrl(text) {
     if (!parsed) return null;
     const { url, host } = parsed;
     const parts = url.pathname.split('/'); // ['', 'file', 'd', ID, ...]
+    if (parts.slice(1, -1).includes('')) return null;   // 路徑中間有空段 (/file/d/ID//view) 不轉換
     let candidate = null;
     if (DRIVE_HOSTS.includes(host)) {
         if (parts[1] === 'file' && parts[2] === 'd' && parts[3]) {

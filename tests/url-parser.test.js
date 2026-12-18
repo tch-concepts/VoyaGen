@@ -170,6 +170,33 @@ check('ID 只取 [A-Za-z0-9_-] 的開頭', () => {
     assert.strictEqual(voyaUrl.driveFileIdFromUrl('https://drive.google.com/file/d/%20/view'), null);
 });
 
+// 7. 沒寫協定、帶 使用者:密碼@ 的舊簡寫仍可開；轉換後不帶帳密
+for (const input of [`UserMarker:PwMarker@drive.google.com/file/d/${ID}/view`, `user@drive.google.com/file/d/${ID}/view`]) {
+    check(`簡寫帶帳密：${input}`, () => {
+        assert.strictEqual(normalizeDataUrl(input), DIRECT);
+        assert.strictEqual(voyaUrl.driveFileIdFromUrl(input), ID);
+    });
+}
+check('簡寫帶帳密的 GitHub 檔案頁', () => {
+    assert.strictEqual(normalizeDataUrl('u:p@github.com/a/b/blob/main/x.json'), 'https://raw.githubusercontent.com/a/b/main/x.json');
+});
+for (const input of ['ftp://u:p@drive.google.com/file/d/X/view', 'mailto:a@drive.google.com', 'u:p@example.org/a.json']) {
+    check(`不轉換：${input}`, () => {
+        assert.strictEqual(normalizeDataUrl(input), input);
+    });
+}
+
+// 8. 路徑中間有空段不轉換 (ID 前後都一樣)；結尾斜線可以
+for (const input of [`https://drive.google.com/file//d/${ID}/view`, `https://drive.google.com/file/d/${ID}//view`, `https://lh3.googleusercontent.com/d/${ID}//view`]) {
+    check(`空段不轉換：${input}`, () => {
+        assert.strictEqual(normalizeDataUrl(input), input);
+        assert.strictEqual(voyaUrl.driveFileIdFromUrl(input), null);
+    });
+}
+check('結尾斜線仍可開', () => {
+    assert.strictEqual(voyaUrl.driveFileIdFromUrl(`https://drive.google.com/file/d/${ID}/`), ID);
+});
+
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試失敗`);
     process.exit(1);
