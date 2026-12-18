@@ -388,7 +388,6 @@ details summary::-webkit-details-marker { display: none; }
     /* 隱藏網頁原本的 wrapper 與內容，避免重疊 */
     #view-viewer, 
     #view-dashboard, 
-    #view-generator,
     .container {
         display: none !important;
     }

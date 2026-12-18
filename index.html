@@ -40,7 +40,7 @@
                     <i class="fa-solid fa-compass"></i>
                     <span class="hidden sm:inline">我的行程庫</span>
                 </button>
-                <button onclick="navigateTo('generator')" data-route="generator" class="nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
+                <button onclick="navigateTo('generator')" data-route="generator" class="hidden nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
                     <i class="fa-solid fa-route text-slate-700"></i>
                     <span class="hidden sm:inline">AI 旅遊規劃師</span>
                 </button>
@@ -104,7 +104,7 @@
                     <button onclick="document.getElementById('local-file-input').click()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
                         <i class="fa-solid fa-file-import text-sky-600"></i> 匯入 YAML 行程
                     </button>
-                    <button onclick="navigateTo('generator')" class="bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
+                    <button onclick="navigateTo('generator')" class="hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
                         <i class="fa-solid fa-plus"></i> 新增行程
                     </button>
                 </div>
@@ -158,55 +158,6 @@
                         立即登入 Google 帳號
                     </button>
                 </div>
-            </div>
-        </div>
-
-        <!-- View 2: Generator (AI 旅遊助理) -->
-        <div id="view-generator" class="app-view max-w-5xl mx-auto px-4 py-8 hidden">
-            <div class="mb-8 text-center max-w-xl mx-auto space-y-4">
-                <span id="gen-mode-badge" class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 text-xs font-bold tracking-wider">✦ AI 專屬規劃 ✦</span>
-                <h2 id="gen-mode-title" class="text-2xl font-black text-slate-900 tracking-tight">規劃您的夢幻旅程</h2>
-                <p id="gen-mode-desc" class="text-sm text-slate-500 leading-relaxed max-w-lg mx-auto">填寫目的地與偏好，AI 旅遊規劃師將為您規劃完美行程</p>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-100 shadow-lg p-6 md:p-8 max-w-2xl mx-auto">
-                <form onsubmit="event.preventDefault(); voyaGenerator.generateItineraryWithAI();" class="space-y-5">
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1.5">旅遊目的地 / 標題</label>
-                            <input type="text" id="gen-destination" placeholder="例如：2026 日本京都大阪 5天4夜深度之旅" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm font-medium">
-                        </div>
-
-                        <!-- 預計天數與日曆選擇組合區塊 (可輸入天數或用日曆選起止時間) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">預計天數 <span class="text-slate-400 font-normal lowercase">(選填)</span></label>
-                                <div class="relative">
-                                    <input type="number" id="gen-days" min="1" max="30" oninput="voyaGenerator.handleDaysChange()" placeholder="天數 (例: 5)" class="w-full pl-3 pr-7 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs font-medium bg-white">
-                                    <span class="absolute right-2.5 top-2 text-xs text-slate-400 font-bold pointer-events-none">天</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-regular fa-calendar text-sky-600 mr-1"></i>出發日期 <span class="text-slate-400 font-normal lowercase">(選填)</span></label>
-                                <input type="date" id="gen-start-date" onchange="voyaGenerator.handleDateChange()" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs font-medium bg-white text-slate-700">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i>結束日期 <span class="text-slate-400 font-normal lowercase">(選填)</span></label>
-                                <input type="date" id="gen-end-date" onchange="voyaGenerator.handleDateChange()" class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-xs font-medium bg-white text-slate-700">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1.5">行程偏好 / 景點草稿 / AI 需求</label>
-                        <textarea id="gen-draft" rows="15" placeholder="例如：想去道頓堀吃章魚燒與大阪燒、黑門市場、心齋橋購物，並安排一天前往京都清水寺與嵐山漫步..." class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 text-sm min-h-[180px]"></textarea>
-                    </div>
-
-                    <button type="submit" id="gen-submit-btn" class="w-full bg-gradient-to-r from-blue-600 via-sky-600 to-teal-500 hover:opacity-95 text-white font-bold py-4 rounded-xl shadow-md hover:shadow-xl transition-all flex items-center justify-center gap-2 text-base">
-                        <i id="gen-spinner" class="fa-solid fa-spinner fa-spin hidden text-lg"></i>
-                        <i class="fa-solid fa-robot"></i>
-                        <span id="gen-submit-text">開始規劃行程</span>
-                </form>
             </div>
         </div>
 
@@ -307,7 +258,7 @@
                     </div>
                     
                     <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                        <button onclick="navigateTo('generator')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-md">
+                        <button onclick="navigateTo('generator')" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-md">
                             <i class="fa-solid fa-route"></i> 開始 AI 行程規劃
                         </button>
                         <button onclick="navigateTo('dashboard')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-sm">
@@ -374,11 +325,6 @@
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
 
-                                <!-- 2. AI 助理側邊欄開關 (權限限定) -->
-                                <button id="btn-ai-copilot-toggle" onclick="toggleAiDrawer()" class="hidden bg-gradient-to-r from-blue-700 to-sky-600 hover:opacity-95 text-white w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="AI 旅遊對話助理">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                </button>
-
                                 <!-- 3. 手動編輯模式切換按鈕 (權限限定，位於 AI 助理右側) -->
                                 <button id="btn-toggle-edit-mode" onclick="voyaEditor.toggleEditMode()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="手動編輯模式">
                                     <i class="fa-solid fa-pen-to-square"></i>
@@ -416,61 +362,6 @@
             </main>
         </div>
 
-    </div>
-
-    <!-- AI Copilot 側邊抽屜 (Drawer) -->
-    <div id="ai-drawer" class="fixed top-0 right-0 h-full w-full sm:w-[420px] bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col border-l border-slate-200">
-        <!-- 單一側邊動態切換手把 (Unified Side Handle) -->
-        <button id="ai-drawer-side-handle" onclick="toggleAiDrawer()" class="hidden absolute top-1/2 -left-8 -translate-y-1/2 w-8 h-10 rounded-l-xl bg-white hover:bg-slate-50 border-l border-y border-slate-200/90 shadow-md flex items-center justify-center transition-all z-50 cursor-pointer" data-tooltip-left="AI 旅遊對話助理">
-            <i id="ai-drawer-handle-icon" class="fa-solid fa-wand-magic-sparkles text-sky-600 text-sm"></i>
-        </button>
-
-        <!-- Drawer Header (高度同導覽列 h-16) -->
-        <div class="h-16 px-5 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between shadow-md shrink-0">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400">
-                    <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
-                </div>
-                <div>
-                    <h3 class="font-bold text-sm leading-tight">AI 旅遊對話助理</h3>
-                    <p class="text-[11px] text-slate-300">即時為您修改、調整行程細節</p>
-                </div>
-            </div>
-            <button onclick="toggleAiDrawer(false)" class="text-slate-400 hover:text-white p-1 rounded-lg transition-colors">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-
-        <!-- Chat History Container -->
-        <div id="ai-chat-log" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
-            <div class="chat-msg system bg-white border border-slate-200/80 rounded-2xl p-4 text-sm text-slate-600 shadow-sm leading-relaxed">
-                <div class="flex items-center gap-2 font-bold text-slate-800 mb-1">
-                    <i class="fa-solid fa-robot text-sky-600"></i>
-                    <span>Gemini 行程對話助理</span>
-                </div>
-                請問您希望如何微調目前的行程？<br>
-                例如：<br>
-                • 「把 Day 1 晚餐改成吃一蘭拉麵」<br>
-                • 「第三天下午幫我安排一個喝咖啡看海的景點」<br>
-                • 「將 Day 2 的行程與 Day 3 對調」
-            </div>
-        </div>
-
-        <!-- Chat Input Form -->
-        <div class="p-4 bg-white border-t border-slate-200">
-            <form onsubmit="event.preventDefault(); handleAiChatSubmit();" class="flex flex-col gap-2">
-                <div class="relative">
-                    <textarea id="ai-chat-input" rows="3" placeholder="請輸入對話微調指令..." class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none pr-11"></textarea>
-                    <button type="submit" id="ai-chat-send-btn" class="absolute right-2.5 bottom-3.5 brand-logo-icon hover:opacity-90 text-white w-8 h-8 rounded-xl flex items-center justify-center transition-all shadow-md disabled:opacity-50" title="發送訊息">
-                        <i class="fa-solid fa-paper-plane text-xs"></i>
-                    </button>
-                </div>
-                <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-                    <span>提示: AI 修改將精準更新區塊並可隨時復原</span>
-                    <span id="ai-chat-status">就緒</span>
-                </div>
-            </form>
-        </div>
     </div>
 
     <!-- Floating Support Button (Commented out temporarily)
@@ -617,8 +508,6 @@
     <script src="src/auth.js"></script>
     <script src="src/drive.js"></script>
     <script src="src/yaml-utils.js"></script>
-    <script src="src/prompts.js"></script>
-    <script src="src/generator.js"></script>
     <script src="src/router.js"></script>
     <script src="src/templates.js"></script>
     <script src="src/render.js"></script>

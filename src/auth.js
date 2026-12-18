@@ -1,6 +1,6 @@
 /**
  * VoyaGen Google Identity Services (GSI) 登入與 Token 管理模組
- * 處理 Google OAuth 2.0 授權 (Drive.file & Generative-Language Scopes)
+ * 處理 Google OAuth 2.0 授權 (Drive.file Scope)
  */
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
@@ -10,8 +10,7 @@ const SCOPES = [
     'openid',
     'profile',
     'email',
-    'https://www.googleapis.com/auth/drive.file',
-    'https://www.googleapis.com/auth/generative-language.retriever'
+    'https://www.googleapis.com/auth/drive.file'
 ].join(' ');
 
 let tokenClient = null;
@@ -165,16 +164,6 @@ function getUserProfile() {
     return picked;
 }
 
-// 點擊右上角使用者按鈕
-function handleUserButtonClick() {
-    if (isLoggedIn()) {
-        const dropdown = document.getElementById('user-dropdown');
-        if (dropdown) dropdown.classList.toggle('hidden');
-    } else {
-        login();
-    }
-}
-
 // 登入沒有開始時的提示：登入元件出錯、還沒就緒、Client ID 存不進去
 const LOGIN_NOT_STARTED_MSG = '無法開始登入，請重新整理後再試。';
 // 真的沒有 Client ID、需要使用者填寫時的提示
@@ -213,7 +202,6 @@ function login() {
 function resetSessionState() {
     if (window.voyaDrive && typeof window.voyaDrive.resetDriveSession === 'function') window.voyaDrive.resetDriveSession();
     if (window.voyaRender && typeof window.voyaRender.resetViewerState === 'function') window.voyaRender.resetViewerState();
-    if (window.voyaGenerator && typeof window.voyaGenerator.initGeneratorView === 'function') window.voyaGenerator.initGeneratorView();
 }
 
 // 另一個分頁登入、登出或換了帳號：這個分頁的可寫狀態立刻失效，並請使用者重新載入

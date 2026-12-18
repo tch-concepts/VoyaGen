@@ -668,7 +668,7 @@ async function renderDashboard() {
                     </div>
                     <h3 class="font-bold text-slate-800 text-base mb-1">雲端資料夾空空如也</h3>
                     <p class="text-xs text-slate-500 max-w-md mx-auto mb-4">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。立即點擊下方按鈕開始生成第一個 AI 行程吧！</p>
-                    <button onclick="navigateTo('generator')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2">
+                    <button onclick="navigateTo('generator')" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> 建立第一個行程
                     </button>
                 </div>

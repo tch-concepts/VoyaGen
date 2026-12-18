@@ -5,8 +5,6 @@ let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
 let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
 // window.currentLoadedFileId (定義在 session.js)：目前打開、Drive 在「目前這個登入狀態」下確認可編輯的檔案 ID；其他情況一律是 null
 window.currentLoadedFileId = null;
-// AI 聊天紀錄的初始內容 (固定的歡迎訊息)，換檔或換人時還原
-const initialChatLogHtml = (document.getElementById('ai-chat-log') || {}).innerHTML || '';
 
 // UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
 const MAX_UNDO_STEPS = 20;
@@ -411,14 +409,9 @@ function resetWriteState() {
     voyaSession.bumpView();
     if (window.voyaUndoStack) window.voyaUndoStack.clear();
     if (window.voyaEditor && typeof window.voyaEditor.closeItemEditModal === 'function') window.voyaEditor.closeItemEditModal();
-    const chatLog = document.getElementById('ai-chat-log');
-    if (chatLog) chatLog.innerHTML = initialChatLogHtml;
-    const chatInput = document.getElementById('ai-chat-input');
-    if (chatInput) chatInput.value = '';
     if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
         window.voyaEditor.toggleEditMode(false, false);
     }
-    if (typeof window.toggleAiDrawer === 'function') window.toggleAiDrawer(false);
 }
 
 /**
@@ -504,8 +497,6 @@ function checkPermissionsAndToggleUI() {
     const dataParam = getQueryParam('data') || '';
 
     const btnEdit = document.getElementById('btn-toggle-edit-mode');
-    const btnAi = document.getElementById('btn-ai-copilot-toggle');
-    const sideHandle = document.getElementById('ai-drawer-side-handle');
     const btnUndo = document.getElementById('btn-undo-toolbar');
     const btnCopy = document.getElementById('btn-copy-to-drive-toolbar');
     const btnCopyText = document.getElementById('btn-copy-text');
@@ -535,15 +526,13 @@ function checkPermissionsAndToggleUI() {
     }
 
     if (!hasData) {
-        [btnEdit, btnAi, sideHandle, btnUndo, btnCopy].forEach(el => { if (el) el.classList.add('hidden'); });
+        [btnEdit, btnUndo, btnCopy].forEach(el => { if (el) el.classList.add('hidden'); });
         return;
     }
 
     if (window.currentLoadedFileId && isLogged) {
         // 使用者有登入且載入了自己的 Drive 檔案 -> 顯示 編輯、AI 與 Undo，隱藏複製
         if (btnEdit) btnEdit.classList.remove('hidden');
-        if (btnAi) btnAi.classList.remove('hidden');
-        if (sideHandle) sideHandle.classList.remove('hidden');
         if (btnUndo) btnUndo.classList.remove('hidden');
         if (btnCopy) btnCopy.classList.add('hidden');
     } else {
@@ -552,10 +541,7 @@ function checkPermissionsAndToggleUI() {
         if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
             window.voyaEditor.toggleEditMode(false, false);
         }
-        if (typeof window.toggleAiDrawer === 'function') window.toggleAiDrawer(false);
         if (btnEdit) btnEdit.classList.add('hidden');
-        if (btnAi) btnAi.classList.add('hidden');
-        if (sideHandle) sideHandle.classList.add('hidden');
         if (btnUndo) btnUndo.classList.add('hidden');
 
         if (btnCopy) {
@@ -1039,79 +1025,6 @@ window.renderItineraryData = (data) => {
     switchDay(startDay);
 };
 
-// 查詢並於 Console 列出所有目前專案可調用的 Gemini 模型
-async function logAvailableModels() {
-    const isLogged = typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
-    if (!isLogged) return;
-    const token = voyaAuth.getAccessToken();
-    if (!token) return;
-
-    try {
-        const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
-        const requestHeaders = {
-            'Authorization': `Bearer ${token}`
-        };
-        const clientId = (typeof VOYA_CONFIG !== 'undefined') ? VOYA_CONFIG.DEFAULT_CLIENT_ID : '';
-        const projectIdMatch = clientId.match(/^(\d+)-/);
-        if (projectIdMatch) {
-            requestHeaders['x-goog-user-project'] = projectIdMatch[1];
-        }
-
-        const res = await fetch(apiUrl, { headers: requestHeaders });
-        if (res.ok) {
-            const data = await res.json();
-            console.log('🤖 [VoyaGen] 偵測到可調用的 Gemini 模型列表:', data.models || data);
-        } else {
-            console.warn(`🤖 [VoyaGen] 無法獲取 Gemini 模型列表 (${res.status}):`, await res.text());
-        }
-    } catch (err) {
-        console.error('🤖 [VoyaGen] 獲取 Gemini 模型列表出錯:', err);
-    }
-}
-
-// 切換 AI 助理對話側邊欄 (Drawer)
-function toggleAiDrawer(show = null) {
-    const drawer = document.getElementById('ai-drawer');
-    const handleIcon = document.getElementById('ai-drawer-handle-icon');
-    const sideHandle = document.getElementById('ai-drawer-side-handle');
-    if (!drawer) return;
-
-    const isHidden = drawer.classList.contains('translate-x-full');
-    let shouldShow = (show !== null) ? show : isHidden;
-
-    // 唯讀時不能打開 AI 助理，也不查模型清單；關閉照常
-    const writable = !!window.currentLoadedFileId && typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
-    if (shouldShow && !writable) {
-        if (!isHidden) shouldShow = false; // 已經開著就收起來
-        else return;
-    }
-
-    if (shouldShow) {
-        drawer.classList.remove('translate-x-full');
-        if (handleIcon) handleIcon.className = 'fa-solid fa-chevron-right text-slate-500 text-xs';
-        if (sideHandle) sideHandle.setAttribute('data-tooltip-left', '收折對話框');
-
-        // 異步列出可用模型至 console log
-        logAvailableModels();
-    } else {
-        drawer.classList.add('translate-x-full');
-        if (handleIcon) handleIcon.className = 'fa-solid fa-wand-magic-sparkles text-sky-600 text-sm';
-        if (sideHandle) sideHandle.setAttribute('data-tooltip-left', 'AI 旅遊對話助理');
-    }
-}
-window.toggleAiDrawer = toggleAiDrawer;
-
-// 處理 AI 對話發送
-function handleAiChatSubmit() {
-    const input = document.getElementById('ai-chat-input');
-    if (!input || !input.value.trim()) return;
-    const text = input.value.trim();
-    if (window.voyaGenerator && typeof window.voyaGenerator.chatModifyWithAI === 'function') {
-        window.voyaGenerator.chatModifyWithAI(text);
-    }
-}
-window.handleAiChatSubmit = handleAiChatSubmit;
-
 // 暴露權限與複製全域工具
 window.voyaRender = {
     checkPermissionsAndToggleUI,
@@ -1123,9 +1036,7 @@ window.voyaRender = {
     updateShareInfo,
     openSavedItinerary,
     copyCurrentItineraryToMyDrive,
-    downloadCurrentYaml,
-    toggleAiDrawer,
-    handleAiChatSubmit
+    downloadCurrentYaml
 };
 
 // 核心匯出 PDF 列印邏輯 (支援單個與批次)
