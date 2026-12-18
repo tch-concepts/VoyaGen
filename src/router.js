@@ -1,3 +1,6 @@
+import { voyaDrive } from './drive.js';
+import { applyTheme, init as initItineraryView } from './render.js';
+
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)
  * 管理 About, Dashboard, Generator, Viewer 視圖切換
@@ -9,7 +12,7 @@ const routes = {
     'viewer': 'view-viewer'
 };
 
-function navigateTo(routeName) {
+export function navigateTo(routeName) {
     const targetRoute = routes[routeName] ? routeName : 'about';
     
     // 更新 URL Hash (若非預設或有 data 參數時適度處理)
@@ -39,27 +42,25 @@ function navigateTo(routeName) {
 
     // 若非行程檢視頁，關閉 AI 對話助理側邊欄並重置主題
     if (targetRoute !== 'viewer') {
-        if (typeof window.applyTheme === 'function') {
-            window.applyTheme({
-                accent_primary: '#0284c7',
-                accent_gradient_from: '#0284c7',
-                accent_gradient_to: '#06b6d4',
-                banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
-                banner_position: 'center',
-                banner_overlay: 'rgba(15, 23, 42, 0.45)',
-                theme_card_border: 'rgba(241, 245, 249, 0.9)'
-            });
-        }
+        applyTheme({
+            accent_primary: '#0284c7',
+            accent_gradient_from: '#0284c7',
+            accent_gradient_to: '#06b6d4',
+            banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
+            banner_position: 'center',
+            banner_overlay: 'rgba(15, 23, 42, 0.45)',
+            theme_card_border: 'rgba(241, 245, 249, 0.9)'
+        });
     }
 
     // 若切換至 dashboard，觸發 Dashboard 讀取
-    if (targetRoute === 'dashboard' && typeof window.voyaDrive !== 'undefined' && typeof window.voyaDrive.renderDashboard === 'function') {
-        window.voyaDrive.renderDashboard();
+    if (targetRoute === 'dashboard') {
+        voyaDrive.renderDashboard();
     }
 
     // 若切換至 viewer，觸發 行程載入
-    if (targetRoute === 'viewer' && typeof window.initItineraryView === 'function') {
-        window.initItineraryView();
+    if (targetRoute === 'viewer') {
+        initItineraryView();
     }
 
     // 更新導覽列 Active 狀態
@@ -89,10 +90,8 @@ function handleHashChange() {
 }
 
 // 初始化路由器
-function initRouter() {
+export function initRouter() {
     window.addEventListener('hashchange', handleHashChange);
     handleHashChange();
 }
 
-document.addEventListener('DOMContentLoaded', initRouter);
-window.navigateTo = navigateTo;

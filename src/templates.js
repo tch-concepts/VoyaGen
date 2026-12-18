@@ -1,4 +1,6 @@
 import { voyaSafe } from './sanitize.js';
+import { voyaEditor } from './editor.js';
+import { getItineraryData } from './render.js';
 
 // 渲染單個行程時間軸項目
 export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
@@ -69,11 +71,11 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         }).join("");
     }
     
-    const isEdit = (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
+    const isEdit = (voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
 
     let editBarHtml = "";
     if (isEdit) {
-        const days = (typeof window.getItineraryData === 'function' && window.getItineraryData()?.days) ? window.getItineraryData().days : [];
+        const days = getItineraryData()?.days ? getItineraryData().days : [];
         const dayOptions = days.filter(d => voyaSafe.toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
 
         editBarHtml = `

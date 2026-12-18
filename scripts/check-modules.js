@@ -19,6 +19,14 @@ const WINDOW_ALLOWED = new Set(['currentLoadedFileId']);
 // main.js 是暫時橋接，可以讀寫 window
 const BRIDGE_FILES = new Set(['main.js']);
 
+// 瀏覽器內建與 CDN 載入的全域名稱 (Node 沒有的部分)；其他沒宣告的名稱視為漏匯入
+const BROWSER_GLOBALS = new Set([
+    'window', 'document', 'localStorage', 'sessionStorage', 'location', 'history', 'alert', 'confirm', 'prompt',
+    'Blob', 'FileReader', 'CSS', 'requestAnimationFrame', 'getComputedStyle', 'HTMLElement', 'Element', 'Node', 'Image',
+    'jsyaml', // js-yaml CDN (7f 之前)
+    'google'  // Google 登入 (gsi) CDN
+]);
+
 const files = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).sort();
 const problems = [];
 const info = {};
@@ -144,6 +152,7 @@ for (const [f, m] of Object.entries(info)) {
     for (const [name, line] of used) {
         if (declared.has(name)) continue;
         if (exportedBy.has(name)) problems.push(`src/${f}:${line}: 用到 ${name}（由 ${exportedBy.get(name).join('、')} 匯出）但沒有匯入`);
+        else if (!(name in globalThis) && !BROWSER_GLOBALS.has(name)) problems.push(`src/${f}:${line}: 找不到 ${name} 的宣告或匯入 (不是瀏覽器內建或 CDN 全域)`);
     }
 }
 

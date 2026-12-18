@@ -1,3 +1,14 @@
+import { VOYA_CONFIG } from './config.js';
+import { voyaSafe } from './sanitize.js';
+import { voyaSession } from './session.js';
+import { voyaUrl, normalizeDataUrl } from './url-parser.js';
+import { voyaYaml } from './yaml-utils.js';
+import { renderItemHtml } from './templates.js';
+import { voyaAuth } from './auth.js';
+import { voyaDrive } from './drive.js';
+import { voyaEditor } from './editor.js';
+import { navigateTo } from './router.js';
+
 // 行程資料與全域狀態
 let itineraryData = null;
 let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
@@ -10,7 +21,7 @@ window.currentLoadedFileId = null;
 const MAX_UNDO_STEPS = 20;
 const undoStackInternal = [];
 
-window.voyaUndoStack = {
+export const voyaUndoStack = {
     push(data) {
         if (!data) return;
         const snapshot = JSON.parse(JSON.stringify(data));
@@ -22,12 +33,12 @@ window.voyaUndoStack = {
     },
     undo() {
         // 沒確認可寫的檔案不能復原 (也就不會存檔)
-        if (!window.currentLoadedFileId || typeof voyaAuth === 'undefined' || !voyaAuth.isLoggedIn()) return;
+        if (!window.currentLoadedFileId || !voyaAuth.isLoggedIn()) return;
         if (undoStackInternal.length === 0) return;
         const previousState = undoStackInternal.pop();
-        window.renderItineraryData(previousState);
+        renderItineraryData(previousState);
         this.updateButtonState();
-        if (window.voyaDrive) voyaDrive.showToast('↺ 已成功復原上一次修改！', 'info');
+        voyaDrive.showToast('↺ 已成功復原上一次修改！', 'info');
 
         // 只寫回目前打開、已確認可編輯的那個檔案 ID
         voyaDrive.saveItineraryToDrive(
@@ -74,7 +85,7 @@ async function checkDriveAccess(fileId, token) {
         });
         if (!res.ok) {
             // 403/404 是朋友或私人檔案的正常情況，不打擾；其他狀態 (401、5xx) 提示可以重試
-            if (res.status !== 403 && res.status !== 404 && window.voyaDrive) {
+            if (res.status !== 403 && res.status !== 404) {
                 console.warn(`查詢 Drive 編輯權限失敗 (HTTP ${res.status})，改為唯讀`);
                 voyaDrive.showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
             }
@@ -84,7 +95,7 @@ async function checkDriveAccess(fileId, token) {
         return voyaDrive.shareStateFromMeta(meta);
     } catch (e) {
         console.warn('查詢 Drive 編輯權限失敗，改為唯讀:', e);
-        if (window.voyaDrive) voyaDrive.showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+        voyaDrive.showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
         return none;
     }
 }
@@ -104,7 +115,7 @@ function notSharedError() {
  * 404、403 (不是限流) 表示這個檔沒有分享；限流、伺服器錯誤、網路中斷不是，讓使用者可以重試。
  */
 async function readPublicFile(fileId) {
-    const apiKey = (typeof VOYA_CONFIG !== 'undefined' ? VOYA_CONFIG.DRIVE_API_KEY : '') || '';
+    const apiKey = VOYA_CONFIG.DRIVE_API_KEY || '';
     if (!apiKey) throw notSharedError();
     const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
     const response = await fetch(url);
@@ -117,7 +128,7 @@ async function readPublicFile(fileId) {
     const text = await response.text();
     if (text.trim().startsWith('<')) throw notSharedError();
     try {
-        return window.voyaYaml ? window.voyaYaml.parseYamlOrJson(text) : JSON.parse(text);
+        return voyaYaml.parseYamlOrJson(text);
     } catch (e) {
         throw notSharedError();
     }
@@ -250,7 +261,7 @@ const DESIGNER_PALETTES = {
     }
 };
 
-function applyTheme(rawTheme) {
+export function applyTheme(rawTheme) {
     const root = document.documentElement;
     if (typeof rawTheme === 'string') {
         rawTheme = { primary: rawTheme };
@@ -321,7 +332,7 @@ function applyTheme(rawTheme) {
 }
 
 // 切換天數
-function switchDay(dayNum) {
+export function switchDay(dayNum) {
     // dayNum 會進 id 和事件程式，只收正整數
     dayNum = voyaSafe.toPositiveInt(dayNum);
     if (dayNum === null) return;
@@ -353,7 +364,7 @@ function switchDay(dayNum) {
         return renderItemHtml(item, '', dayNum, index);
     }).join("");
 
-    if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
+    if (voyaEditor.isEditMode()) {
         timelineHtml += `
             <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
                 <button onclick="voyaEditor.addItem(${dayNum})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
@@ -382,7 +393,6 @@ function switchDay(dayNum) {
 
     toggleTransfers();
 }
-window.switchDay = switchDay;
 
 // 切換交通隱藏與顯示
 function toggleTransfers() {
@@ -396,7 +406,6 @@ function toggleTransfers() {
         el.classList.toggle('hidden', !isChecked);
     });
 }
-window.toggleTransfers = toggleTransfers;
 
 /**
  * 關掉所有寫入：可寫的檔案 ID、編輯模式、復原紀錄、AI 抽屜。
@@ -407,10 +416,10 @@ function resetWriteState() {
     currentShareInfo = null;
     // 之前開始的動作 (編輯視窗、AI 聊天、開檔) 都因此作廢
     voyaSession.bumpView();
-    if (window.voyaUndoStack) window.voyaUndoStack.clear();
-    if (window.voyaEditor && typeof window.voyaEditor.closeItemEditModal === 'function') window.voyaEditor.closeItemEditModal();
-    if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
-        window.voyaEditor.toggleEditMode(false, false);
+    voyaUndoStack.clear();
+    voyaEditor.closeItemEditModal();
+    if (voyaEditor.isEditMode()) {
+        voyaEditor.toggleEditMode(false, false);
     }
 }
 
@@ -454,8 +463,8 @@ function resetViewerState() {
  */
 function dropWriteAccess() {
     currentShareInfo = null;
-    if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
-        window.voyaEditor.toggleEditMode(false, true);
+    if (voyaEditor.isEditMode()) {
+        voyaEditor.toggleEditMode(false, true);
     }
     checkPermissionsAndToggleUI();
 }
@@ -468,7 +477,7 @@ function showDetachedItinerary(data) {
     resetWriteState();
     currentLoadedKey = null;
     detachedActive = true;
-    window.renderItineraryData(data);
+    renderItineraryData(data);
     detachedActive = !!itineraryData;
     checkPermissionsAndToggleUI();
     // 網址不再指向任何檔案，畫面和網址才對得上
@@ -482,18 +491,14 @@ function openSavedItinerary(directUrl) {
     loadSeq++;
     detachedActive = false;
     window.history.pushState(null, '', `${window.location.pathname}?data=${encodeURIComponent(directUrl)}#viewer`);
-    if (typeof window.navigateTo === 'function') {
-        window.navigateTo('viewer');
-    } else {
-        init(true);
-    }
+    navigateTo('viewer');
 }
 
 /**
  * 檢查與控制 Viewer 工具列權限按鈕 (AI 修改 / Undo / 複製至雲端硬碟)
  */
 function checkPermissionsAndToggleUI() {
-    const isLogged = typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
+    const isLogged = voyaAuth.isLoggedIn();
     const dataParam = getQueryParam('data') || '';
 
     const btnEdit = document.getElementById('btn-toggle-edit-mode');
@@ -538,8 +543,8 @@ function checkPermissionsAndToggleUI() {
     } else {
         // 外部公開連結、預設範本或未登入 -> 隱藏 編輯、AI 與 Undo，顯示副本複製引導
         // 唯讀：若上一個檔案留著編輯模式，一併關掉 (不重畫，呼叫端接著會重畫)
-        if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
-            window.voyaEditor.toggleEditMode(false, false);
+        if (voyaEditor.isEditMode()) {
+            voyaEditor.toggleEditMode(false, false);
         }
         if (btnEdit) btnEdit.classList.add('hidden');
         if (btnUndo) btnUndo.classList.add('hidden');
@@ -620,7 +625,7 @@ function resumeCopyAfterLogin() {
 }
 
 async function copyCurrentItineraryToMyDrive() {
-    const isLogged = typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
+    const isLogged = voyaAuth.isLoggedIn();
 
     if (!isLogged) {
         const dataParam = getQueryParam('data');
@@ -672,7 +677,7 @@ async function copyItineraryNow(run) {
 function downloadCurrentYaml() {
     if (!itineraryData) return;
 
-    const yamlStr = window.voyaYaml ? window.voyaYaml.dumpYaml(itineraryData) : JSON.stringify(itineraryData, null, 2);
+    const yamlStr = voyaYaml.dumpYaml(itineraryData);
     const blob = new Blob([yamlStr], { type: 'text/yaml;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -689,13 +694,13 @@ function downloadCurrentYaml() {
 }
 
 // 從 URL 載入資料並初始化網頁 (支援 JSON 與 YAML 自動相容)
-async function init(forceReload = false) {
+export async function init(forceReload = false) {
     const rawDataUrl = getQueryParam('data') || 'templates/itinerary.yaml';
-    const dataUrl = (typeof normalizeDataUrl === 'function') ? normalizeDataUrl(rawDataUrl) : rawDataUrl;
+    const dataUrl = normalizeDataUrl(rawDataUrl);
     const dayContentArea = document.getElementById('day-content-area');
 
     // 開檔暫存的鍵包含登入權杖：換帳號 (或登入、登出) 後同一個連結會重新讀檔並重新查可否編輯
-    const tokenNow = (typeof voyaAuth !== 'undefined') ? voyaAuth.getAccessToken() : null;
+    const tokenNow = voyaAuth.getAccessToken();
     const loadKey = `${dataUrl}|${tokenNow || ''}`;
 
     // 畫面上是沒有對應檔案的行程 (AI 產生但未存檔)，而且網址沒有指向其他檔案：保留它
@@ -732,8 +737,7 @@ async function init(forceReload = false) {
 
         // 只有網站名稱真的是 Google 雲端硬碟的網址才當成 Drive 檔 (判斷在 url-parser.js，和 normalizeDataUrl 共用)；
         // 其他網址照原樣由瀏覽器直接取檔，不經中繼、不帶 Google 授權
-        const fileId = (window.voyaUrl && typeof window.voyaUrl.driveFileIdFromUrl === 'function')
-            ? window.voyaUrl.driveFileIdFromUrl(dataUrl) : null;
+        const fileId = voyaUrl.driveFileIdFromUrl(dataUrl);
         if (fileId && !voyaSafe.isValidDriveId(fileId)) {
             throw new Error('網址裡的 Google Drive 檔案 ID 格式不正確。');
         }
@@ -767,7 +771,7 @@ async function init(forceReload = false) {
             } else {
                 const rawText = await response.text();
                 if (isStale()) return;
-                parsed = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(rawText) : JSON.parse(rawText);
+                parsed = voyaYaml.parseYamlOrJson(rawText);
             }
         } else if (fileId) {
             // 沒登入：用公開讀取金鑰
@@ -781,7 +785,7 @@ async function init(forceReload = false) {
             const rawText = await response.text();
             if (isStale()) return;
             // 使用 voyaYaml 解析 (無縫相容 JSON 與 YAML)
-            parsed = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(rawText) : JSON.parse(rawText);
+            parsed = voyaYaml.parseYamlOrJson(rawText);
         }
 
         // 相容性拆包
@@ -873,7 +877,7 @@ async function init(forceReload = false) {
         const btnPdfToolbar = document.getElementById('btn-export-pdf-toolbar');
         if (btnPdfToolbar) {
             btnPdfToolbar.onclick = () => {
-                if (itineraryData) window.exportItineraryToPdf(itineraryData);
+                if (itineraryData) exportItineraryToPdf(itineraryData);
             };
         }
 
@@ -902,7 +906,7 @@ async function init(forceReload = false) {
         clearLoadedItinerary();
         if (dayContentArea) {
             // error.message 可能含行程檔最上層 error 欄位的內容，必須跳脫
-            const loggedInNow = typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
+            const loggedInNow = voyaAuth.isLoggedIn();
             dayContentArea.innerHTML = (error && error.notShared) ? `
                 <div class="p-8 bg-slate-50 text-slate-700 rounded-xl font-bold text-center shadow-sm">
                     <i class="fa-solid fa-lock text-3xl mb-3 block text-slate-400"></i>
@@ -927,15 +931,14 @@ async function init(forceReload = false) {
 }
 
 // 頁面載入由 Router 來控制是否執行 initItineraryView，不再預設載入範本
-window.initItineraryView = init;
-window.getItineraryData = () => itineraryData;
-window.renderItineraryData = (data) => {
+export const getItineraryData = () => itineraryData;
+export const renderItineraryData = (data) => {
     if (!data) return;
     // 重畫的資料可能來自編輯、復原、AI：day_number 不是正整數就不畫
     const invalidMsg = voyaSafe.validateItineraryData(data);
     if (invalidMsg) {
         console.error('拒絕顯示行程:', invalidMsg);
-        if (window.voyaDrive) voyaDrive.showToast(invalidMsg, 'error', 5000);
+        voyaDrive.showToast(invalidMsg, 'error', 5000);
         return;
     }
     itineraryData = data;
@@ -974,7 +977,7 @@ window.renderItineraryData = (data) => {
     const sidebar = document.getElementById('day-sidebar');
     if (sidebar) {
         const daysList = itineraryData.days || [];
-        const isEdit = (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode());
+        const isEdit = (voyaEditor.isEditMode());
 
         let sidebarHtml = daysList.map(day => {
             const dayNo = voyaSafe.toPositiveInt(day.day_number);
@@ -1025,8 +1028,8 @@ window.renderItineraryData = (data) => {
     switchDay(startDay);
 };
 
-// 暴露權限與複製全域工具
-window.voyaRender = {
+// 權限與複製工具
+export const voyaRender = {
     checkPermissionsAndToggleUI,
     resetViewerState,
     dropWriteAccess,
@@ -1040,18 +1043,18 @@ window.voyaRender = {
 };
 
 // 核心匯出 PDF 列印邏輯 (支援單個與批次)
-window.exportItineraryToPdf = async function(itineraryOrList) {
+export const exportItineraryToPdf = async function(itineraryOrList) {
     const esc = voyaSafe.escapeHtml;
     // 結構不合格 (例如 day_number 不是正整數) 的行程不匯出，並提示原因
     const itineraries = (Array.isArray(itineraryOrList) ? itineraryOrList : [itineraryOrList]).filter(it => {
         const invalidMsg = voyaSafe.validateItineraryData(it);
-        if (invalidMsg && window.voyaDrive) voyaDrive.showToast(`略過無法匯出的行程：${invalidMsg}`, 'error', 5000);
+        if (invalidMsg) voyaDrive.showToast(`略過無法匯出的行程：${invalidMsg}`, 'error', 5000);
         return !invalidMsg;
     });
     const printArea = document.getElementById('print-all-days-area');
     if (!printArea || itineraries.length === 0) return;
 
-    const originalTheme = (typeof itineraryData !== 'undefined' && itineraryData?.meta?.theme) ? itineraryData.meta.theme : null;
+    const originalTheme = itineraryData?.meta?.theme ? itineraryData.meta.theme : null;
     const originalTitle = document.title;
 
     const showTransfers = localStorage.getItem('showTransfers') !== 'false';
@@ -1066,9 +1069,7 @@ window.exportItineraryToPdf = async function(itineraryOrList) {
         const meta = itinerary.meta || {};
         const days = itinerary.days || [];
 
-        if (typeof applyTheme === 'function') {
-            applyTheme(meta.theme || {});
-        }
+        applyTheme(meta.theme || {});
         document.title = meta.title || "VoyaGen 旅遊行程";
 
         let htmlContent = `
@@ -1109,7 +1110,7 @@ window.exportItineraryToPdf = async function(itineraryOrList) {
         await new Promise(resolve => setTimeout(resolve, 500));
     }
 
-    if (originalTheme && typeof applyTheme === 'function') {
+    if (originalTheme) {
         applyTheme(originalTheme);
     }
     document.title = originalTitle;

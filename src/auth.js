@@ -7,6 +7,8 @@ import { VOYA_CONFIG } from './config.js';
 import { voyaSafe } from './sanitize.js';
 import { setTokenProvider } from './session.js';
 import { voyaDrive } from './drive.js';
+import { voyaRender } from './render.js';
+import { navigateTo } from './router.js';
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
 let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;
@@ -56,7 +58,7 @@ function markExpired() {
         if (dropdown) dropdown.classList.add('hidden');
         voyaDrive.dropSignedInControls();
         updateAuthUI();
-        if (window.voyaRender && typeof window.voyaRender.dropWriteAccess === 'function') window.voyaRender.dropWriteAccess();
+        voyaRender.dropWriteAccess();
         toastLoginNeeded(EXPIRED_MSG, 'info', 8000);
     }, 0);
 }
@@ -91,7 +93,7 @@ function initTokenClient() {
             callback: (response) => {
                 if (response.error) {
                     console.error('Google OAuth 授權失敗:', response);
-                    if (window.voyaRender && typeof window.voyaRender.cancelPendingCopy === 'function') window.voyaRender.cancelPendingCopy();
+                    voyaRender.cancelPendingCopy();
                     alert(`授權失敗: ${response.error_description || response.error}`);
                     return;
                 }
@@ -112,15 +114,14 @@ function initTokenClient() {
                 updateAuthUI();
 
                 // 沒登入時按了「複製」：留在原行程，重新載入後完成複製；否則照舊切換至 Dashboard
-                const resumed = window.voyaRender && typeof window.voyaRender.resumeCopyAfterLogin === 'function'
-                    && window.voyaRender.resumeCopyAfterLogin();
-                if (!resumed && typeof navigateTo === 'function') {
+                const resumed = voyaRender.resumeCopyAfterLogin();
+                if (!resumed) {
                     navigateTo('dashboard');
                 }
             },
             // 登入視窗被關掉或打不開：複製意圖作廢
             error_callback: () => {
-                if (window.voyaRender && typeof window.voyaRender.cancelPendingCopy === 'function') window.voyaRender.cancelPendingCopy();
+                voyaRender.cancelPendingCopy();
             },
         });
     } catch (e) {
@@ -205,7 +206,7 @@ function login() {
 // 資料夾 ID、目前的行程、可寫的檔案 ID、復原紀錄、編輯視窗、聊天紀錄與草稿、AI 產生表單
 function resetSessionState() {
     voyaDrive.resetDriveSession();
-    if (window.voyaRender && typeof window.voyaRender.resetViewerState === 'function') window.voyaRender.resetViewerState();
+    voyaRender.resetViewerState();
 }
 
 // 另一個分頁登入、登出或換了帳號：這個分頁的可寫狀態立刻失效，並請使用者重新載入
@@ -242,9 +243,7 @@ function logout() {
     if (dropdown) dropdown.classList.add('hidden');
 
     updateAuthUI();
-    if (typeof navigateTo === 'function') {
-        navigateTo('about');
-    }
+    navigateTo('about');
 }
 
 // 取得目前的 AccessToken (自動檢查過期)

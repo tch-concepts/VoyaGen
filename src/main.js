@@ -4,35 +4,29 @@
 // 順序重要：session.js 必須最先被評估 (它建立 window.currentLoadedFileId 存取器，7d 再改成明確的存取函式)。
 
 import './session.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
-import { VOYA_CONFIG } from './config.js';
 import { openDonateModal, closeDonateModal } from './donate.js';
-import { voyaSafe } from './sanitize.js';
-import { normalizeDataUrl, voyaUrl } from './url-parser.js';
-import { voyaYaml } from './yaml-utils.js';
-import { voyaSession } from './session.js';
-import { renderItemHtml } from './templates.js';
 import { voyaAuth } from './auth.js';
 import { voyaDrive } from './drive.js';
+import { voyaEditor } from './editor.js';
+import { voyaRender, voyaUndoStack, switchDay } from './render.js';
+import { navigateTo, initRouter } from './router.js';
 
 // BEGIN handler-bridge
 // 行內事件 (onclick、onchange、oninput、onsubmit、拖曳等) 實際用到的名稱；scripts\check-inline-handlers.js 會核對
 Object.assign(window, {
     openDonateModal,
     closeDonateModal,
+    navigateTo,
+    switchDay,
     voyaAuth,
     voyaDrive,
+    voyaEditor,
+    voyaRender,
+    voyaUndoStack,
 });
 // END handler-bridge
 
-// BEGIN transitional-bridge
-// 尚未轉成模組的經典腳本還在用的裸名稱；所有檔案轉完的最後一個提交刪除
-Object.assign(window, {
-    VOYA_CONFIG,
-    voyaSafe,
-    voyaSession,
-    renderItemHtml,
-    normalizeDataUrl,
-    voyaUrl,
-    voyaYaml,
-});
-// END transitional-bridge
+// 路由啟動：原本 router.js 在載入時自己註冊 DOMContentLoaded；改由這裡註冊，
+// 排在 auth.js 的 DOMContentLoaded 監聽器 (模組載入時註冊) 之後，和原本的載入順序相同。
+// 本檔是 <script type="module"> (defer)，執行時 DOMContentLoaded 還沒觸發。
+document.addEventListener('DOMContentLoaded', initRouter);

@@ -1,13 +1,40 @@
-import { voyaSafe } from '../src/sanitize.js';
-import { renderItemHtml } from '../src/templates.js';
 import assert from 'assert';
 import fs from 'fs';
 
-// templates.js 會讀 window.voyaEditor / window.getItineraryData，這裡模擬「編輯模式開啟」
-globalThis.window = {
-    voyaEditor: { isEditMode: () => true },
-    getItineraryData: () => ({ days: [{ day_number: 1 }, { day_number: 2 }] })
-};
+// templates.js 會讀 voyaEditor.isEditMode() 和 render.js 的 getItineraryData()。
+// 先設好假的瀏覽器環境 (任何元素都收得下)，再動態 import 真的模組，然後模擬「編輯模式開啟」並放入兩天的行程。
+function setGlobal(name, value) {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+function stubEl() {
+    const props = {};
+    const fn = () => stubEl();
+    return new Proxy(fn, {
+        get(_, p) {
+            if (p === Symbol.toPrimitive) return () => '';
+            if (p in props) return props[p];
+            if (p === 'querySelectorAll') return () => [];
+            if (p === 'classList') return { add() {}, remove() {}, toggle() {}, contains: () => false };
+            if (p === 'dataset') return {};
+            return stubEl();
+        },
+        set(_, p, v) { props[p] = v; return true; }
+    });
+}
+const store = {};
+setGlobal('window', globalThis);
+setGlobal('localStorage', { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+setGlobal('document', { getElementById: () => stubEl(), querySelector: () => stubEl(), querySelectorAll: () => [], addEventListener() {}, createElement: () => stubEl(), body: stubEl(), documentElement: stubEl(), title: '' });
+setGlobal('location', { origin: 'http://localhost', pathname: '/index.html', search: '', hash: '' });
+setGlobal('addEventListener', () => {});
+setGlobal('setInterval', () => 0); // auth.js 載入時會設定逾時檢查，測試不要被它擋住結束
+
+const { voyaSafe } = await import('../src/sanitize.js');
+const { renderItemHtml } = await import('../src/templates.js');
+const { voyaEditor } = await import('../src/editor.js');
+const { renderItineraryData } = await import('../src/render.js');
+voyaEditor.isEditMode = () => true;
+renderItineraryData({ meta: { title: 'T' }, days: [1, 2].map(n => ({ day_number: n, day_title: 'D' + n, timeline: [] })) });
 
 console.log('🔍 測試 sanitize.js 與 templates.js 的顯示安全...\n');
 

@@ -6,6 +6,7 @@ import { voyaSafe } from './sanitize.js';
 import { voyaYaml } from './yaml-utils.js';
 import { voyaSession } from './session.js';
 import { voyaAuth } from './auth.js';
+import { voyaRender, exportItineraryToPdf } from './render.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -754,7 +755,7 @@ async function renderDashboard() {
                     const shared = shareStateFromMeta(file).shared;
                     await handleShareClick(btn, file.id, shared, (fresh) => {
                         // 行程頁如果開著同一個行程，也換成重新讀到的狀態
-                        if (window.voyaRender && typeof window.voyaRender.updateShareInfo === 'function') window.voyaRender.updateShareInfo(file.id, fresh);
+                        voyaRender.updateShareInfo(file.id, fresh);
                         renderDashboard();
                     });
                 } else if (action === 'trash') {
@@ -1039,11 +1040,7 @@ async function exportPdfFromDashboard(fileId) {
     try {
         const data = await fetchItineraryFromDrive(fileId);
         toast.remove();
-        if (typeof window.exportItineraryToPdf === 'function') {
-            await window.exportItineraryToPdf(data);
-        } else {
-            throw new Error('PDF 匯出模組尚未載入完成');
-        }
+        await exportItineraryToPdf(data);
     } catch (err) {
         toast.remove();
         console.error(err);
@@ -1119,11 +1116,7 @@ async function exportSelectedPdf() {
     }
 
     // 2. 呼叫核心列印 (每個行程獨立彈出)
-    if (typeof window.exportItineraryToPdf === 'function') {
-        await window.exportItineraryToPdf(itineraries);
-    } else {
-        showToast('PDF 匯出模組尚未載入完成', 'error');
-    }
+    await exportItineraryToPdf(itineraries);
 }
 
 // 給 tests/folder-check.test.js 直接呼叫清理那一段

@@ -2,6 +2,11 @@
  * VoyaGen 手動編輯器模組 (Manual Itinerary Editor)
  * 負責視覺化編輯模式切換、Modal 編輯器、順序調整、跨 Day 移動與拖曳
  */
+import { voyaSafe } from './sanitize.js';
+import { voyaSession } from './session.js';
+import { voyaAuth } from './auth.js';
+import { voyaDrive } from './drive.js';
+import { getItineraryData, renderItineraryData, switchDay, voyaUndoStack } from './render.js';
 
 let editModeActive = false;
 let editingTarget = null; // { dayNumber, itemIndex }
@@ -19,17 +24,15 @@ function isEditMode() {
  * window.currentLoadedFileId) 才能改動行程。其他情況一律唯讀。
  */
 function isWritable() {
-    return !!window.currentLoadedFileId && typeof voyaAuth !== 'undefined' && voyaAuth.isLoggedIn();
+    return !!window.currentLoadedFileId && voyaAuth.isLoggedIn();
 }
 
 function requireWritable() {
     if (isWritable()) return true;
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        // 登入到期失效時一律顯示「登入已過期」那一句
-        voyaAuth.toastLoginNeeded(voyaSession.loginChangedSinceConfirm()
-            ? '登入狀態已變更，請重新載入頁面。'
-            : '這個行程是唯讀的，無法編輯。', 'info', 5000);
-    }
+    // 登入到期失效時一律顯示「登入已過期」那一句
+    voyaAuth.toastLoginNeeded(voyaSession.loginChangedSinceConfirm()
+        ? '登入狀態已變更，請重新載入頁面。'
+        : '這個行程是唯讀的，無法編輯。', 'info', 5000);
     return false;
 }
 
@@ -47,9 +50,7 @@ function toggleEditMode(forceState = null, rerender = true) {
             btn.classList.add('bg-amber-500', 'text-white', 'border-amber-600', 'ring-2', 'ring-amber-300');
             btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-200');
             btn.setAttribute('data-tooltip', '離開編輯模式');
-            if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-                voyaDrive.showToast('✏️ 已開啟手動編輯模式！點擊景點卡片上方按鈕即可編輯', 'info');
-            }
+            voyaDrive.showToast('✏️ 已開啟手動編輯模式！點擊景點卡片上方按鈕即可編輯', 'info');
         } else {
             btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600', 'ring-2', 'ring-amber-300');
             btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-200');
@@ -58,10 +59,10 @@ function toggleEditMode(forceState = null, rerender = true) {
     }
 
     // 重繪當前行程檢視
-    if (rerender && typeof window.renderItineraryData === 'function' && typeof window.getItineraryData === 'function') {
-        const data = window.getItineraryData();
+    if (rerender) {
+        const data = getItineraryData();
         if (data) {
-            window.renderItineraryData(data);
+            renderItineraryData(data);
         }
     }
 }
@@ -71,14 +72,10 @@ function toggleEditMode(forceState = null, rerender = true) {
  */
 function recordStateAndSave(data) {
     if (!isWritable()) return;
-    if (window.voyaUndoStack && typeof window.voyaUndoStack.push === 'function') {
-        window.voyaUndoStack.push(data);
-    }
+    voyaUndoStack.push(data);
 
     // 即時重繪 UI
-    if (typeof window.renderItineraryData === 'function') {
-        window.renderItineraryData(data);
-    }
+    renderItineraryData(data);
 
     // 自動異步同步至 Google Drive：只更新目前打開、已確認可編輯的那個檔案 ID，不用檔名找檔
     const fileId = window.currentLoadedFileId;
@@ -94,7 +91,7 @@ function recordStateAndSave(data) {
  */
 function openItemEditModal(dayNumber, itemIndex) {
     if (!requireWritable()) return;
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === dayNumber);
@@ -191,7 +188,7 @@ function saveItemModal() {
         return;
     }
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === editingTarget.dayNumber);
@@ -241,9 +238,7 @@ function saveItemModal() {
 
     // 紀錄 State 並存檔
     recordStateAndSave(data);
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        voyaDrive.showToast('✅ 景點內容已更新', 'success');
-    }
+    voyaDrive.showToast('✅ 景點內容已更新', 'success');
 }
 
 /**
@@ -269,7 +264,7 @@ function closeItemEditModal() {
  */
 function moveItem(dayNumber, itemIndex, direction) {
     if (!requireWritable()) return;
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === dayNumber);
@@ -294,7 +289,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
     toDayNumber = Number(toDayNumber);
     if (fromDayNumber === toDayNumber) return;
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const fromDay = data.days.find(d => d.day_number === fromDayNumber);
@@ -309,9 +304,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
     toDay.timeline.push(movedItem);
 
     recordStateAndSave(data);
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        voyaDrive.showToast(`🚚 已將景點移至 Day ${toDayNumber}`, 'success');
-    }
+    voyaDrive.showToast(`🚚 已將景點移至 Day ${toDayNumber}`, 'success');
 }
 
 /**
@@ -319,7 +312,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
  */
 function deleteItem(dayNumber, itemIndex) {
     if (!requireWritable()) return;
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === dayNumber);
@@ -331,9 +324,7 @@ function deleteItem(dayNumber, itemIndex) {
 
     day.timeline.splice(itemIndex, 1);
     recordStateAndSave(data);
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        voyaDrive.showToast('🗑️ 景點已刪除 (可點擊工具列「復原」復原)', 'info');
-    }
+    voyaDrive.showToast('🗑️ 景點已刪除 (可點擊工具列「復原」復原)', 'info');
 }
 
 /**
@@ -341,7 +332,7 @@ function deleteItem(dayNumber, itemIndex) {
  */
 function addItem(dayNumber) {
     if (!requireWritable()) return;
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const day = data.days.find(d => d.day_number === dayNumber);
@@ -396,9 +387,7 @@ function handleDropOnDay(event, targetDayNumber) {
     const { dayNumber, itemIndex } = draggedItemInfo;
     moveItemToDay(dayNumber, itemIndex, targetDayNumber);
     // 自動切換至目標 Day 視圖
-    if (typeof window.switchDay === 'function') {
-        window.switchDay(targetDayNumber);
-    }
+    switchDay(targetDayNumber);
 }
 
 /**
@@ -428,7 +417,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
 
     const { dayNumber: fromDay, itemIndex: fromIdx } = draggedItemInfo;
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     if (fromDay === targetDayNumber) {
@@ -443,9 +432,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         day.timeline.splice(targetItemIndex, 0, moved);
 
         recordStateAndSave(data);
-        if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-            voyaDrive.showToast('↕️ 已調整景點卡片順序', 'info');
-        }
+        voyaDrive.showToast('↕️ 已調整景點卡片順序', 'info');
     } else {
         // 跨天拖曳並插入至指定位置 (Cross day insert to specific position)
         const fromDayObj = data.days.find(d => d.day_number === fromDay);
@@ -458,9 +445,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         toDayObj.timeline.splice(targetItemIndex, 0, moved);
 
         recordStateAndSave(data);
-        if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-            voyaDrive.showToast(`🚚 已將景點移至 Day ${targetDayNumber}`, 'success');
-        }
+        voyaDrive.showToast(`🚚 已將景點移至 Day ${targetDayNumber}`, 'success');
     }
 }
 
@@ -483,7 +468,7 @@ function reindexDays(data) {
  */
 function addDay() {
     if (!requireWritable()) return;
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data) return;
     if (!data.days) data.days = [];
 
@@ -502,13 +487,9 @@ function addDay() {
     recordStateAndSave(data);
 
     // 異步切換至新天數視圖
-    if (typeof window.switchDay === 'function') {
-        window.switchDay(newDayNum);
-    }
+    switchDay(newDayNum);
 
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        voyaDrive.showToast(`✨ 已新增 Day ${newDayNum}！`, 'success');
-    }
+    voyaDrive.showToast(`✨ 已新增 Day ${newDayNum}！`, 'success');
 }
 
 /**
@@ -518,7 +499,7 @@ function moveDay(dayNumber, direction, event = null) {
     if (!requireWritable()) return;
     if (event) event.stopPropagation();
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const currentIdx = data.days.findIndex(d => d.day_number === dayNumber);
@@ -538,9 +519,7 @@ function moveDay(dayNumber, direction, event = null) {
     recordStateAndSave(data);
 
     const newDayNum = targetIdx + 1;
-    if (typeof window.switchDay === 'function') {
-        window.switchDay(newDayNum);
-    }
+    switchDay(newDayNum);
 }
 
 /**
@@ -550,13 +529,11 @@ function deleteDay(dayNumber, event = null) {
     if (!requireWritable()) return;
     if (event) event.stopPropagation();
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     if (data.days.length <= 1) {
-        if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-            voyaDrive.showToast('⚠️ 最少需保留 1 天行程，無法再刪除', 'warning');
-        }
+        voyaDrive.showToast('⚠️ 最少需保留 1 天行程，無法再刪除', 'warning');
         return;
     }
 
@@ -578,13 +555,9 @@ function deleteDay(dayNumber, event = null) {
     recordStateAndSave(data);
 
     const nextDayNum = Math.min(Math.max(currentIdx + 1, 1), data.days.length);
-    if (typeof window.switchDay === 'function') {
-        window.switchDay(nextDayNum);
-    }
+    switchDay(nextDayNum);
 
-    if (typeof voyaDrive !== 'undefined' && voyaDrive.showToast) {
-        voyaDrive.showToast(`🗑️ 已刪除天數 (全天數已自動重新編號)`, 'info');
-    }
+    voyaDrive.showToast(`🗑️ 已刪除天數 (全天數已自動重新編號)`, 'info');
 }
 
 /**
@@ -613,7 +586,7 @@ function handleDayTabDrop(event, targetDayNumber) {
     event.preventDefault();
     if (!draggedDayNumber || draggedDayNumber === targetDayNumber) return;
 
-    const data = typeof window.getItineraryData === 'function' ? window.getItineraryData() : null;
+    const data = getItineraryData();
     if (!data || !data.days) return;
 
     const fromIdx = data.days.findIndex(d => d.day_number === draggedDayNumber);
@@ -628,13 +601,11 @@ function handleDayTabDrop(event, targetDayNumber) {
     recordStateAndSave(data);
 
     const newTargetDayNum = toIdx + 1;
-    if (typeof window.switchDay === 'function') {
-        window.switchDay(newTargetDayNum);
-    }
+    switchDay(newTargetDayNum);
 }
 
-// 暴露全域 API
-window.voyaEditor = {
+// 對外 API
+export const voyaEditor = {
     isEditMode,
     toggleEditMode,
     openItemEditModal,
