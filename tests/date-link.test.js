@@ -1,7 +1,7 @@
-import '../src/date-link.js';
+import { voyaDateLink } from '../src/date-link.js';
 import assert from 'assert';
 
-const { daysFromDates, endDateFromDays } = globalThis.voyaDateLink;
+const { daysFromDates, endDateFromDays } = voyaDateLink;
 
 console.log('🔍 測試日期與天數連動 (date-link)...\n');
 

@@ -116,11 +116,4 @@ function normalizeDataUrl(url) {
 
 const voyaUrl = { normalizeDataUrl, driveFileIdFromUrl, githubRawUrl };
 
-if (typeof globalThis !== 'undefined') {
-    globalThis.normalizeDataUrl = normalizeDataUrl;
-    globalThis.voyaUrl = voyaUrl;
-}
-if (typeof window !== 'undefined') {
-    window.normalizeDataUrl = normalizeDataUrl;
-    window.voyaUrl = voyaUrl;
-}
+export { normalizeDataUrl, voyaUrl };

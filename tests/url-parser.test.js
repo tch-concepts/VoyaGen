@@ -1,7 +1,6 @@
-import '../src/url-parser.js';
+import { normalizeDataUrl, voyaUrl } from '../src/url-parser.js';
 import assert from 'assert';
 
-const { normalizeDataUrl, voyaUrl } = globalThis;
 const ID = '1ABC123xyz_456-789';
 const DIRECT = `https://docs.google.com/uc?export=download&id=${ID}`;
 

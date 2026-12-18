@@ -6,7 +6,7 @@
 /**
  * Opens the donation modal with smooth transitions
  */
-function openDonateModal() {
+export function openDonateModal() {
   const modal = document.getElementById('donate-modal');
   const card = document.getElementById('donate-modal-card');
   if (!modal || !card) return;
@@ -22,7 +22,7 @@ function openDonateModal() {
 /**
  * Closes the donation modal with smooth transitions
  */
-function closeDonateModal() {
+export function closeDonateModal() {
   const modal = document.getElementById('donate-modal');
   const card = document.getElementById('donate-modal-card');
   if (!modal || !card) return;
@@ -35,7 +35,3 @@ function closeDonateModal() {
     modal.classList.remove('opacity-100');
   }, 300);
 }
-
-// Attach functions to the window scope for HTML inline handlers
-window.openDonateModal = openDonateModal;
-window.closeDonateModal = closeDonateModal;

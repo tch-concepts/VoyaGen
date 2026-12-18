@@ -31,11 +31,4 @@ function endDateFromDays(startStr, daysValue) {
     return null;
 }
 
-const voyaDateLink = { daysFromDates, endDateFromDays };
-
-if (typeof globalThis !== 'undefined') {
-    globalThis.voyaDateLink = voyaDateLink;
-}
-if (typeof window !== 'undefined') {
-    window.voyaDateLink = voyaDateLink;
-}
+export const voyaDateLink = { daysFromDates, endDateFromDays };

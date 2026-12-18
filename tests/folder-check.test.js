@@ -4,6 +4,7 @@
 import fs from 'fs';
 import vm from 'vm';
 import assert from 'assert';
+import { voyaSafe } from '../src/sanitize.js';
 
 const UNKNOWN = '無法確認資料夾的共用設定，請稍後再試。';
 const PUBLIC = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
@@ -53,8 +54,9 @@ function load({ perm, onPermRead }) {
         if (url.includes('/upload/drive/v3/files')) { calls.uploads++; return makeRes(200, () => ({ id: 'NEWFILE1', name: 'T.yaml' })); }
         return makeRes(404, () => ({}));
     };
+    ctx.voyaSafe = voyaSafe; // 暫時：sanitize.js 已是模組，drive.js 還是經典腳本時由這裡提供；drive.js 轉成模組時改成 import
     vm.createContext(ctx);
-    for (const f of ['src/sanitize.js', 'src/session.js', 'src/drive.js']) {
+    for (const f of ['src/session.js', 'src/drive.js']) {
         vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
     }
     return { ctx, calls };

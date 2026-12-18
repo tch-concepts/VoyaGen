@@ -166,7 +166,7 @@ function endSentence(text) {
     return /[。.！!？?…]$/.test(s) ? s : `${s}。`;
 }
 
-const voyaSafe = {
+export const voyaSafe = {
     escapeHtml,
     endSentence,
     safeHttpsUrl,
@@ -177,10 +177,3 @@ const voyaSafe = {
     isValidDriveId,
     validateItineraryData
 };
-
-if (typeof globalThis !== 'undefined') {
-    globalThis.voyaSafe = voyaSafe;
-}
-if (typeof window !== 'undefined') {
-    window.voyaSafe = voyaSafe;
-}

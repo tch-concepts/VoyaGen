@@ -1,9 +1,11 @@
-import '../src/sanitize.js';
+import { voyaSafe } from '../src/sanitize.js';
 import '../src/templates.js';
 import assert from 'assert';
 import fs from 'fs';
 
-const { voyaSafe, renderItemHtml } = globalThis;
+// 暫時：templates.js 還是經典腳本 (用裸名稱 voyaSafe、把 renderItemHtml 掛在 globalThis)，轉成模組時改成 import
+globalThis.voyaSafe = voyaSafe;
+const { renderItemHtml } = globalThis;
 
 // templates.js 會讀 window.voyaEditor / window.getItineraryData，這裡模擬「編輯模式開啟」
 globalThis.window = {

@@ -86,11 +86,5 @@ function dumpYaml(obj) {
     return JSON.stringify(obj, null, 2);
 }
 
-// 暴露全域 API
-const voyaYamlApi = { parseYamlOrJson, dumpYaml };
-if (typeof window !== 'undefined') {
-    window.voyaYaml = voyaYamlApi;
-}
-if (typeof globalThis !== 'undefined') {
-    globalThis.voyaYaml = voyaYamlApi; // 給 Node 測試用
-}
+// 對外 API
+export const voyaYaml = { parseYamlOrJson, dumpYaml };
