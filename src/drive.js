@@ -2,6 +2,10 @@
  * VoyaGen Google Drive API v3 整合與 Dashboard 模組
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
+import { voyaSafe } from './sanitize.js';
+import { voyaYaml } from './yaml-utils.js';
+import { voyaSession } from './session.js';
+import { voyaAuth } from './auth.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -495,7 +499,7 @@ async function saveItineraryToDrive(fileName, itineraryData, existingFileId = nu
     const safeFileName = /\.(ya?ml|json)$/i.test(fileName) ? fileName : `${fileName}.yaml`;
 
     const isYaml = /\.ya?ml$/i.test(safeFileName);
-    const contentText = (isYaml && window.voyaYaml) ? window.voyaYaml.dumpYaml(itineraryData) : JSON.stringify(itineraryData, null, 2);
+    const contentText = isYaml ? voyaYaml.dumpYaml(itineraryData) : JSON.stringify(itineraryData, null, 2);
 
     const boundary = '-------314159265358979323846';
     const delimiter = "\r\n--" + boundary + "\r\n";
@@ -954,7 +958,7 @@ async function uploadLocalJsonFile(fileInput) {
                 voyaAuth.toastLoginNeeded(LOGIN_CHANGED_MSG, 'error', 6000);
                 break;
             }
-            const data = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(text) : JSON.parse(text);
+            const data = voyaYaml.parseYamlOrJson(text);
             const invalidMsg = voyaSafe.validateItineraryData(data);
             if (invalidMsg) throw new Error(invalidMsg);
             await saveItineraryToDrive(fileName, data);
@@ -986,7 +990,7 @@ async function fetchItineraryFromDrive(fileId) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const rawText = await res.text();
-    const data = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(rawText) : JSON.parse(rawText);
+    const data = voyaYaml.parseYamlOrJson(rawText);
     const invalidMsg = voyaSafe.validateItineraryData(data);
     if (invalidMsg) throw new Error(invalidMsg);
     return data;
@@ -994,14 +998,13 @@ async function fetchItineraryFromDrive(fileId) {
 
 // 觸發瀏覽器下載一份 YAML (副檔名和內容一致)
 function triggerYamlDownload(data, name) {
-    const yamlStr = window.voyaYaml ? window.voyaYaml.dumpYaml(data) : JSON.stringify(data, null, 2);
-    const isYaml = !!window.voyaYaml;
-    const blob = new Blob([yamlStr], { type: isYaml ? 'text/yaml;charset=utf-8;' : 'application/json;charset=utf-8;' });
+    const yamlStr = voyaYaml.dumpYaml(data);
+    const blob = new Blob([yamlStr], { type: 'text/yaml;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     const cleanName = String(name || 'itinerary').replace(/\.(json|yaml|yml)$/i, '').replace(/[/\\?%*:|"<>]/g, '_') || 'itinerary';
-    a.download = `${cleanName}.${isYaml ? 'yaml' : 'json'}`;
+    a.download = `${cleanName}.yaml`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1123,8 +1126,11 @@ async function exportSelectedPdf() {
     }
 }
 
-// 暴露全域 API
-window.voyaDrive = {
+// 給 tests/folder-check.test.js 直接呼叫清理那一段
+export { removeFolderPublicPermission };
+
+// 對外 API
+export const voyaDrive = {
     refreshShareState,
     shareStateFromMeta,
     handleShareClick,

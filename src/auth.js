@@ -3,8 +3,13 @@
  * 處理 Google OAuth 2.0 授權 (Drive.file Scope)
  */
 
+import { VOYA_CONFIG } from './config.js';
+import { voyaSafe } from './sanitize.js';
+import { setTokenProvider } from './session.js';
+import { voyaDrive } from './drive.js';
+
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
-let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || (typeof VOYA_CONFIG !== 'undefined' ? VOYA_CONFIG.DEFAULT_CLIENT_ID : '');
+let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;
 
 const SCOPES = [
     'openid',
@@ -29,9 +34,8 @@ function loginMsg(fallbackMsg) {
 // 同上，直接顯示成提示；畫面上已經有「登入已過期」那句時不再疊一個
 function toastLoginNeeded(fallbackMsg, type = 'error', duration) {
     const msg = loginMsg(fallbackMsg);
-    if (!window.voyaDrive || typeof window.voyaDrive.showToast !== 'function') return null;
     if (msg === EXPIRED_MSG && isToastShowing(EXPIRED_MSG)) return null;
-    return window.voyaDrive.showToast(msg, type, duration);
+    return voyaDrive.showToast(msg, type, duration);
 }
 
 function isToastShowing(msg) {
@@ -50,7 +54,7 @@ function markExpired() {
         if (!loginExpired) return; // 這期間已經重新登入
         const dropdown = document.getElementById('user-dropdown');
         if (dropdown) dropdown.classList.add('hidden');
-        if (window.voyaDrive && typeof window.voyaDrive.dropSignedInControls === 'function') window.voyaDrive.dropSignedInControls();
+        voyaDrive.dropSignedInControls();
         updateAuthUI();
         if (window.voyaRender && typeof window.voyaRender.dropWriteAccess === 'function') window.voyaRender.dropWriteAccess();
         toastLoginNeeded(EXPIRED_MSG, 'info', 8000);
@@ -200,7 +204,7 @@ function login() {
 // 登入狀態換了 (登入、登出、另一個分頁換帳號) 時清掉跟帳號綁在一起的一切：
 // 資料夾 ID、目前的行程、可寫的檔案 ID、復原紀錄、編輯視窗、聊天紀錄與草稿、AI 產生表單
 function resetSessionState() {
-    if (window.voyaDrive && typeof window.voyaDrive.resetDriveSession === 'function') window.voyaDrive.resetDriveSession();
+    voyaDrive.resetDriveSession();
     if (window.voyaRender && typeof window.voyaRender.resetViewerState === 'function') window.voyaRender.resetViewerState();
 }
 
@@ -215,9 +219,7 @@ window.addEventListener('storage', (e) => {
     if (e.newValue) loginExpired = false;
     resetSessionState();
     updateAuthUI();
-    if (window.voyaDrive && typeof window.voyaDrive.showToast === 'function') {
-        window.voyaDrive.showToast('登入狀態在其他分頁改變了，請重新載入這個頁面。', 'info', 10000);
-    }
+    voyaDrive.showToast('登入狀態在其他分頁改變了，請重新載入這個頁面。', 'info', 10000);
 });
 
 // 登出
@@ -297,7 +299,7 @@ function updateAuthUI() {
 
     if (navUserIcon) {
         // 頭像網址來自 localStorage 裡的個人資料，只接受 https://，並用 DOM 設定 src (不拼進 HTML)
-        const pictureUrl = (loggedIn && typeof voyaSafe !== 'undefined') ? voyaSafe.safeHttpsUrl(profile?.picture) : '';
+        const pictureUrl = loggedIn ? voyaSafe.safeHttpsUrl(profile?.picture) : '';
         if (pictureUrl) {
             const img = document.createElement('img');
             img.src = pictureUrl;
@@ -345,9 +347,7 @@ function updateAuthUI() {
     // 若目前在 Dashboard 畫面，同步刷新 Dashboard 列表
     const dashboardView = document.getElementById('view-dashboard');
     if (dashboardView && !dashboardView.classList.contains('hidden')) {
-        if (typeof window.voyaDrive !== 'undefined' && typeof window.voyaDrive.renderDashboard === 'function') {
-            window.voyaDrive.renderDashboard();
-        }
+        voyaDrive.renderDashboard();
     }
 }
 
@@ -369,8 +369,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 500);
 });
 
-// 暴露全域 API
-window.voyaAuth = {
+// 對外 API
+export const voyaAuth = {
     setClientId,
     login,
     logout,
@@ -384,3 +384,6 @@ window.voyaAuth = {
     loginMsg,
     toastLoginNeeded
 };
+
+// session.js 用存取權杖判斷「登入狀態有沒有換」
+setTokenProvider(() => voyaAuth.getAccessToken());

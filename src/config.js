@@ -3,7 +3,7 @@
  * 包含公開讀取用的 Google Cloud API Key 與專案基本設定
  */
 
-const VOYA_CONFIG = {
+export const VOYA_CONFIG = {
     // 預設 Google OAuth Client ID (已於 GCP 設定來源網址限制)
     DEFAULT_CLIENT_ID: '164419304196-srr4aps1p8h4c29bl6530kke7221hq4t.apps.googleusercontent.com',
 
@@ -12,7 +12,3 @@ const VOYA_CONFIG = {
     DRIVE_API_KEY: 'AIzaSyBnUNETk9Ohi1M_0s0GZsBrOYv0IGGPdNQ'
 };
 
-// 在瀏覽器環境下掛載至全域 window 物件
-if (typeof window !== 'undefined') {
-    window.VOYA_CONFIG = VOYA_CONFIG;
-}

@@ -1,10 +1,13 @@
-// 建新檔前確認資料夾共用設定：不管哪一步失敗，都不建立，並顯示「無法確認資料夾的共用設定，請稍後再試。」
-// 用 Node 的 vm 載入 src/session.js、src/sanitize.js、src/drive.js，Drive 的回應用假的 fetch 決定。
+// 建檔前確認資料夾不是公開的設定，不能默默失敗。這支測試把「確認」的各種回應都試一遍，並顯示訊息。
+// 先設好假的 window / document / localStorage / fetch，再動態 import src/drive.js (真的模組，連同 auth.js、session.js、sanitize.js)；
+// 登入狀態 (voyaAuth) 的方法每個測試換成假的。drive.js 加查詢字串重新載入，讓每個測試有乾淨的模組狀態。
 // 執行：node tests/folder-check.test.js
-import fs from 'fs';
-import vm from 'vm';
 import assert from 'assert';
-import { voyaSafe } from '../src/sanitize.js';
+
+// 模組執行時會用到 console 記錄；這支測試只留自己的輸出
+const out = console.log.bind(console);
+const outErr = console.error.bind(console);
+console.log = console.warn = console.error = console.info = () => {};
 
 const UNKNOWN = '無法確認資料夾的共用設定，請稍後再試。';
 const PUBLIC = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
@@ -16,37 +19,45 @@ function makeRes(status, bodyFn) {
     return { ok: status >= 200 && status < 300, status, json: async () => bodyFn() };
 }
 
-// perm: 第二次 (建檔前的確認) 讀資料夾權限時的回應。第一次 (背景清理) 一律回空清單
-function load({ perm, onPermRead }) {
+// 假的瀏覽器環境：只做一次。localStorage 指向目前這個測試的 store
+function setGlobal(name, value) {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+let store = {};
+setGlobal('window', globalThis);
+setGlobal('localStorage', { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+setGlobal('document', { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, appendChild() {}, remove() {} }) });
+setGlobal('location', { origin: 'http://localhost', pathname: '/index.html' });
+setGlobal('addEventListener', () => {});
+setGlobal('setInterval', () => 0); // auth.js 載入時會設定逾時檢查，測試不要被它擋住結束
+setGlobal('confirm', () => true);
+setGlobal('alert', () => {});
+
+const { voyaAuth } = await import('../src/auth.js');
+const { voyaSession } = await import('../src/session.js');
+
+let loadCount = 0;
+// perm: 第一次 (建檔前確認) 讀資料夾權限時的回應；第二次起 (背景清理) 一律回空清單
+async function load({ perm, onPermRead }) {
     const calls = { uploads: 0, permReads: 0, deletes: 0 };
-    const store = { voyagen_access_token: 'tokA', voyagen_token_expiry: String(Date.now() + 3600e3) };
+    store = { voyagen_access_token: 'tokA', voyagen_token_expiry: String(Date.now() + 3600e3) };
     let token = 'tokA';
     let expired = false;
-    const ctx = {
-        console: { log() {}, warn() {}, error() {}, info() {} },
-        setTimeout, clearTimeout, URL, URLSearchParams, Promise, Date, JSON, Error, TypeError,
-        localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
-        document: { getElementById: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, appendChild() {}, remove() {} }) },
-        location: { origin: 'http://localhost', pathname: '/index.html' },
-        confirm: () => true,
-        alert() {},
-    };
-    ctx.window = ctx;
-    ctx.globalThis = ctx;
-    ctx.voyaAuth = {
+    Object.assign(voyaAuth, {
         getAccessToken: () => token,
         isLoggedIn: () => !!token,
         loginMsg: (fallback) => (expired ? EXPIRED : fallback),
         toastLoginNeeded() {},
         isLoginExpired: () => expired,
-    };
-    ctx.fetch = async (url, opt = {}) => {
+    });
+    voyaSession.setWritable(null);
+    const fakeFetch = async (url, opt = {}) => {
         url = String(url);
         const method = (opt.method || 'GET').toUpperCase();
         if (url.includes('/drive/v3/files?q=')) return makeRes(200, () => ({ files: [{ id: 'FOLDER1', createdTime: '2026-01-01T00:00:00Z' }] }));
         if (url.includes('/FOLDER1/permissions?')) {
             calls.permReads++;
-            if (calls.permReads === 1) return makeRes(200, () => ({ permissions: [] })); // 背景清理
+            if (calls.permReads === 1) return makeRes(200, () => ({ permissions: [] })); // 先清理
             if (onPermRead) onPermRead({ setToken: t => { token = t; }, expire: () => { token = null; expired = true; } });
             return perm();
         }
@@ -54,16 +65,19 @@ function load({ perm, onPermRead }) {
         if (url.includes('/upload/drive/v3/files')) { calls.uploads++; return makeRes(200, () => ({ id: 'NEWFILE1', name: 'T.yaml' })); }
         return makeRes(404, () => ({}));
     };
-    ctx.voyaSafe = voyaSafe; // 暫時：sanitize.js 已是模組，drive.js 還是經典腳本時由這裡提供；drive.js 轉成模組時改成 import
-    vm.createContext(ctx);
-    for (const f of ['src/session.js', 'src/drive.js']) {
-        vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
-    }
+    setGlobal('fetch', fakeFetch);
+    const drive = await import('../src/drive.js?x=' + (++loadCount));
+    const ctx = {
+        voyaDrive: drive.voyaDrive,
+        removeFolderPublicPermission: drive.removeFolderPublicPermission,
+        get fetch() { return globalThis.fetch; },
+        set fetch(fn) { setGlobal('fetch', fn); },
+    };
     return { ctx, calls };
 }
 
 async function save(opts) {
-    const { ctx, calls } = load(opts);
+    const { ctx, calls } = await load(opts);
     let message = null;
     try {
         await ctx.voyaDrive.saveItineraryToDrive('T', trip);
@@ -75,8 +89,8 @@ async function save(opts) {
 
 let passed = 0, failed = 0;
 async function test(name, fn) {
-    try { await fn(); console.log(`✅ [PASS] ${name}`); passed++; }
-    catch (e) { console.error(`❌ [FAIL] ${name}\n   ${e.message}`); failed++; }
+    try { await fn(); out(`✅ [PASS] ${name}`); passed++; }
+    catch (e) { outErr(`❌ [FAIL] ${name}\n   ${e.message}`); failed++; }
 }
 
 const cases = [
@@ -145,13 +159,13 @@ await test('讀本文成功後換了帳號 -> 登入狀態已變更，不建立'
 // 背景清理那一段：缺少權限清單時不能當成清理完成
 // 記下每一次 DELETE 的目標 (cleanup.deleted)，讀權限的請求回 bodyFn，刪除回 204
 async function cleanup(bodyFn, status = 200) {
-    const { ctx } = load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
+    const { ctx } = await load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
     cleanup.deleted = [];
     ctx.fetch = async (url, opt = {}) => {
         if ((opt.method || 'GET').toUpperCase() === 'DELETE') { cleanup.deleted.push(String(url).split('/permissions/')[1]); return makeRes(204, () => ({})); }
         return makeRes(status, bodyFn);
     };
-    return vm.runInContext('removeFolderPublicPermission', ctx)('FOLDER1', 'tokA');
+    return ctx.removeFolderPublicPermission('FOLDER1', 'tokA');
 }
 await test('清理：200 但缺少權限清單 -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => ({})), false); });
 await test('清理：200 但本文不是 JSON -> 不算清理完成', async () => { assert.strictEqual(await cleanup(() => { throw new SyntaxError('x'); }), false); });
@@ -183,7 +197,7 @@ for (const [label, type] of [['只有空白', '  '], ['前後有空白', ' anyon
 // 清理遇到看不懂的清單：下次取用資料夾時會再清理一次 (沒有被記成已清理)
 await test('清理沒完成時，下一次建檔會再清理一次', async () => {
     let reads = 0;
-    const { ctx, calls } = load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
+    const { ctx, calls } = await load({ perm: () => makeRes(200, () => ({ permissions: [] })) });
     const base = ctx.fetch;
     ctx.fetch = async (url, opt) => {
         if (String(url).includes('/FOLDER1/permissions?')) {
@@ -203,5 +217,5 @@ await test('清理沒完成時，下一次建檔會再清理一次', async () =>
 });
 await test('清理：沒有公開連結 -> 清理完成', async () => { assert.strictEqual(await cleanup(() => ({ permissions: [] })), true); });
 
-console.log(failed === 0 ? `\n🎉 通過所有 ${passed} 個單元測試！` : `\n${failed} 個失敗`);
+out(failed === 0 ? `\n🎉 通過所有 ${passed} 個單元測試！` : `\n${failed} 個失敗`);
 if (failed) process.exit(1);

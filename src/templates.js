@@ -1,5 +1,7 @@
+import { voyaSafe } from './sanitize.js';
+
 // 渲染單個行程時間軸項目
-function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
+export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     // 行程檔的值一律先過濾再拼進 HTML；dayNum / itemIdx 必須是整數才會進事件程式
     const esc = voyaSafe.escapeHtml;
     colorTheme = voyaSafe.safeColorTheme(colorTheme);
@@ -112,7 +114,3 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     `;
 }
 
-// 讓 Node 測試可以呼叫 (瀏覽器裡函式本來就是全域的)
-if (typeof globalThis !== 'undefined') {
-    globalThis.renderItemHtml = renderItemHtml;
-}
