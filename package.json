@@ -11,7 +11,8 @@
     "test:sanitize": "node tests/sanitize.test.js",
     "test:yaml": "node tests/yaml.test.js",
     "test:folder": "node tests/folder-check.test.js",
-    "test": "npm run test:date && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run validate"
+    "check:handlers": "node scripts/check-inline-handlers.js",
+    "test": "npm run test:date && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run validate && npm run check:handlers"
   },
   "keywords": [
     "travel",
