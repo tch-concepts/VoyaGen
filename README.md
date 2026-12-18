@@ -17,16 +17,11 @@
 使用任意 HTTP Server 在專案根目錄啟動：
 
 ```bash
-# 方法一：VS Code Live Server 擴充套件（推薦，開啟後預設為 5500）
-
-# 方法二：Python
-python -m http.server 5500
-
-# 方法三：Node.js
-npx serve . -p 5500
+npm install
+npm run dev
 ```
 
-開啟瀏覽器至 `http://localhost:5500`，預設會載入 `templates/itinerary.json` 範本。
+開啟瀏覽器至 `http://localhost:5500/VoyaGen/`，預設會載入 `templates/itinerary.json` 範本。
 
 ### 載入指定行程
 
@@ -34,7 +29,7 @@ npx serve . -p 5500
 
 ```
 # 本地測試
-http://localhost:5500/index.html?data=templates/itinerary.json
+http://localhost:5500/VoyaGen/index.html?data=templates/itinerary.json
 
 # 指定 Google Drive 公開連結
 https://tch-concepts.github.io/VoyaGen/?data=https://YOUR_GOOGLE_DRIVE_DIRECT_LINK

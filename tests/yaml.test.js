@@ -76,7 +76,7 @@ test('時間 10:00 和數字照 js-yaml 4 的規則讀 (不受日期處理影響
 });
 
 test('受版控的範本 itinerary.yaml 讀進來可以通過開檔檢查，存回去再讀不變', () => {
-    const text = fs.readFileSync(new URL('../templates/itinerary.yaml', import.meta.url), 'utf-8');
+    const text = fs.readFileSync(new URL('../public/templates/itinerary.yaml', import.meta.url), 'utf-8');
     const data = voyaYaml.parseYamlOrJson(text);
     assert.strictEqual(voyaSafe.validateItineraryData(data), '');
     assert.deepStrictEqual(voyaYaml.parseYamlOrJson(voyaYaml.dumpYaml(data)), data);

@@ -115,7 +115,7 @@ const okTrip = () => ({ meta: { title: 'Trip' }, days: [{ day_number: 1, timelin
 
 test('validateItineraryData：合格的行程通過 (含範本 itinerary.json)', () => {
     assert.strictEqual(voyaSafe.validateItineraryData(okTrip()), '');
-    const tpl = JSON.parse(fs.readFileSync(new URL('../templates/itinerary.json', import.meta.url), 'utf-8'));
+    const tpl = JSON.parse(fs.readFileSync(new URL('../public/templates/itinerary.json', import.meta.url), 'utf-8'));
     assert.strictEqual(voyaSafe.validateItineraryData(tpl), '');
 });
 

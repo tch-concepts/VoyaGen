@@ -3,3 +3,5 @@ dev-plan.md
 templates/Korea-2026.json
 templates/Thailand-2026.json
 node_modules/
+dist
+templates/Thailand-2026.yaml

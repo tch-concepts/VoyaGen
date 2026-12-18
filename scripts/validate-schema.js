@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 const schemaPath = path.join(rootDir, 'schema.json');
-const templatesDir = path.join(rootDir, 'templates');
+const templatesDirs = [path.join(rootDir, 'public', 'templates'), path.join(rootDir, 'templates')].filter(d => fs.existsSync(d));
 
 // 讀取 Schema
 if (!fs.existsSync(schemaPath)) {
@@ -36,7 +36,7 @@ function findJsonFiles(dir) {
     return results;
 }
 
-const jsonFiles = findJsonFiles(templatesDir);
+const jsonFiles = templatesDirs.flatMap(findJsonFiles);
 
 console.log(`🔍 找到 ${jsonFiles.length} 個行程 JSON 檔進行格式驗證...\n`);
 
