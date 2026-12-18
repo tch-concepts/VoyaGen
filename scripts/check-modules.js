@@ -1,0 +1,157 @@
+// 靜態檢查 src\*.js 的 ES 模組匯入匯出（不執行程式）：
+// 1. 相對匯入的檔案存在；匯入的名稱在對方檔案有 export
+// 2. 沒有「已不是全域」的裸名稱：用到其他模組 export 的名稱卻沒有匯入或自己宣告
+// 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；main.js 的暫時橋接與 session.js 的存取器除外）
+// 還沒轉成模組的經典腳本（沒有 import / export）略過，但它們的全域名稱不算「已不是全域」。
+import fs from 'fs';
+import path from 'path';
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const srcDir = path.join(rootDir, 'src');
+// 借用 Vite 內建的剖析器 (rolldown/utils)，不另外加相依套件
+const require = createRequire(path.join(rootDir, 'package.json'));
+const { parseSync } = await import(pathToFileURL(require.resolve('rolldown/utils')).href);
+
+// 例外：session.js 以存取器掛在 window 上的名稱 (7d 再改成明確的存取函式)
+const WINDOW_ALLOWED = new Set(['currentLoadedFileId']);
+// main.js 是暫時橋接，可以讀寫 window
+const BRIDGE_FILES = new Set(['main.js']);
+
+const files = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).sort();
+const problems = [];
+const info = {};
+
+function walk(node, visit, parent = null, key = null) {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(n => walk(n, visit, parent, key)); return; }
+    if (typeof node.type === 'string') visit(node, parent, key);
+    for (const k of Object.keys(node)) {
+        if (k === 'loc' || k === 'range' || k === 'start' || k === 'end') continue;
+        const v = node[k];
+        if (v && typeof v === 'object') walk(v, visit, node, k);
+    }
+}
+
+function patternNames(p, out) {
+    if (!p) return;
+    switch (p.type) {
+        case 'Identifier': out.add(p.name); break;
+        case 'ObjectPattern': p.properties.forEach(x => patternNames(x.type === 'RestElement' ? x.argument : x.value, out)); break;
+        case 'ArrayPattern': p.elements.forEach(x => patternNames(x, out)); break;
+        case 'AssignmentPattern': patternNames(p.left, out); break;
+        case 'RestElement': patternNames(p.argument, out); break;
+        default: break;
+    }
+}
+
+for (const f of files) {
+    const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
+    const r = parseSync(f, text, { sourceType: 'module' });
+    if (r.errors && r.errors.length) {
+        problems.push(`src/${f}: 語法錯誤：${r.errors[0].message}`);
+        continue;
+    }
+    const body = r.program.body;
+    const isModule = body.some(n => /^(Import|Export)/.test(n.type));
+    const imports = []; // { from, names:[{imported, local}], bare }
+    const exports = new Set();
+    for (const n of body) {
+        if (n.type === 'ImportDeclaration') {
+            imports.push({
+                from: n.source.value,
+                specs: n.specifiers.map(s => ({
+                    imported: s.type === 'ImportSpecifier' ? (s.imported.name ?? s.imported.value) : s.type === 'ImportDefaultSpecifier' ? 'default' : '*',
+                    local: s.local.name
+                }))
+            });
+        } else if (n.type === 'ExportNamedDeclaration') {
+            if (n.declaration) {
+                const d = n.declaration;
+                if (d.type === 'VariableDeclaration') d.declarations.forEach(x => { const s = new Set(); patternNames(x.id, s); s.forEach(v => exports.add(v)); });
+                else if (d.id) exports.add(d.id.name);
+            }
+            n.specifiers.forEach(s => exports.add(s.exported.name ?? s.exported.value));
+        } else if (n.type === 'ExportDefaultDeclaration') {
+            exports.add('default');
+        }
+    }
+    info[f] = { text, ast: r.program, isModule, imports, exports };
+}
+
+// 1. 匯入檢查
+for (const [f, m] of Object.entries(info)) {
+    for (const imp of m.imports) {
+        if (!imp.from.startsWith('.')) continue; // 套件匯入 (例如 js-yaml)
+        const target = path.basename(imp.from);
+        if (!info[target] || path.dirname(path.join(srcDir, imp.from)) !== srcDir) {
+            problems.push(`src/${f}: 找不到匯入的檔案 ${imp.from}`);
+            continue;
+        }
+        if (!info[target].isModule) { problems.push(`src/${f}: ${imp.from} 還不是 ES 模組 (沒有 export)，不能匯入`); continue; }
+        for (const s of imp.specs) {
+            if (s.imported === '*') continue;
+            if (!info[target].exports.has(s.imported)) problems.push(`src/${f}: ${imp.from} 沒有 export ${s.imported}`);
+        }
+    }
+}
+
+// 所有模組 export 的名稱 (名稱 -> 來源檔)
+const exportedBy = new Map();
+for (const [f, m] of Object.entries(info)) {
+    if (!m.isModule) continue;
+    for (const name of m.exports) {
+        if (name === 'default') continue;
+        if (!exportedBy.has(name)) exportedBy.set(name, []);
+        exportedBy.get(name).push(f);
+    }
+}
+
+// 2 + 3. 裸名稱與 window.X
+for (const [f, m] of Object.entries(info)) {
+    if (!m.isModule || BRIDGE_FILES.has(f)) continue;
+    const used = new Map(); // 名稱 -> 第一次出現的行
+    const declared = new Set();
+    const lineOf = (node) => (node.start === undefined ? 0 : m.text.slice(0, node.start).split('\n').length);
+    walk(m.ast, (node, parent, key) => {
+        switch (node.type) {
+            case 'Identifier': {
+                if (parent && parent.type === 'MemberExpression' && key === 'property' && !parent.computed) return;
+                if (parent && (parent.type === 'Property' || parent.type === 'PropertyDefinition' || parent.type === 'MethodDefinition') && key === 'key' && !parent.computed) return;
+                if (parent && (parent.type === 'ImportSpecifier' || parent.type === 'ExportSpecifier' || parent.type === 'LabeledStatement')) return;
+                if (!used.has(node.name)) used.set(node.name, lineOf(node));
+                break;
+            }
+            case 'VariableDeclarator': patternNames(node.id, declared); break;
+            case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression':
+                if (node.id) declared.add(node.id.name);
+                node.params.forEach(p => patternNames(p, declared));
+                break;
+            case 'ClassDeclaration': case 'ClassExpression': if (node.id) declared.add(node.id.name); break;
+            case 'CatchClause': patternNames(node.param, declared); break;
+            case 'ImportDeclaration': node.specifiers.forEach(s => declared.add(s.local.name)); break;
+            case 'MemberExpression': {
+                if (node.object.type === 'Identifier' && (node.object.name === 'window' || node.object.name === 'globalThis') && !node.computed && node.property.type === 'Identifier') {
+                    const n = node.property.name;
+                    if (exportedBy.has(n) && !WINDOW_ALLOWED.has(n)) problems.push(`src/${f}:${lineOf(node)}: 用 ${node.object.name}.${n} 取用模組匯出的名稱，請改成直接匯入`);
+                }
+                break;
+            }
+            default: break;
+        }
+    });
+    for (const [name, line] of used) {
+        if (declared.has(name)) continue;
+        if (exportedBy.has(name)) problems.push(`src/${f}:${line}: 用到 ${name}（由 ${exportedBy.get(name).join('、')} 匯出）但沒有匯入`);
+    }
+}
+
+const moduleCount = Object.values(info).filter(m => m.isModule).length;
+console.log(`檢查 ${files.length} 個 src 檔：${moduleCount} 個 ES 模組，${files.length - moduleCount} 個尚未轉換的經典腳本。`);
+if (problems.length) {
+    console.error('\n❌ 模組檢查未通過：');
+    problems.forEach(p => console.error('   ' + p));
+    process.exit(1);
+}
+console.log('✅ [PASS] 匯入的名稱都有 export，沒有未匯入的裸名稱');

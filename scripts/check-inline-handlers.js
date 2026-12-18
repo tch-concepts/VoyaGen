@@ -1,4 +1,5 @@
-// 檢查行內事件 (onclick="..." 等) 呼叫的名稱，在 src\*.js 裡都有定義。
+// 檢查行內事件 (onclick="..." 等) 呼叫的名稱：必須在 src\main.js 的暫時橋接清單裡，
+// 或是還沒轉成模組的經典腳本定義的，或是瀏覽器內建。模組不再自動掛 window，漏接就會按鈕壞掉。
 // 掃描 index.html、privacy.html、terms.html 與 src\*.js (含拼接字串裡的 on<事件>="...")。
 // 找不到定義時印出位置，並以非零結束碼退出。
 import fs from 'fs';
@@ -21,10 +22,24 @@ const BUILTINS = new Set([
 // window 本身的內建成員 (例如 window.open)，不需要在 src 定義
 const WINDOW_BUILTINS = new Set(['open', 'opener', 'close', 'print', 'location', 'history', 'document']);
 
-// 1. 收集 src\*.js 裡定義的名稱：頂層宣告 (第 0 欄開頭) 與 window.X / globalThis.X 的指定
+// 1. 收集「行內事件可以用」的名稱：
+//    a. src\main.js 暫時橋接清單 (BEGIN / END handler-bridge 標記之間的 Object.assign(window, {...}))：
+//       模組不再自動掛 window，行內事件只能用這個清單裡的名稱 (7e 改成 data-action 後刪除)
+//    b. 還沒轉成模組的經典腳本 (沒有 import / export)：頂層宣告與 window.X / globalThis.X 的指定
 const defined = new Set();
+const bridge = new Set();
+const mainText = fs.readFileSync(path.join(srcDir, 'main.js'), 'utf8');
+const bridgeMatch = mainText.match(/\/\/ BEGIN handler-bridge([\s\S]*?)\/\/ END handler-bridge/);
+if (!bridgeMatch) {
+    console.error('❌ src\\main.js 找不到 // BEGIN handler-bridge ... // END handler-bridge 清單');
+    process.exit(1);
+}
+const bridgeBody = (bridgeMatch[1].match(/Object\.assign\(window,\s*\{([\s\S]*?)\}\s*\)/) || [])[1] || '';
+for (const m of bridgeBody.replace(/\/\/.*$/gm, '').matchAll(/[A-Za-z_$][\w$]*/g)) bridge.add(m[0]);
+bridge.forEach(n => defined.add(n));
 for (const file of srcFiles) {
     const text = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    if (/^(?:import|export)\s/m.test(text)) continue; // 已是模組：只靠 main.js 清單
     for (const m of text.matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) defined.add(m[1]);
     for (const m of text.matchAll(/^(?:const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm)) defined.add(m[1]);
     for (const m of text.matchAll(/\b(?:window|globalThis)\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)) defined.add(m[1]);
@@ -34,6 +49,7 @@ for (const file of srcFiles) {
 const attrRe = /\bon[a-z]{3,}\s*=\s*(?:\\?"((?:[^"\\]|\\.)*?)\\?"|'([^']*)')/g;
 let handlerCount = 0;
 const problems = [];
+const usedByHandlers = new Set();
 
 function namesIn(code) {
     const cleaned = code
@@ -63,14 +79,20 @@ for (const file of scanFiles) {
         handlerCount++;
         console.log(`${file}:${line}: ${m[0].split('=')[0].trim()} -> ${names.join(', ') || '(無)'}`);
         for (const n of names) {
-            if (!defined.has(n)) problems.push(`${file}:${line}: 找不到定義：${n}`);
+            usedByHandlers.add(n);
+            if (!defined.has(n)) problems.push(`${file}:${line}: 找不到定義 (模組不再自動掛 window，請加進 src\\main.js 的 handler-bridge 清單)：${n}`);
         }
     }
 }
 
-console.log(`\n共 ${handlerCount} 個行內事件，${defined.size} 個 src 內定義的名稱。`);
+// 清單只列行內事件實際用到的名稱
+for (const n of bridge) {
+    if (!usedByHandlers.has(n)) problems.push(`src\\main.js: handler-bridge 清單的 ${n} 沒有任何行內事件用到，請移除`);
+}
+
+console.log(`\n共 ${handlerCount} 個行內事件，${defined.size} 個可用名稱 (其中 ${bridge.size} 個在 main.js 清單)。`);
 if (problems.length > 0) {
-    console.error('\n❌ 下列行內事件呼叫了沒有定義的名稱：');
+    console.error('\n❌ 下列行內事件呼叫了沒有定義的名稱，或清單有多餘的名稱：');
     problems.forEach(p => console.error('   ' + p));
     process.exit(1);
 }
