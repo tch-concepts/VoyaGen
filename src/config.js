@@ -5,7 +5,7 @@
 
 const VOYA_CONFIG = {
     // 預設 Google OAuth Client ID (已於 GCP 設定來源網址限制)
-    DEFAULT_CLIENT_ID: '164419304196-srr4aps1p8h4c29bl6530kke7221hq4t.apps.googleusercontent.com',
+    DEFAULT_CLIENT_ID: '164419304196-k6ql056fpbnsaapveimq0t9a19plfehs.apps.googleusercontent.com',
 
     // 公開讀取專用的 Google Drive API 金鑰 (GDrivePublicFileKey)。只能讀「任何人都能看」的檔。
     // 已在 GCP 限定網站 (tch-concepts.github.io、localhost:5500) 且只限 Google Drive API，所以可以放在公開程式裡。
