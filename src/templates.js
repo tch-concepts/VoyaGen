@@ -112,60 +112,7 @@ function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     `;
 }
 
-// 渲染雙軌分流區塊
-function renderSplitHtml(item) {
-    const esc = voyaSafe.escapeHtml;
-    const colClass = "px-4 py-4 md:first:border-r md:first:border-slate-100";
-    const tracks = item.tracks || [];
-    
-    const tracksHtml = tracks.map(track => {
-        const theme = voyaSafe.safeColorTheme(track.color_theme);
-        const badgeClass = `split-badge-${(theme && theme !== 'amber') ? theme : 'theme'}`;
-        const badgeIcon = voyaSafe.safeIconClass(track.icon, 'fa-solid fa-star');
-        const items = track.items || [];
-        
-        return `
-            <div class="${colClass}">
-                <div class="inline-flex items-center ${badgeClass} border text-xs font-bold px-3 py-1.5 rounded-md mb-5 shadow-sm">
-                    <i class="${esc(badgeIcon)} mr-1.5"></i>${esc(track.track_name)}
-                </div>
-                <div class="pt-2">
-                    ${items.map(subItem => renderItemHtml(subItem, theme)).join("")}
-                </div>
-            </div>
-        `;
-    }).join("");
-    
-    let convergeHtml = "";
-    if (item.converge_note) {
-        convergeHtml = `
-            <div class="bg-slate-100/50 px-5 py-4 border-t border-slate-200 flex items-start">
-                <div class="bg-slate-500 text-white rounded-full w-6 h-6 flex items-center justify-center shrink-0 mr-3 mt-0.5 text-xs shadow-sm">
-                    <i class="fa-solid fa-users"></i>
-                </div>
-                <div>
-                    <h4 class="font-bold text-slate-800 text-sm">${esc(item.converge_note)}</h4>
-                </div>
-            </div>
-        `;
-    }
-    
-    return `
-        <div class="bg-slate-50/50 rounded-2xl border border-slate-100 mb-6 overflow-hidden mt-4">
-            <div class="bg-white/80 px-4 py-3 border-b border-slate-200 flex items-center">
-                <i class="fa-solid fa-code-branch text-slate-600 mr-2 mt-0.5"></i>
-                <h3 class="font-bold text-slate-900 leading-none">${esc(item.time)} ${esc(item.title)}</h3>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2">
-                ${tracksHtml}
-            </div>
-            ${convergeHtml}
-        </div>
-    `;
-}
-
 // 讓 Node 測試可以呼叫 (瀏覽器裡函式本來就是全域的)
 if (typeof globalThis !== 'undefined') {
     globalThis.renderItemHtml = renderItemHtml;
-    globalThis.renderSplitHtml = renderSplitHtml;
 }

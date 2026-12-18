@@ -124,7 +124,7 @@ function validateItineraryData(data) {
             const item = items[j];
             const ip = `${path}[${j}]`;
             if (!isObj(item)) return fail(ip, '必須是物件');
-            const itemErr = textErr(item, ['type', 'time', 'title', 'description', 'map_link', 'converge_note'], ip);
+            const itemErr = textErr(item, ['type', 'time', 'title', 'description', 'map_link'], ip);
             if (itemErr) return itemErr;
             for (const key of ['bullets', 'notes']) {
                 if (item[key] !== undefined && item[key] !== null && !Array.isArray(item[key])) return fail(`${ip}.${key}`, '必須是清單');
@@ -139,19 +139,6 @@ function validateItineraryData(data) {
                     if (!isObj(item.notes[k])) return fail(`${ip}.notes[${k}]`, '必須是物件');
                     const noteErr = textErr(item.notes[k], ['title', 'content', 'icon'], `${ip}.notes[${k}]`);
                     if (noteErr) return noteErr;
-                }
-            }
-            if (item.type === 'split') {
-                if (item.tracks !== undefined && item.tracks !== null && !Array.isArray(item.tracks)) return fail(`${ip}.tracks`, '必須是清單');
-                const tracks = item.tracks || [];
-                for (let k = 0; k < tracks.length; k++) {
-                    const tp = `${ip}.tracks[${k}]`;
-                    if (!isObj(tracks[k])) return fail(tp, '必須是物件');
-                    const trackErr = textErr(tracks[k], ['track_name', 'color_theme', 'icon'], tp);
-                    if (trackErr) return trackErr;
-                    if (tracks[k].items !== undefined && tracks[k].items !== null && !Array.isArray(tracks[k].items)) return fail(`${tp}.items`, '必須是清單');
-                    const err = checkItems(tracks[k].items || [], `${tp}.items`);
-                    if (err) return err;
                 }
             }
         }

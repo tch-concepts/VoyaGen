@@ -3,7 +3,7 @@ import '../src/templates.js';
 import assert from 'assert';
 import fs from 'fs';
 
-const { voyaSafe, renderItemHtml, renderSplitHtml } = globalThis;
+const { voyaSafe, renderItemHtml } = globalThis;
 
 // templates.js 會讀 window.voyaEditor / window.getItineraryData，這裡模擬「編輯模式開啟」
 globalThis.window = {
@@ -142,9 +142,6 @@ test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
         [(t) => { t.days[0].timeline = ['x']; }, 'days[0].timeline[0]'],
         [(t) => { t.days[0].timeline = [{ bullets: 'x' }]; }, 'days[0].timeline[0].bullets'],
         [(t) => { t.days[0].timeline = [{ notes: ['x'] }]; }, 'days[0].timeline[0].notes[0]'],
-        [(t) => { t.days[0].timeline = [{ type: 'split', tracks: 'x' }]; }, 'days[0].timeline[0].tracks'],
-        [(t) => { t.days[0].timeline = [{ type: 'split', tracks: [{ items: 'x' }] }]; }, 'days[0].timeline[0].tracks[0].items'],
-        [(t) => { t.days[0].timeline = [{ type: 'split', tracks: [{ items: [{ bullets: 1 }] }] }]; }, 'days[0].timeline[0].tracks[0].items[0].bullets'],
         [(t) => { t.days[0].date_label = { x: 1 }; }, 'days[0].date_label'],
         [(t) => { t.days[0].day_title = ['x']; }, 'days[0].day_title'],
         [(t) => { t.meta.last_updated = new Date(); }, 'meta.last_updated'],
@@ -152,8 +149,7 @@ test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
         [(t) => { t.days[0].timeline = [{ title: { x: 1 } }]; }, 'days[0].timeline[0].title'],
         [(t) => { t.days[0].timeline = [{ time: true }]; }, 'days[0].timeline[0].time'],
         [(t) => { t.days[0].timeline = [{ bullets: [{}] }]; }, 'days[0].timeline[0].bullets[0]'],
-        [(t) => { t.days[0].timeline = [{ notes: [{ content: [] }] }]; }, 'days[0].timeline[0].notes[0].content'],
-        [(t) => { t.days[0].timeline = [{ type: 'split', tracks: [{ track_name: {} }] }]; }, 'days[0].timeline[0].tracks[0].track_name']
+        [(t) => { t.days[0].timeline = [{ notes: [{ content: [] }] }]; }, 'days[0].timeline[0].notes[0].content']
     ];
     for (const [mutate, field] of cases) {
         const t = okTrip(); mutate(t);
@@ -191,12 +187,10 @@ test('renderItemHtml：備註圖示不能帶屬性', () => {
     assert.ok(!html.includes('onclick="alert'), html);
 });
 
-test('renderItemHtml / renderSplitHtml：非 Font Awesome 的圖示改用預設圖示', () => {
+test('renderItemHtml：非 Font Awesome 的圖示改用預設圖示', () => {
     const note = renderItemHtml({ title: 't', notes: [{ title: 'n', content: 'c', icon: 'hidden' }] });
     assert.ok(note.includes('<i class="fa-solid fa-lightbulb'), note);
     assert.ok(!/class="hidden/.test(note), note);
-    const split = renderSplitHtml({ type: 'split', tracks: [{ track_name: 'A', icon: 'hidden', items: [] }] });
-    assert.ok(split.includes('<i class="fa-solid fa-star mr-1.5"></i>'), split);
 });
 
 test('renderItemHtml：dayNum 不是整數時不產生編輯列 (不進事件程式)', () => {
@@ -214,25 +208,6 @@ test('renderItemHtml：color_theme 不合格時回到預設樣式', () => {
     const html = renderItemHtml({ title: 't' }, 'rose" onmouseover="x', 1, 0);
     assert.ok(!html.includes('onmouseover'), html);
     assert.ok(html.includes('timeline-item-theme'));
-});
-
-test('renderSplitHtml：路線名稱、圖示、顏色、說明都不會變成標籤', () => {
-    const html = renderSplitHtml({
-        type: 'split',
-        time: XSS,
-        title: XSS,
-        converge_note: XSS,
-        tracks: [{
-            track_name: XSS,
-            color_theme: 'rose" onmouseover="alert(1)',
-            icon: 'x" onclick="alert(1)',
-            items: [{ title: XSS, description: XSS, map_link: 'javascript:alert(1)' }]
-        }]
-    });
-    assert.ok(!html.includes('<img'), html);
-    assert.ok(!html.includes('onmouseover'), html);
-    assert.ok(!html.includes('onclick="alert'), html);
-    assert.ok(!html.includes('javascript:'), html);
 });
 
 if (failed > 0) {

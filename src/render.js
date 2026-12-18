@@ -352,11 +352,7 @@ function switchDay(dayNum) {
 
     const timeline = dayData.timeline || dayData.items || dayData.activities || [];
     let timelineHtml = timeline.map((item, index) => {
-        if (item.type === "split") {
-            return renderSplitHtml(item);
-        } else {
-            return renderItemHtml(item, '', dayNum, index);
-        }
+        return renderItemHtml(item, '', dayNum, index);
     }).join("");
 
     if (window.voyaEditor && typeof window.voyaEditor.isEditMode === 'function' && window.voyaEditor.isEditMode()) {
@@ -1179,11 +1175,7 @@ window.exportItineraryToPdf = async function(itineraryOrList) {
         for (const day of days) {
             const timeline = day.timeline || day.items || day.activities || [];
             const timelineHtml = timeline.map(item => {
-                if (item.type === "split") {
-                    return renderSplitHtml(item);
-                } else {
-                    return renderItemHtml(item);
-                }
+                return renderItemHtml(item);
             }).join("");
 
             htmlContent += `

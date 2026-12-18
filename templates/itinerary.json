@@ -143,56 +143,6 @@
           "map_link": "https://www.google.com/maps/search/?api=1&query=嵐山竹林+京都"
         },
         {
-          "_comment": "【split 類型】用於「行程分流」情境，例如一行人分頭行動、自由選擇路線。tracks 陣列中每個元素代表一條分流路線。converge_note 為最後集合說明。",
-          "type": "split",
-          "time": "14:00",
-          "title": "午後自由活動（自選路線）",
-          "tracks": [
-            {
-              "_comment": "track_name 是分流路線名稱，color_theme 支援 'amber'、'emerald'、'sky'、'indigo'、'rose'，icon 為路線左側小圖示。",
-              "track_name": "🏰 文化歷史線",
-              "color_theme": "amber",
-              "icon": "fa-solid fa-torii-gate",
-              "items": [
-                {
-                  "type": "activity",
-                  "time": "14:00 - 15:30",
-                  "title": "金閣寺（鹿苑寺）",
-                  "bullets": [
-                    "金碧輝煌的世界遺產，湖面倒影是必拍經典",
-                    "建議 14:00 前後前往，人潮相對稀少"
-                  ],
-                  "map_link": "https://www.google.com/maps/search/?api=1&query=金閣寺+京都"
-                },
-                {
-                  "type": "transfer",
-                  "time": "15:30 - 16:00",
-                  "title": "搭乘市巴士前往四條",
-                  "description": "乘坐 101 或 204 號市巴士，車程約 30 分鐘"
-                }
-              ]
-            },
-            {
-              "track_name": "☕ 咖啡漫遊線",
-              "color_theme": "emerald",
-              "icon": "fa-solid fa-mug-hot",
-              "items": [
-                {
-                  "type": "activity",
-                  "time": "14:00 - 16:00",
-                  "title": "河原町咖啡廳巡禮",
-                  "bullets": [
-                    "造訪木屋町、先斗町一帶的特色咖啡廳",
-                    "品嚐京都宇治抹茶甜點"
-                  ],
-                  "map_link": "https://www.google.com/maps/search/?api=1&query=木屋町+京都"
-                }
-              ]
-            }
-          ],
-          "converge_note": "16:30 於四條大橋集合，一同前往晚餐地點"
-        },
-        {
           "type": "activity",
           "time": "17:30 - 19:30",
           "title": "祇園花見小路夜間漫步 🏮",
@@ -220,8 +170,7 @@
     "timeline_item_types": {
       "milestone": "里程碑：重要節點，以特殊框線樣式強調，通常用於出發、抵達等大事件",
       "activity": "活動：一般行程內容，支援 bullets（條列）、notes（提示框）、map_link",
-      "transfer": "交通：移動過程，可被右上角開關隱藏/顯示",
-      "split": "分流：多人分頭行動的路線分岔，包含 tracks 陣列與 converge_note 集合說明"
+      "transfer": "交通：移動過程，可被右上角開關隱藏/顯示"
     },
 
     "notes_icon_options": {
@@ -236,8 +185,6 @@
         "fa-solid fa-circle-check",
         "fa-solid fa-clock"
       ]
-    },
-
-    "split_color_themes": ["amber", "emerald", "sky", "indigo", "rose"]
+    }
   }
 }

@@ -310,34 +310,6 @@ details summary::-webkit-details-marker { display: none; }
 }
 
 /* ==========================================================================
-   Split Track Badge 標籤顏色
-   ========================================================================== */
-
-/* 主線 (跟隨 meta.theme 主題色) */
-.split-badge-theme {
-    background-color: var(--color-accent-bg);
-    border-color: var(--color-accent-light);
-    color: var(--color-primary-mid);
-}
-.split-badge-theme i { color: var(--color-accent-primary); }
-
-/* Emerald 綠 */
-.split-badge-emerald { background-color: #f0fdf4; border-color: #86efac; color: #166534; }
-.split-badge-emerald i { color: #10b981; }
-
-/* Sky 藍 */
-.split-badge-sky { background-color: #f0f9ff; border-color: #7dd3fc; color: #0369a1; }
-.split-badge-sky i { color: #0ea5e9; }
-
-/* Indigo 靛藍 */
-.split-badge-indigo { background-color: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
-.split-badge-indigo i { color: #6366f1; }
-
-/* Rose 玫瑰紅 */
-.split-badge-rose { background-color: #fff1f2; border-color: #fda4af; color: #9f1239; }
-.split-badge-rose i { color: #f43f5e; }
-
-/* ==========================================================================
    Sky / Indigo 分流時間軸 (補充 emerald/rose 以外的顏色)
    ========================================================================== */
 
