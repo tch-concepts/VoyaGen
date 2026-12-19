@@ -78,8 +78,23 @@ function safeCssColor(value) {
     if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', v)) return '';
     return v;
 }
+// 拼 HTML 時用：產生 ` data-action="名稱" data-參數="值"`。名稱與參數鍵只收小寫英數和連字號 (駝峰鍵轉成連字號)，
+// 參數值一律跳脫。數字與檔案 ID 的格式檢查由呼叫端先做 (toPositiveInt、isValidDriveId)。
+function actionAttrs(name, params = {}) {
+    if (typeof name !== 'string' || !/^[a-z][a-z0-9-]*$/.test(name)) throw new Error('data-action 名稱格式不正確');
+    let out = ` data-action="${name}"`;
+    for (const [key, value] of Object.entries(params)) {
+        if (!/^[a-z][A-Za-z0-9]*$/.test(key)) throw new Error('data-* 參數名稱格式不正確');
+        const attr = key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+        if (attr === 'action') throw new Error('data-action 不能當參數名稱');
+        out += ` data-${attr}="${escapeHtml(value)}"`;
+    }
+    return out;
+}
+
 export const voyaSafe = {
     escapeHtml,
+    actionAttrs,
     endSentence,
     safeHttpsUrl,
     safeIconClass,

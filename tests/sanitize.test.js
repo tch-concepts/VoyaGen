@@ -235,6 +235,24 @@ test('renderItemHtml：color_theme 不合格時回到預設樣式', () => {
     assert.ok(html.includes('timeline-item-theme'));
 });
 
+test('actionAttrs：惡意值放進 data-* 會被跳脫，不會形成新屬性或標籤', () => {
+    const attrs = voyaSafe.actionAttrs('share', { fileId: XSS });
+    assert.ok(!attrs.includes('<'), attrs);
+    assert.ok(!/data-file-id="[^"]*"[^>]*\sonerror=/.test(attrs), attrs);
+    // 整段放進標籤後，剖析出來只有 data-action 與 data-file-id 兩個屬性
+    const tagAttrs = [...`<button${attrs}>`.matchAll(/\s([a-z-]+)="[^"]*"/g)].map(m => m[1]);
+    assert.deepStrictEqual(tagAttrs, ['data-action', 'data-file-id']);
+    assert.ok(attrs.includes('data-file-id="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;"'), attrs);
+});
+
+test('actionAttrs：駝峰參數轉成 data-連字號；名稱與參數鍵格式不對就拒絕', () => {
+    assert.strictEqual(voyaSafe.actionAttrs('move-item', { day: 2, index: 0 }), ' data-action="move-item" data-day="2" data-index="0"');
+    assert.strictEqual(voyaSafe.actionAttrs('x', { fileId: 'a' }), ' data-action="x" data-file-id="a"');
+    assert.throws(() => voyaSafe.actionAttrs('a" onclick="x'));
+    assert.throws(() => voyaSafe.actionAttrs('ok', { 'a b': 1 }));
+    assert.throws(() => voyaSafe.actionAttrs('ok', { action: 'other' }));
+});
+
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);
     process.exit(1);
