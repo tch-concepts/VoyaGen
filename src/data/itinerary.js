@@ -32,3 +32,17 @@ function endDateFromDays(startStr, daysValue) {
 }
 
 export const voyaDateLink = { daysFromDates, endDateFromDays };
+
+/**
+ * 天數自動歸一化重編號 (Re-index Days)
+ */
+export function reindexDays(data) {
+    if (!data || !data.days) return;
+    data.days.forEach((day, index) => {
+        const newNum = index + 1;
+        day.day_number = newNum;
+        if (!day.date_label || /^DAY\s*\d+$/i.test(String(day.date_label).trim())) {
+            day.date_label = `DAY ${newNum}`;
+        }
+    });
+}

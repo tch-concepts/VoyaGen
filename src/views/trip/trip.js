@@ -1,158 +1,25 @@
+import { bumpLoadSeq, currentLoadedKey, currentShareInfo, detachedActive, itineraryData, loadSeq, setCurrentLoadedKey, setCurrentShareInfo, setDetachedActive, setItineraryData, undoHistory, voyaSession } from '../../services/store.js';
+import { NOT_SHARED_LOGIN_HINT, NOT_SHARED_MSG, checkDriveAccess, isRateLimited403, readPublicFile, voyaDrive } from '../../services/drive.js';
+import { voyaEditor } from './editor.js';
+import { navigateTo } from '../../router.js';
 import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
-import { voyaDrive } from '../../services/drive.js';
 import { endSentence, isValidDriveId, toPositiveInt, validateItineraryData } from '../../data/validate.js';
-import { VOYA_CONFIG } from '../../config.js';
 import { voyaYaml } from '../../data/yaml.js';
-import { voyaSafe } from '../../ui/html.js';
-import { DESIGNER_PALETTES, darkenHex, hexToRgba, lightenHex } from '../../data/themes.js';
-import { renderItemHtml } from './timeline.js';
-import { voyaEditor } from './editor.js';
-import { voyaSession } from '../../services/store.js';
-import { navigateTo } from '../../router.js';
 import { normalizeDataUrl, voyaUrl } from '../../data/url.js';
+import { voyaSafe } from '../../ui/html.js';
+import { applyTheme } from '../../ui/theme.js';
+import { switchDay, toggleTransfers } from './timeline.js';
+import { exportItineraryToPdf } from './print.js';
 import { handleShareClick } from '../library.js';
 
-// 行程資料與全域狀態
-let itineraryData = null;
-let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
-let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
-let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
 // window.currentLoadedFileId (定義在 session.js)：目前打開、Drive 在「目前這個登入狀態」下確認可編輯的檔案 ID；其他情況一律是 null
 window.currentLoadedFileId = null;
-
-// UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
-const MAX_UNDO_STEPS = 20;
-const undoStackInternal = [];
-
-export const voyaUndoStack = {
-    // baseline：畫面上這份行程「修改前」的樣子。每次修改時，先把它放進復原紀錄，再換成修改後的樣子。
-    // (呼叫 push 時 data 已經是修改後的內容，所以不能把 data 本身當成復原點)
-    baseline: null,
-    setBaseline(data) {
-        this.baseline = data ? JSON.parse(JSON.stringify(data)) : null;
-    },
-    push(data) {
-        if (!data) return;
-        if (this.baseline) undoStackInternal.push(this.baseline);
-        this.baseline = JSON.parse(JSON.stringify(data));
-        if (undoStackInternal.length > MAX_UNDO_STEPS) {
-            undoStackInternal.shift();
-        }
-        this.updateButtonState();
-    },
-    undo() {
-        // 沒確認可寫的檔案不能復原 (也就不會存檔)
-        if (!window.currentLoadedFileId || !voyaAuth.isLoggedIn()) return;
-        if (undoStackInternal.length === 0) return;
-        const previousState = undoStackInternal.pop();
-        this.baseline = JSON.parse(JSON.stringify(previousState));
-        renderItineraryData(previousState);
-        this.updateButtonState();
-        showToast('↺ 已成功復原上一次修改！', 'info');
-
-        // 只寫回目前打開、已確認可編輯的那個檔案 ID
-        voyaDrive.saveItineraryToDrive(
-            previousState.meta?.title || 'itinerary',
-            previousState,
-            window.currentLoadedFileId
-        ).catch(err => {
-            console.warn('Undo 背景同步至 Drive 失敗:', err);
-            showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
-        });
-    },
-    updateButtonState() {
-        const btn = document.getElementById('btn-undo-toolbar');
-        if (btn) {
-            btn.disabled = (undoStackInternal.length === 0);
-        }
-    },
-    clear() {
-        undoStackInternal.length = 0;
-        this.baseline = null;
-        this.updateButtonState();
-    }
-};
-
-/**
- * 問 Drive 目前登入的帳號能不能編輯這個檔案。
- * 只有明確回報 canEdit === true 才算可寫；查不到、沒權限、網路錯誤一律當唯讀。
- */
-async function checkDriveCanEdit(fileId, token) {
-    const access = await checkDriveAccess(fileId, token);
-    return access.canEdit;
-}
-
-/**
- * 問 Drive 目前登入的帳號對這個檔能做什麼：可否編輯、可否改分享設定、目前有沒有分享。
- * 查不到一律當成都不行。
- */
-async function checkDriveAccess(fileId, token) {
-    const none = { canEdit: false, canShare: false, shared: null };
-    if (!isValidDriveId(fileId) || !token) return none;
-    try {
-        const fields = encodeURIComponent('capabilities(canEdit,canShare),permissions(id,type,role,allowFileDiscovery)');
-        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${fields}&supportsAllDrives=true`, {
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-        if (!res.ok) {
-            // 403/404 是朋友或私人檔案的正常情況，不打擾；其他狀態 (401、5xx) 提示可以重試
-            if (res.status !== 403 && res.status !== 404) {
-                console.warn(`查詢 Drive 編輯權限失敗 (HTTP ${res.status})，改為唯讀`);
-                showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
-            }
-            return none;
-        }
-        const meta = await res.json();
-        return voyaDrive.shareStateFromMeta(meta);
-    } catch (e) {
-        console.warn('查詢 Drive 編輯權限失敗，改為唯讀:', e);
-        showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
-        return none;
-    }
-}
-
-// 別人看不到這個行程時顯示的話
-const NOT_SHARED_MSG = '此行程未分享，或連結已失效。';
-const NOT_SHARED_LOGIN_HINT = '若為您的行程，請先登入。';
-function notSharedError() {
-    const err = new Error(NOT_SHARED_MSG);
-    err.notShared = true;
-    return err;
-}
-
-/**
- * 不帶登入憑證，用公開讀取專用的 API 金鑰直接讀 Drive 檔 (沒登入時，或登入後用自己的帳號讀不到時)。
- * 金鑰只能讀「任何人都能看」的檔，且限定本站網址、只限 Drive API。
- * 404、403 (不是限流) 表示這個檔沒有分享；限流、伺服器錯誤、網路中斷不是，讓使用者可以重試。
- */
-async function readPublicFile(fileId) {
-    const apiKey = VOYA_CONFIG.DRIVE_API_KEY || '';
-    if (!apiKey) throw notSharedError();
-    const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(url);
-    if (response.status === 403 && await isRateLimited403(response)) {
-        console.warn('Drive 限制請求次數 (HTTP 403)');
-        throw new Error('請求過於頻繁，請稍後再試。');
-    }
-    if (response.status === 403 || response.status === 404) throw notSharedError();
-    if (!response.ok) throw new Error(`HTTP 錯誤: ${response.status}`);
-    const text = await response.text();
-    if (text.trim().startsWith('<')) throw notSharedError();
-    try {
-        return voyaYaml.parseYamlOrJson(text);
-    } catch (e) {
-        throw notSharedError();
-    }
-}
-
-// 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
-let currentShareInfo = null; // { fileId, canShare, shared }
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
     if (!currentShareInfo || currentShareInfo.fileId !== fileId || !state) return;
-    currentShareInfo = { fileId, canShare: !!state.canShare, shared: (state.shared === true || state.shared === false) ? state.shared : null };
+    setCurrentShareInfo({ fileId, canShare: !!state.canShare, shared: (state.shared === true || state.shared === false) ? state.shared : null });
     checkPermissionsAndToggleUI();
 }
 
@@ -160,22 +27,10 @@ function updateShareInfo(fileId, state) {
 async function refreshCurrentShareInfo() {
     const info = currentShareInfo;
     if (!info) return;
-    currentShareInfo = { ...info, shared: null };
+    setCurrentShareInfo({ ...info, shared: null });
     checkPermissionsAndToggleUI();
     const fresh = await voyaDrive.refreshShareState(info.fileId);
     updateShareInfo(info.fileId, fresh);
-}
-
-// Drive 回 403 時讀錯誤原因：限流、額度類的原因不是「沒有權限」
-const DRIVE_RATE_LIMIT_REASONS = ['userRateLimitExceeded', 'rateLimitExceeded', 'sharingRateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded'];
-async function isRateLimited403(response) {
-    try {
-        const body = await response.clone().json();
-        const errors = (body && body.error && Array.isArray(body.error.errors)) ? body.error.errors : [];
-        return errors.some(e => e && (DRIVE_RATE_LIMIT_REASONS.includes(e.reason) || e.domain === 'usageLimits'));
-    } catch (e) {
-        return false; // 讀不出原因的 403 當成沒有權限
-    }
 }
 
 // 取得網址參數
@@ -184,162 +39,16 @@ function getQueryParam(name) {
     return urlParams.get(name);
 }
 
-export function applyTheme(rawTheme) {
-    const root = document.documentElement;
-    if (typeof rawTheme === 'string') {
-        rawTheme = { primary: rawTheme };
-    }
-    if (!rawTheme || typeof rawTheme !== 'object' || Array.isArray(rawTheme)) rawTheme = {};
-
-    // 顏色值來自行程檔：無效的顏色當成沒填，下面每個變數都會明確落到預設色，
-    // 所以不會留著上一個行程的顏色
-    const theme = {};
-    for (const [key, val] of Object.entries(rawTheme)) {
-        if (key === 'primary') continue;
-        const color = voyaSafe.safeCssColor(val);
-        if (color) theme[key] = color;
-    }
-    theme.primary = (typeof rawTheme.primary === 'string') ? rawTheme.primary : '';
-
-    const themeName = theme.primary.toLowerCase();
-    const basePalette = DESIGNER_PALETTES[themeName] || null;
-
-    const accentPrimary = voyaSafe.safeCssColor(theme.accent_primary) || (basePalette ? basePalette.accent_primary : '#0284c7');
-
-    const computedHeroVia = (basePalette && basePalette.hero_gradient_via) ? basePalette.hero_gradient_via : darkenHex(accentPrimary, 0.35);
-    const computedSubtitle = (basePalette && basePalette.subtitle_text) ? basePalette.subtitle_text : lightenHex(accentPrimary);
-    const computedAccentLight = (basePalette && basePalette.accent_light) ? basePalette.accent_light : hexToRgba(accentPrimary, 0.35);
-    const computedAccentBg = (basePalette && basePalette.accent_bg) ? basePalette.accent_bg : hexToRgba(accentPrimary, 0.08);
-    const computedAccentShadow = (basePalette && basePalette.accent_shadow) ? basePalette.accent_shadow : hexToRgba(accentPrimary, 0.4);
-    const computedTimelineBorder = (basePalette && basePalette.timeline_border) ? basePalette.timeline_border : hexToRgba(accentPrimary, 0.35);
-    const computedDateText = (basePalette && basePalette.date_text) ? basePalette.date_text : accentPrimary;
-
-    const computedTheme = {
-        '--color-primary-dark': theme.primary_dark || (basePalette ? basePalette.primary_dark : '#0f172a'),
-        '--color-primary-mid': theme.primary_mid || (basePalette ? basePalette.primary_mid : accentPrimary),
-        '--color-accent-primary': accentPrimary,
-        '--color-accent-light': theme.accent_light || computedAccentLight,
-        '--color-accent-bg': theme.accent_bg || computedAccentBg,
-        '--color-accent-shadow': theme.accent_shadow || computedAccentShadow,
-        '--color-timeline-border': theme.timeline_border || computedTimelineBorder,
-        '--color-btn-gradient-from': theme.btn_gradient_from || (basePalette ? basePalette.btn_gradient_from : accentPrimary),
-        '--color-btn-gradient-to': theme.btn_gradient_to || (basePalette ? basePalette.btn_gradient_to : accentPrimary),
-        '--color-btn-border': theme.btn_border || (basePalette ? basePalette.btn_border : accentPrimary),
-        '--color-btn-shadow': theme.btn_shadow || (basePalette ? basePalette.btn_shadow : hexToRgba(accentPrimary, 0.25)),
-        '--color-milestone-bg-from': theme.milestone_bg_from || (basePalette ? basePalette.milestone_bg_from : computedAccentBg),
-        '--color-milestone-bg-to': theme.milestone_bg_to || (basePalette ? basePalette.milestone_bg_to : hexToRgba(accentPrimary, 0.15)),
-        '--color-milestone-border': theme.milestone_border || (basePalette ? basePalette.milestone_border : computedTimelineBorder),
-        '--color-milestone-shadow': theme.milestone_shadow || (basePalette ? basePalette.milestone_shadow : hexToRgba(accentPrimary, 0.08)),
-        '--color-flight-text': theme.flight_text || (basePalette ? basePalette.flight_text : accentPrimary),
-        '--color-map-hover': theme.map_hover || (basePalette ? basePalette.map_hover : accentPrimary),
-        '--color-subtitle-text': theme.subtitle_text || computedSubtitle,
-        '--color-date-text': theme.date_text || computedDateText,
-        '--color-hero-gradient-from': theme.hero_gradient_from || (basePalette ? basePalette.hero_gradient_from : '#0f172a'),
-        '--color-hero-gradient-via': theme.hero_gradient_via || computedHeroVia,
-        '--color-hero-gradient-to': theme.hero_gradient_to || (basePalette ? basePalette.hero_gradient_to : '#1e1b4b'),
-        '--color-logo-gradient-from': theme.btn_gradient_from || (basePalette ? basePalette.btn_gradient_from : '#4f46e5'),
-        '--color-logo-gradient-to': accentPrimary || (basePalette ? basePalette.accent_primary : '#6366f1')
-    };
-
-    // 每個變數都設定；萬一算出來的值無效，改設預設的中性色
-    for (const [cssVar, val] of Object.entries(computedTheme)) {
-        root.style.setProperty(cssVar, voyaSafe.safeCssColor(val) || '#475569');
-    }
-
-    const faviconColor = accentPrimary;
-    const faviconEl = document.getElementById("favicon");
-    if (faviconEl) {
-        const svgContent = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='${encodeURIComponent(faviconColor)}'/><path d='M16 2 A14 14 0 0 0 2 16 A14 14 0 0 0 16 30 A14 14 0 0 0 30 16 A14 14 0 0 0 16 2 Z' fill='none' stroke='white' stroke-width='1.5' opacity='0.3'/><path d='M16 2 Q22 16 16 30 Q10 16 16 2' fill='none' stroke='white' stroke-width='1.5' opacity='0.4'/><path d='M2 16 H30' fill='none' stroke='white' stroke-width='1.5' opacity='0.4'/><path d='M12 18 L24 8 L20 22 L16 19 L12 18 Z M16 19 L24 8 L12 18 Z' fill='white'/></svg>`;
-        faviconEl.href = `data:image/svg+xml,${svgContent}`;
-    }
-}
-
-// 切換天數
-export function switchDay(dayNum) {
-    // dayNum 會進 id 和事件程式，只收正整數
-    dayNum = toPositiveInt(dayNum);
-    if (dayNum === null) return;
-    localStorage.setItem('selectedDay', dayNum);
-
-    document.querySelectorAll('.day-btn').forEach(btn => {
-        btn.classList.remove('active');
-        btn.classList.add('text-slate-600', 'border-slate-100', 'hover:bg-slate-50');
-    });
-
-    const activeBtn = document.getElementById('btn-day' + dayNum);
-    if (activeBtn) {
-        activeBtn.classList.remove('text-slate-600', 'border-slate-100', 'hover:bg-slate-50');
-        activeBtn.classList.add('active');
-    }
-
-    const dayContentArea = document.getElementById('day-content-area');
-    if (!dayContentArea || !itineraryData) return;
-
-    const days = itineraryData.days || [];
-    const dayData = days.find(d => d.day_number === dayNum);
-    if (!dayData) {
-        dayContentArea.innerHTML = `<div class="p-8 bg-rose-50 text-rose-600 rounded-xl font-bold text-center">找不到 Day ${dayNum} 行程內容</div>`;
-        return;
-    }
-
-    const timeline = dayData.timeline || dayData.items || dayData.activities || [];
-    let timelineHtml = timeline.map((item, index) => {
-        return renderItemHtml(item, '', dayNum, index);
-    }).join("");
-
-    if (voyaEditor.isEditMode()) {
-        timelineHtml += `
-            <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
-                <button onclick="voyaEditor.addItem(${dayNum})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
-                    <i class="fa-solid fa-plus text-xs"></i>
-                    新增 Day ${dayNum} 行程景點
-                </button>
-            </div>
-        `;
-    }
-
-    const dayHeaderHtml = `
-        <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
-            <div>
-                <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(dayData.date_label || `Day ${dayNum}`)}</div>
-                <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
-            </div>
-        </div>
-    `;
-
-    dayContentArea.innerHTML = `<div class="animate-fade-in">${dayHeaderHtml} ${timelineHtml}</div>`;
-
-    const toggleEl = document.getElementById('transfer-toggle');
-    if (toggleEl && localStorage.getItem('showTransfers') !== null) {
-        toggleEl.checked = localStorage.getItem('showTransfers') === 'true';
-    }
-
-    toggleTransfers();
-}
-
-// 切換交通隱藏與顯示
-function toggleTransfers() {
-    const toggleElement = document.getElementById('transfer-toggle');
-    if (!toggleElement) return;
-
-    const isChecked = toggleElement.checked;
-    localStorage.setItem('showTransfers', isChecked);
-
-    document.querySelectorAll('.timeline-item-transfer').forEach(el => {
-        el.classList.toggle('hidden', !isChecked);
-    });
-}
-
 /**
  * 關掉所有寫入：可寫的檔案 ID、編輯模式、復原紀錄、AI 抽屜。
  * 換檔、換帳號、讀檔失敗、登出時呼叫。
  */
 function resetWriteState() {
     window.currentLoadedFileId = null;
-    currentShareInfo = null;
+    setCurrentShareInfo(null);
     // 之前開始的動作 (編輯視窗、AI 聊天、開檔) 都因此作廢
     voyaSession.bumpView();
-    voyaUndoStack.clear();
+    undoHistory.clear();
     voyaEditor.closeItemEditModal();
     if (voyaEditor.isEditMode()) {
         voyaEditor.toggleEditMode(false, false);
@@ -350,9 +59,9 @@ function resetWriteState() {
  * 清掉目前顯示的行程：資料、開檔暫存、標題、側欄、可寫狀態。之後畫面上沒有可以複製、下載、列印或編輯的行程。
  */
 function clearLoadedItinerary() {
-    itineraryData = null;
-    currentLoadedKey = null;
-    detachedActive = false;
+    setItineraryData(null);
+    setCurrentLoadedKey(null);
+    setDetachedActive(false);
     resetWriteState();
 
     document.title = 'VoyaGen';
@@ -374,7 +83,7 @@ function clearLoadedItinerary() {
  * 登出、登入 (可能換帳號) 時呼叫：作廢進行中的開檔請求，清掉上一個行程與可寫狀態。
  */
 function resetViewerState() {
-    loadSeq++;
+    bumpLoadSeq();
     clearLoadedItinerary();
     const dayContentArea = document.getElementById('day-content-area');
     if (dayContentArea) dayContentArea.innerHTML = '';
@@ -385,7 +94,7 @@ function resetViewerState() {
  * 可寫的檔案 ID 綁在舊權杖上 (session.js)，權杖清掉後本來就讀不到；編輯視窗不關，按儲存會提示登入已過期。
  */
 function dropWriteAccess() {
-    currentShareInfo = null;
+    setCurrentShareInfo(null);
     if (voyaEditor.isEditMode()) {
         voyaEditor.toggleEditMode(false, true);
     }
@@ -396,12 +105,12 @@ function dropWriteAccess() {
  * 顯示一份還沒對應到「已確認可寫的檔案」的行程 (例如 AI 剛產生的)：唯讀，不會寫回原本打開的檔案。
  */
 function showDetachedItinerary(data) {
-    loadSeq++;
+    bumpLoadSeq();
     resetWriteState();
-    currentLoadedKey = null;
-    detachedActive = true;
+    setCurrentLoadedKey(null);
+    setDetachedActive(true);
     renderItineraryData(data);
-    detachedActive = !!itineraryData;
+    setDetachedActive(!!itineraryData);
     checkPermissionsAndToggleUI();
     // 網址不再指向任何檔案，畫面和網址才對得上
     window.history.replaceState(null, '', `${window.location.pathname}#viewer`);
@@ -411,8 +120,8 @@ function showDetachedItinerary(data) {
  * 存檔成功後打開那個新檔：網址的 ?data= 指向新檔，然後從 Drive 讀回內容並重新確認可否編輯。
  */
 function openSavedItinerary(directUrl) {
-    loadSeq++;
-    detachedActive = false;
+    bumpLoadSeq();
+    setDetachedActive(false);
     window.history.pushState(null, '', `${window.location.pathname}?data=${encodeURIComponent(directUrl)}#viewer`);
     navigateTo('viewer');
 }
@@ -628,20 +337,20 @@ export async function init(forceReload = false) {
 
     // 畫面上是沒有對應檔案的行程 (AI 產生但未存檔)，而且網址沒有指向其他檔案：保留它
     if (!forceReload && detachedActive && itineraryData && !getQueryParam('data')) {
-        loadSeq++; // 讓更早送出的開檔請求作廢
+        bumpLoadSeq(); // 讓更早送出的開檔請求作廢
         checkPermissionsAndToggleUI();
         return;
     }
 
     if (!forceReload && currentLoadedKey === loadKey && itineraryData) {
-        loadSeq++; // 用到暫存也要讓更早送出的開檔請求作廢
+        bumpLoadSeq(); // 用到暫存也要讓更早送出的開檔請求作廢
         checkPermissionsAndToggleUI();
         refreshCurrentShareInfo(); // 分享狀態不用之前記住的
         return;
     }
 
     // 同時有多個開檔請求時，只採用最後一個的結果
-    const mySeq = ++loadSeq;
+    const mySeq = bumpLoadSeq();
 
     // 換檔或換帳號：先清掉上一個行程 (資料、標題、可寫狀態、復原、編輯視窗、聊天)，
     // 載入期間畫面上沒有舊內容可以複製、下載或編輯
@@ -734,14 +443,14 @@ export async function init(forceReload = false) {
         }
 
         // 到這裡才把「帳號 + 檔案 + 資料」一起換成這一次的結果
-        itineraryData = parsed;
-        voyaUndoStack.clear();          // 新開的行程有自己的復原紀錄
-        voyaUndoStack.setBaseline(parsed);
-        currentLoadedKey = loadKey;
-        detachedActive = false;
+        setItineraryData(parsed);
+        undoHistory.clear();          // 新開的行程有自己的復原紀錄
+        undoHistory.setBaseline(parsed);
+        setCurrentLoadedKey(loadKey);
+        setDetachedActive(false);
         voyaSession.bumpView();
         voyaSession.setWritable(writableId, ctx.login);
-        currentShareInfo = shareInfo;
+        setCurrentShareInfo(shareInfo);
 
         // 1. 初始化 Meta 與主題
         document.title = itineraryData.meta.title || "VoyaGen 旅遊行程";
@@ -855,8 +564,6 @@ export async function init(forceReload = false) {
     }
 }
 
-// 頁面載入由 Router 來控制是否執行 initItineraryView，不再預設載入範本
-export const getItineraryData = () => itineraryData;
 export const renderItineraryData = (data) => {
     if (!data) return;
     // 重畫的資料可能來自編輯、復原、AI：day_number 不是正整數就不畫
@@ -866,7 +573,7 @@ export const renderItineraryData = (data) => {
         showToast(invalidMsg, 'error', 5000);
         return;
     }
-    itineraryData = data;
+    setItineraryData(data);
     itineraryData.meta = itineraryData.meta || {};
     itineraryData.days = itineraryData.days || [];
 
@@ -969,80 +676,4 @@ export const voyaRender = {
     openSavedItinerary,
     copyCurrentItineraryToMyDrive,
     downloadCurrentYaml
-};
-
-// 核心匯出 PDF 列印邏輯 (支援單個與批次)
-export const exportItineraryToPdf = async function(itineraryOrList) {
-    const esc = voyaSafe.escapeHtml;
-    // 結構不合格 (例如 day_number 不是正整數) 的行程不匯出，並提示原因
-    const itineraries = (Array.isArray(itineraryOrList) ? itineraryOrList : [itineraryOrList]).filter(it => {
-        const invalidMsg = validateItineraryData(it);
-        if (invalidMsg) showToast(`略過無法匯出的行程：${invalidMsg}`, 'error', 5000);
-        return !invalidMsg;
-    });
-    const printArea = document.getElementById('print-all-days-area');
-    if (!printArea || itineraries.length === 0) return;
-
-    const originalTheme = itineraryData?.meta?.theme ? itineraryData.meta.theme : null;
-    const originalTitle = document.title;
-
-    const showTransfers = localStorage.getItem('showTransfers') !== 'false';
-    if (!showTransfers) {
-        document.body.classList.add('hide-transfers-print');
-    } else {
-        document.body.classList.remove('hide-transfers-print');
-    }
-
-    for (let i = 0; i < itineraries.length; i++) {
-        const itinerary = itineraries[i];
-        const meta = itinerary.meta || {};
-        const days = itinerary.days || [];
-
-        applyTheme(meta.theme || {});
-        document.title = meta.title || "VoyaGen 旅遊行程";
-
-        let htmlContent = `
-            <div class="print-itinerary-section">
-                <div class="print-cover">
-                    <h1>${esc(meta.title || "VoyaGen 旅遊行程")}</h1>
-                    <p>${esc(meta.subtitle || "✦ 旅遊行程 ✦")}</p>
-                    <div class="flex items-center justify-center gap-4 text-sm mt-4 flex-wrap">
-                        <span><i class="fa-regular fa-calendar mr-1.5"></i>${esc(meta.date_range)}</span>
-                        ${meta.route ? `<span class="opacity-50">|</span><span><i class="fa-solid fa-route mr-1.5"></i>${esc(meta.route)}</span>` : ""}
-                    </div>
-                </div>
-        `;
-
-        for (const day of days) {
-            const timeline = day.timeline || day.items || day.activities || [];
-            const timelineHtml = timeline.map(item => {
-                return renderItemHtml(item);
-            }).join("");
-
-            htmlContent += `
-                <div class="print-day-section">
-                    <div class="mb-6 border-b pb-4 border-slate-100">
-                        <div class="text-amber-600 font-bold text-sm tracking-widest font-mono uppercase mb-1">${esc(day.date_label || `Day ${day.day_number}`)}</div>
-                        <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${esc(day.day_title)}</h2>
-                    </div>
-                    <div class="print-timeline-container relative pl-4 border-l-2">
-                        ${timelineHtml}
-                    </div>
-                </div>
-            `;
-        }
-
-        htmlContent += `</div>`;
-        printArea.innerHTML = htmlContent;
-
-        window.print();
-        await new Promise(resolve => setTimeout(resolve, 500));
-    }
-
-    if (originalTheme) {
-        applyTheme(originalTheme);
-    }
-    document.title = originalTitle;
-    document.body.classList.remove('hide-transfers-print');
-    printArea.innerHTML = '';
 };

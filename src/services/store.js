@@ -66,3 +66,68 @@ Object.defineProperty(window, 'currentLoadedFileId', {
     get() { return getWritableFileId(); },
     set(fileId) { setWritable(fileId, fileId ? currentLogin() : ''); }
 });
+
+// 行程資料與全域狀態
+export let itineraryData = null;
+export let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
+export let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
+export let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
+
+// UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
+const MAX_UNDO_STEPS = 20;
+const undoStackInternal = [];
+
+// 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
+export let currentShareInfo = null; // { fileId, canShare, shared }
+
+// 頁面載入由 Router 來控制是否執行 initItineraryView，不再預設載入範本
+export const getItineraryData = () => itineraryData;
+
+// 行程狀態的寫入函式：其他檔案只能讀上面的變數，要改就呼叫這些 (行為和直接指定相同)
+export function setItineraryData(value) { itineraryData = value; }
+export function setCurrentLoadedKey(value) { currentLoadedKey = value; }
+export function setDetachedActive(value) { detachedActive = value; }
+export function setCurrentShareInfo(value) { currentShareInfo = value; }
+// 開檔請求的序號加一，回傳新的序號
+export function bumpLoadSeq() {
+    loadSeq++;
+    return loadSeq;
+}
+
+// 復原紀錄 (資料部分；執行復原的 voyaUndoStack.undo 在 views/trip/editor.js)
+// 最多 MAX_UNDO_STEPS 步以控管記憶體。
+export const undoHistory = {
+    // baseline：畫面上這份行程「修改前」的樣子。每次修改時，先把它放進復原紀錄，再換成修改後的樣子。
+    // (呼叫 push 時 data 已經是修改後的內容，所以不能把 data 本身當成復原點)
+    baseline: null,
+    setBaseline(data) {
+        this.baseline = data ? JSON.parse(JSON.stringify(data)) : null;
+    },
+    push(data) {
+        if (!data) return;
+        if (this.baseline) undoStackInternal.push(this.baseline);
+        this.baseline = JSON.parse(JSON.stringify(data));
+        if (undoStackInternal.length > MAX_UNDO_STEPS) {
+            undoStackInternal.shift();
+        }
+        this.updateButtonState();
+    },
+    // 取出上一步；沒有可復原的步驟回傳 null
+    popPrevious() {
+        if (undoStackInternal.length === 0) return null;
+        const previousState = undoStackInternal.pop();
+        this.baseline = JSON.parse(JSON.stringify(previousState));
+        return previousState;
+    },
+    updateButtonState() {
+        const btn = document.getElementById('btn-undo-toolbar');
+        if (btn) {
+            btn.disabled = (undoStackInternal.length === 0);
+        }
+    },
+    clear() {
+        undoStackInternal.length = 0;
+        this.baseline = null;
+        this.updateButtonState();
+    }
+};

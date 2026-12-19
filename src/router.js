@@ -1,5 +1,6 @@
 import { renderDashboard } from './views/library.js';
-import { applyTheme, init as initItineraryView } from './views/trip/trip.js';
+import { applyTheme } from './ui/theme.js';
+import { init as initItineraryView } from './views/trip/trip.js';
 
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)

@@ -8,8 +8,9 @@ import { voyaSession } from '../services/store.js';
 import { voyaAuth } from '../services/auth.js';
 import { voyaSafe } from '../ui/html.js';
 import { isValidDriveId } from '../data/validate.js';
-import { exportItineraryToPdf, voyaRender } from './trip/trip.js';
+import { voyaRender } from './trip/trip.js';
 import { voyaYaml } from '../data/yaml.js';
+import { exportItineraryToPdf } from './trip/print.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {

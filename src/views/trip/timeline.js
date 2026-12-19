@@ -1,13 +1,14 @@
 import { voyaSafe } from '../../ui/html.js';
+import { toPositiveInt } from '../../data/validate.js';
 import { voyaEditor } from './editor.js';
-import { getItineraryData } from './trip.js';
+import { getItineraryData, itineraryData } from '../../services/store.js';
 
 // 渲染單個行程時間軸項目
 export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     // 行程檔的值一律先過濾再拼進 HTML；dayNum / itemIdx 必須是整數才會進事件程式
     const esc = voyaSafe.escapeHtml;
     colorTheme = voyaSafe.safeColorTheme(colorTheme);
-    dayNum = voyaSafe.toPositiveInt(dayNum);
+    dayNum = toPositiveInt(dayNum);
     itemIdx = (Number.isSafeInteger(itemIdx) && itemIdx >= 0) ? itemIdx : null;
     let classes = "";
     let dotClass = "";
@@ -76,7 +77,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     let editBarHtml = "";
     if (isEdit) {
         const days = getItineraryData()?.days ? getItineraryData().days : [];
-        const dayOptions = days.filter(d => voyaSafe.toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
+        const dayOptions = days.filter(d => toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
 
         editBarHtml = `
             <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between text-xs shadow-sm">
@@ -116,3 +117,78 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     `;
 }
 
+// 切換天數
+export function switchDay(dayNum) {
+    // dayNum 會進 id 和事件程式，只收正整數
+    dayNum = toPositiveInt(dayNum);
+    if (dayNum === null) return;
+    localStorage.setItem('selectedDay', dayNum);
+
+    document.querySelectorAll('.day-btn').forEach(btn => {
+        btn.classList.remove('active');
+        btn.classList.add('text-slate-600', 'border-slate-100', 'hover:bg-slate-50');
+    });
+
+    const activeBtn = document.getElementById('btn-day' + dayNum);
+    if (activeBtn) {
+        activeBtn.classList.remove('text-slate-600', 'border-slate-100', 'hover:bg-slate-50');
+        activeBtn.classList.add('active');
+    }
+
+    const dayContentArea = document.getElementById('day-content-area');
+    if (!dayContentArea || !itineraryData) return;
+
+    const days = itineraryData.days || [];
+    const dayData = days.find(d => d.day_number === dayNum);
+    if (!dayData) {
+        dayContentArea.innerHTML = `<div class="p-8 bg-rose-50 text-rose-600 rounded-xl font-bold text-center">找不到 Day ${dayNum} 行程內容</div>`;
+        return;
+    }
+
+    const timeline = dayData.timeline || dayData.items || dayData.activities || [];
+    let timelineHtml = timeline.map((item, index) => {
+        return renderItemHtml(item, '', dayNum, index);
+    }).join("");
+
+    if (voyaEditor.isEditMode()) {
+        timelineHtml += `
+            <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
+                <button onclick="voyaEditor.addItem(${dayNum})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    新增 Day ${dayNum} 行程景點
+                </button>
+            </div>
+        `;
+    }
+
+    const dayHeaderHtml = `
+        <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
+            <div>
+                <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(dayData.date_label || `Day ${dayNum}`)}</div>
+                <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
+            </div>
+        </div>
+    `;
+
+    dayContentArea.innerHTML = `<div class="animate-fade-in">${dayHeaderHtml} ${timelineHtml}</div>`;
+
+    const toggleEl = document.getElementById('transfer-toggle');
+    if (toggleEl && localStorage.getItem('showTransfers') !== null) {
+        toggleEl.checked = localStorage.getItem('showTransfers') === 'true';
+    }
+
+    toggleTransfers();
+}
+
+// 切換交通隱藏與顯示
+export function toggleTransfers() {
+    const toggleElement = document.getElementById('transfer-toggle');
+    if (!toggleElement) return;
+
+    const isChecked = toggleElement.checked;
+    localStorage.setItem('showTransfers', isChecked);
+
+    document.querySelectorAll('.timeline-item-transfer').forEach(el => {
+        el.classList.toggle('hidden', !isChecked);
+    });
+}

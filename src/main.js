@@ -9,8 +9,9 @@ import { handleUserButtonClick } from './ui/account-menu.js';
 import { voyaDrive as driveService } from './services/drive.js';
 import { onCheckboxChange, toggleSelectAll, deleteSelectedItineraries, downloadSelectedJson, exportSelectedPdf } from './views/library.js';
 import { uploadLocalJsonFile } from './views/import.js';
-import { voyaEditor } from './views/trip/editor.js';
-import { voyaRender, voyaUndoStack, switchDay } from './views/trip/trip.js';
+import { voyaEditor, voyaUndoStack } from './views/trip/editor.js';
+import { voyaRender } from './views/trip/trip.js';
+import { switchDay } from './views/trip/timeline.js';
 import { navigateTo, initRouter } from './router.js';
 
 // 行內事件用的 voyaAuth、voyaDrive：函式搬到新資料夾後，在這裡湊回原本的名稱 (7e 一起刪)

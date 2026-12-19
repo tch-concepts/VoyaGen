@@ -8,6 +8,7 @@ import { voyaAuth } from './auth.js';
 import { isValidDriveId, validateItineraryData } from '../data/validate.js';
 import { showToast } from '../ui/toast.js';
 import { voyaYaml } from '../data/yaml.js';
+import { VOYA_CONFIG } from '../config.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
@@ -558,4 +559,88 @@ export const voyaDrive = {
 export function bumpDashboardSeq() {
     dashboardSeq++;
     return dashboardSeq;
+}
+
+/**
+ * 問 Drive 目前登入的帳號能不能編輯這個檔案。
+ * 只有明確回報 canEdit === true 才算可寫；查不到、沒權限、網路錯誤一律當唯讀。
+ */
+async function checkDriveCanEdit(fileId, token) {
+    const access = await checkDriveAccess(fileId, token);
+    return access.canEdit;
+}
+
+/**
+ * 問 Drive 目前登入的帳號對這個檔能做什麼：可否編輯、可否改分享設定、目前有沒有分享。
+ * 查不到一律當成都不行。
+ */
+export async function checkDriveAccess(fileId, token) {
+    const none = { canEdit: false, canShare: false, shared: null };
+    if (!isValidDriveId(fileId) || !token) return none;
+    try {
+        const fields = encodeURIComponent('capabilities(canEdit,canShare),permissions(id,type,role,allowFileDiscovery)');
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${fields}&supportsAllDrives=true`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (!res.ok) {
+            // 403/404 是朋友或私人檔案的正常情況，不打擾；其他狀態 (401、5xx) 提示可以重試
+            if (res.status !== 403 && res.status !== 404) {
+                console.warn(`查詢 Drive 編輯權限失敗 (HTTP ${res.status})，改為唯讀`);
+                showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+            }
+            return none;
+        }
+        const meta = await res.json();
+        return shareStateFromMeta(meta);
+    } catch (e) {
+        console.warn('查詢 Drive 編輯權限失敗，改為唯讀:', e);
+        showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+        return none;
+    }
+}
+
+// 別人看不到這個行程時顯示的話
+export const NOT_SHARED_MSG = '此行程未分享，或連結已失效。';
+export const NOT_SHARED_LOGIN_HINT = '若為您的行程，請先登入。';
+function notSharedError() {
+    const err = new Error(NOT_SHARED_MSG);
+    err.notShared = true;
+    return err;
+}
+
+/**
+ * 不帶登入憑證，用公開讀取專用的 API 金鑰直接讀 Drive 檔 (沒登入時，或登入後用自己的帳號讀不到時)。
+ * 金鑰只能讀「任何人都能看」的檔，且限定本站網址、只限 Drive API。
+ * 404、403 (不是限流) 表示這個檔沒有分享；限流、伺服器錯誤、網路中斷不是，讓使用者可以重試。
+ */
+export async function readPublicFile(fileId) {
+    const apiKey = VOYA_CONFIG.DRIVE_API_KEY || '';
+    if (!apiKey) throw notSharedError();
+    const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(url);
+    if (response.status === 403 && await isRateLimited403(response)) {
+        console.warn('Drive 限制請求次數 (HTTP 403)');
+        throw new Error('請求過於頻繁，請稍後再試。');
+    }
+    if (response.status === 403 || response.status === 404) throw notSharedError();
+    if (!response.ok) throw new Error(`HTTP 錯誤: ${response.status}`);
+    const text = await response.text();
+    if (text.trim().startsWith('<')) throw notSharedError();
+    try {
+        return voyaYaml.parseYamlOrJson(text);
+    } catch (e) {
+        throw notSharedError();
+    }
+}
+
+// Drive 回 403 時讀錯誤原因：限流、額度類的原因不是「沒有權限」
+const DRIVE_RATE_LIMIT_REASONS = ['userRateLimitExceeded', 'rateLimitExceeded', 'sharingRateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded'];
+export async function isRateLimited403(response) {
+    try {
+        const body = await response.clone().json();
+        const errors = (body && body.error && Array.isArray(body.error.errors)) ? body.error.errors : [];
+        return errors.some(e => e && (DRIVE_RATE_LIMIT_REASONS.includes(e.reason) || e.domain === 'usageLimits'));
+    } catch (e) {
+        return false; // 讀不出原因的 403 當成沒有權限
+    }
 }
