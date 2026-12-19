@@ -18,11 +18,10 @@ const { parseSync } = await import(pathToFileURL(require.resolve('rolldown/utils
 // 例外：目前沒有。模組匯出的名稱一律直接匯入，不經過 window
 const WINDOW_ALLOWED = new Set();
 
-// 瀏覽器內建與 CDN 載入的全域名稱 (Node 沒有的部分)；其他沒宣告的名稱視為漏匯入
+// 瀏覽器內建與外部腳本載入的全域名稱 (Node 沒有的部分)；其他沒宣告的名稱視為漏匯入
 const BROWSER_GLOBALS = new Set([
     'window', 'document', 'localStorage', 'sessionStorage', 'location', 'history', 'alert', 'confirm', 'prompt',
     'Blob', 'FileReader', 'CSS', 'requestAnimationFrame', 'getComputedStyle', 'HTMLElement', 'Element', 'Node', 'Image',
-    'jsyaml', // js-yaml CDN (7f 之前)
     'google'  // Google 登入 (gsi) CDN
 ]);
 

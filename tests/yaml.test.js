@@ -1,10 +1,9 @@
-// 用和網站 CDN 相同的 js-yaml 4.1.0 測試 YAML 讀寫 (package.json 鎖定版本)
+// 用和網站相同的 js-yaml 4.1.0 測試 YAML 讀寫 (package.json 鎖定版本)
 import jsyaml from 'js-yaml';
 import assert from 'assert';
 import fs from 'fs';
 import { createRequire } from 'module';
 
-globalThis.jsyaml = jsyaml;
 const { voyaSafe } = await import('../src/ui/html.js');
 const { voyaYaml } = await import('../src/data/yaml.js');
 
