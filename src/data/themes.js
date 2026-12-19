@@ -84,13 +84,14 @@ export const THEME_PALETTES = {
         flight_text: '#5a3d68', map_hover: '#4a3156', subtitle_text: '#e4d6ea', date_text: '#5a3d68',
         hero_gradient_from: '#1a1320', hero_gradient_via: '#3d2a47', hero_gradient_to: '#1f1826'
     },
+    // 美食：波爾多酒紅（法式餐廳、精緻西點，2026-12-19 擁有者選定）
     food: {
-        primary_dark: '#1c140a', primary_mid: '#78350f', accent_primary: '#b45309', accent_light: '#fcd34d',
-        accent_bg: '#fffbeb', accent_shadow: 'rgba(180, 83, 9, 0.35)', timeline_border: '#fde68a',
-        btn_gradient_from: '#78350f', btn_gradient_to: '#b45309', btn_border: '#78350f', btn_shadow: 'rgba(180, 83, 9, 0.25)',
-        milestone_bg_from: '#fffbeb', milestone_bg_to: '#fef3c7', milestone_border: '#fde68a', milestone_shadow: 'rgba(180, 83, 9, 0.08)',
-        flight_text: '#92400e', map_hover: '#78350f', subtitle_text: '#fde68a', date_text: '#92400e',
-        hero_gradient_from: '#1c140a', hero_gradient_via: '#78350f', hero_gradient_to: '#2a1d10'
+        primary_dark: '#1a0a10', primary_mid: '#4a1426', accent_primary: '#8a1c3c', accent_light: '#e8a3b5',
+        accent_bg: '#fbf5f7', accent_shadow: 'rgba(138, 28, 60, 0.35)', timeline_border: '#f0d0da',
+        btn_gradient_from: '#4a1426', btn_gradient_to: '#8a1c3c', btn_border: '#4a1426', btn_shadow: 'rgba(138, 28, 60, 0.25)',
+        milestone_bg_from: '#fbf5f7', milestone_bg_to: '#f7e9ee', milestone_border: '#f0d0da', milestone_shadow: 'rgba(138, 28, 60, 0.08)',
+        flight_text: '#701530', map_hover: '#5c1128', subtitle_text: '#f3d9e0', date_text: '#701530',
+        hero_gradient_from: '#1a0a10', hero_gradient_via: '#4a1426', hero_gradient_to: '#220d15'
     },
     classic: {
         primary_dark: '#0b1120', primary_mid: '#1e293b', accent_primary: '#334155', accent_light: '#94a3b8',
