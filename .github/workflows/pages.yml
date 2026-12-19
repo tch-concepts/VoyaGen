@@ -1,0 +1,94 @@
+# 手動發布流程（只用 workflow_dispatch）。
+#
+# 現況：GitHub Pages 的來源仍是「分支 main」，所以這個流程目前只用來「建置並產出」。
+# 切換 Pages 來源為 GitHub Actions 之前，不要勾選 deploy。
+#
+# 輸入：
+#   ref    要發布的分支、標籤或提交（預設 main）。
+#   deploy 是否部署（預設 false，只建置並上傳成品）。
+#
+# 建置規則：
+#   package.json 有 build 腳本：npm ci、npm test、npm run build，上傳 dist。
+#   沒有 build 腳本（舊版純靜態檔，例如標籤 v1-with-ai）：上傳整個根目錄，
+#   但排除 .git、.github、node_modules、tests、scripts、.kiro。
+#
+# 退回：重新執行本流程，ref 指定舊標籤（例如 v1-with-ai）或舊提交，並勾選 deploy。
+# 本流程檔必須在 main 上，才會通過 github-pages 環境的分支規則。
+
+name: Pages (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 要發布的分支、標籤或提交
+        type: string
+        default: main
+      deploy:
+        description: 部署到 GitHub Pages（切換來源為 GitHub Actions 之前不要勾選）
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Detect build script
+        id: detect
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.build ? 0 : 1)" 2>/dev/null; then
+            echo "has_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.detect.outputs.has_build == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install, test and build
+        if: steps.detect.outputs.has_build == 'true'
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Copy static files
+        if: steps.detect.outputs.has_build != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          rsync -a \
+            --exclude='/.git' --exclude='/.github' --exclude='/node_modules' \
+            --exclude='/tests' --exclude='/scripts' --exclude='/.kiro' \
+            ./ "$RUNNER_TEMP/site/"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ steps.detect.outputs.has_build == 'true' && 'dist' || format('{0}/site', runner.temp) }}
+
+  deploy:
+    needs: build
+    if: inputs.deploy == true
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
