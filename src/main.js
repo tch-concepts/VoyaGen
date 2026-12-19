@@ -10,16 +10,14 @@ import './services/drive.js';
 import './views/library.js';
 import './views/import.js';
 import { voyaEditor, voyaUndoStack } from './views/trip/editor.js';
-import { voyaRender } from './views/trip/trip.js';
-import { switchDay } from './views/trip/timeline.js';
+import './views/trip/trip.js';
+import './views/trip/timeline.js';
 import { initRouter } from './router.js';
 
 // BEGIN handler-bridge
 // 行內事件 (onclick、onchange、oninput、onsubmit、拖曳等) 實際用到的名稱；scripts\check-inline-handlers.js 會核對
 Object.assign(window, {
-    switchDay,
     voyaEditor,
-    voyaRender,
     voyaUndoStack,
 });
 // END handler-bridge

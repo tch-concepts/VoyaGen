@@ -12,6 +12,7 @@ import { applyTheme } from '../../ui/theme.js';
 import { switchDay, toggleTransfers } from './timeline.js';
 import { exportItineraryToPdf } from './print.js';
 import { handleShareClick } from '../library.js';
+import { bindActions, positiveIntParam } from '../../ui/actions.js';
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
@@ -492,7 +493,7 @@ export async function init(forceReload = false) {
             const daysList = itineraryData.days || [];
             // day_number 開檔時已確認是正整數；day_title 是純文字
             sidebar.innerHTML = daysList.map(day => `
-                <button onclick="switchDay(${toPositiveInt(day.day_number)})" id="btn-day${toPositiveInt(day.day_number)}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                <button${voyaSafe.actionAttrs('day-tab', { day: toPositiveInt(day.day_number) })} id="btn-day${toPositiveInt(day.day_number)}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
                     Day ${toPositiveInt(day.day_number)}
                     <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                 </button>
@@ -627,7 +628,7 @@ export const renderItineraryData = (data) => {
             const dragAttrs = isEdit ? `draggable="true" ondragstart="voyaEditor.handleDayTabDragStart(event, ${dayNo})" ondragend="voyaEditor.handleDayTabDragEnd(event)"` : '';
 
             return `
-                <button onclick="switchDay(${dayNo})" id="btn-day${dayNo}" ${dragAttrs} ondragover="event.preventDefault(); this.classList.add('bg-amber-100', 'border-amber-400');" ondragleave="this.classList.remove('bg-amber-100', 'border-amber-400');" ondrop="this.classList.remove('bg-amber-100', 'border-amber-400'); voyaEditor.handleDayTabDrop(event, ${dayNo}); voyaEditor.handleDropOnDay(event, ${dayNo});" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+                <button${voyaSafe.actionAttrs('day-tab', { day: dayNo })} id="btn-day${dayNo}" ${dragAttrs} ondragover="event.preventDefault(); this.classList.add('bg-amber-100', 'border-amber-400');" ondragleave="this.classList.remove('bg-amber-100', 'border-amber-400');" ondrop="this.classList.remove('bg-amber-100', 'border-amber-400'); voyaEditor.handleDayTabDrop(event, ${dayNo}); voyaEditor.handleDropOnDay(event, ${dayNo});" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div>
                             Day ${dayNo}
@@ -674,3 +675,14 @@ export const voyaRender = {
     copyCurrentItineraryToMyDrive,
     downloadCurrentYaml
 };
+
+// 行程頁的按鈕：左側天數頁籤 (data-day)、工具列的複製與下載
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'day-tab': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) switchDay(day); },
+        'copy-to-drive': () => voyaRender.copyCurrentItineraryToMyDrive(),
+        'download-yaml': () => voyaRender.downloadCurrentYaml(),
+    },
+});
+// END actions
