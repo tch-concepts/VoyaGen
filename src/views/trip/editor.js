@@ -461,14 +461,14 @@ export const voyaEditor = {
 
 // 復原 (紀錄本身在 services/store.js 的 undoHistory)
 // 把還原後的狀態寫回目前打開、已確認可編輯的那個檔案 ID (復原、重做共用)
-function saveRestoredState(state) {
+function saveRestoredState(state, label) {
     voyaDrive.saveItineraryToDrive(
         state.meta?.title || 'itinerary',
         state,
         getWritableFileId()
     ).catch(err => {
         console.warn('Undo/Redo 背景同步至 Drive 失敗:', err);
-        showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
+        showToast(endSentence(`${label}未儲存：${err.message}`), 'error', 6000);
     });
 }
 
@@ -480,17 +480,18 @@ export const voyaUndoStack = {
         if (!previousState) return;
         renderItineraryData(previousState);
         undoHistory.updateButtonState();
-        showToast('↺ 已成功復原上一次修改！', 'info');
-        saveRestoredState(previousState);
+        showToast('已復原上一次修改。', 'info');
+        saveRestoredState(previousState, '復原');
     },
-    // 重做：檢查、重畫、存檔都和復原相同；成功時不顯示提示
+    // 重做：檢查、重畫、存檔都和復原相同
     redo() {
         if (!editModeActive || !getWritableFileId() || !voyaAuth.isLoggedIn()) return;
         const nextState = undoHistory.popNext();
         if (!nextState) return;
         renderItineraryData(nextState);
         undoHistory.updateButtonState();
-        saveRestoredState(nextState);
+        showToast('已重做上一次修改。', 'info');
+        saveRestoredState(nextState, '重做');
     }
 };
 
