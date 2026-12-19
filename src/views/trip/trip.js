@@ -1,25 +1,36 @@
-import { VOYA_CONFIG } from '../../config.js';
-import { voyaSafe } from '../../ui/html.js';
-import { voyaSession } from '../../services/store.js';
-import { voyaUrl, normalizeDataUrl } from '../../data/url.js';
-import { voyaYaml } from '../../data/yaml.js';
-import { DESIGNER_PALETTES, hexToRgba, darkenHex, lightenHex } from '../../data/themes.js';
-import { renderItemHtml } from './timeline.js';
 import { voyaAuth } from '../../services/auth.js';
+import { showToast } from '../../ui/toast.js';
 import { voyaDrive } from '../../services/drive.js';
+import { endSentence, isValidDriveId, toPositiveInt, validateItineraryData } from '../../data/validate.js';
+import { VOYA_CONFIG } from '../../config.js';
+import { voyaYaml } from '../../data/yaml.js';
+import { voyaSafe } from '../../ui/html.js';
+import { DESIGNER_PALETTES, darkenHex, hexToRgba, lightenHex } from '../../data/themes.js';
+import { renderItemHtml } from './timeline.js';
 import { voyaEditor } from './editor.js';
+import { voyaSession } from '../../services/store.js';
 import { navigateTo } from '../../router.js';
+import { normalizeDataUrl, voyaUrl } from '../../data/url.js';
+import { handleShareClick } from '../library.js';
 
 // 行程資料與全域狀態
 let itineraryData = null;
-let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
-let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
-let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
+
+let currentLoadedKey = null;
+
+ // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
+let loadSeq = 0;
+
+             // 開檔請求的序號，只採用最後一個
+let detachedActive = false;
+
+  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
 // window.currentLoadedFileId (定義在 session.js)：目前打開、Drive 在「目前這個登入狀態」下確認可編輯的檔案 ID；其他情況一律是 null
 window.currentLoadedFileId = null;
 
 // UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
 const MAX_UNDO_STEPS = 20;
+
 const undoStackInternal = [];
 
 export const voyaUndoStack = {
@@ -46,7 +57,7 @@ export const voyaUndoStack = {
         this.baseline = JSON.parse(JSON.stringify(previousState));
         renderItineraryData(previousState);
         this.updateButtonState();
-        voyaDrive.showToast('↺ 已成功復原上一次修改！', 'info');
+        showToast('↺ 已成功復原上一次修改！', 'info');
 
         // 只寫回目前打開、已確認可編輯的那個檔案 ID
         voyaDrive.saveItineraryToDrive(
@@ -55,7 +66,7 @@ export const voyaUndoStack = {
             window.currentLoadedFileId
         ).catch(err => {
             console.warn('Undo 背景同步至 Drive 失敗:', err);
-            voyaDrive.showToast(voyaSafe.endSentence(`復原未儲存：${err.message}`), 'error', 6000);
+            showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
         });
     },
     updateButtonState() {
@@ -86,7 +97,7 @@ async function checkDriveCanEdit(fileId, token) {
  */
 async function checkDriveAccess(fileId, token) {
     const none = { canEdit: false, canShare: false, shared: null };
-    if (!voyaSafe.isValidDriveId(fileId) || !token) return none;
+    if (!isValidDriveId(fileId) || !token) return none;
     try {
         const fields = encodeURIComponent('capabilities(canEdit,canShare),permissions(id,type,role,allowFileDiscovery)');
         const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${fields}&supportsAllDrives=true`, {
@@ -96,7 +107,7 @@ async function checkDriveAccess(fileId, token) {
             // 403/404 是朋友或私人檔案的正常情況，不打擾；其他狀態 (401、5xx) 提示可以重試
             if (res.status !== 403 && res.status !== 404) {
                 console.warn(`查詢 Drive 編輯權限失敗 (HTTP ${res.status})，改為唯讀`);
-                voyaDrive.showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+                showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
             }
             return none;
         }
@@ -104,14 +115,16 @@ async function checkDriveAccess(fileId, token) {
         return voyaDrive.shareStateFromMeta(meta);
     } catch (e) {
         console.warn('查詢 Drive 編輯權限失敗，改為唯讀:', e);
-        voyaDrive.showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+        showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
         return none;
     }
 }
 
 // 別人看不到這個行程時顯示的話
 const NOT_SHARED_MSG = '此行程未分享，或連結已失效。';
+
 const NOT_SHARED_LOGIN_HINT = '若為您的行程，請先登入。';
+
 function notSharedError() {
     const err = new Error(NOT_SHARED_MSG);
     err.notShared = true;
@@ -144,7 +157,9 @@ async function readPublicFile(fileId) {
 }
 
 // 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
-let currentShareInfo = null; // { fileId, canShare, shared }
+let currentShareInfo = null;
+
+ // { fileId, canShare, shared }
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
@@ -165,6 +180,7 @@ async function refreshCurrentShareInfo() {
 
 // Drive 回 403 時讀錯誤原因：限流、額度類的原因不是「沒有權限」
 const DRIVE_RATE_LIMIT_REASONS = ['userRateLimitExceeded', 'rateLimitExceeded', 'sharingRateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded'];
+
 async function isRateLimited403(response) {
     try {
         const body = await response.clone().json();
@@ -254,7 +270,7 @@ export function applyTheme(rawTheme) {
 // 切換天數
 export function switchDay(dayNum) {
     // dayNum 會進 id 和事件程式，只收正整數
-    dayNum = voyaSafe.toPositiveInt(dayNum);
+    dayNum = toPositiveInt(dayNum);
     if (dayNum === null) return;
     localStorage.setItem('selectedDay', dayNum);
 
@@ -484,7 +500,9 @@ function checkPermissionsAndToggleUI() {
  * 將當前檢視的行程複製一份至使用者的 Google Drive
  */
 // 沒登入時按「複製」：記下「登入後要複製這個行程」。只放在這一頁的記憶體，用一次就丟
-let pendingCopyIntent = null; // { dataParam, at }
+let pendingCopyIntent = null;
+
+ // { dataParam, at }
 const COPY_INTENT_TTL_MS = 5 * 60 * 1000;
 
 function cancelPendingCopy() {
@@ -495,13 +513,15 @@ function cancelPendingCopy() {
 window.addEventListener('hashchange', () => {
     if (pendingCopyIntent && (!isOnViewer() || getQueryParam('data') !== pendingCopyIntent.dataParam)) cancelPendingCopy();
 });
+
 // 整頁離開 (之後可能按「上一頁」從瀏覽器快取還原這一頁)：意圖作廢
 window.addEventListener('pagehide', cancelPendingCopy);
 
 // 一次複製 (含登入後的重新載入) 還沒結束前，同一個登入狀態再按不會開始第二次。
 // 記下是哪個登入狀態在複製：換了帳號後，舊帳號那次不擋新帳號 (舊的那次存檔前會核對登入狀態，不會寫進新帳號)
-let copyInFlight = null; // { login }
+let copyInFlight = null;
 
+ // { login }
 function copyBusyForCurrentLogin() {
     return !!copyInFlight && copyInFlight.login === voyaSession.currentLogin();
 }
@@ -570,7 +590,7 @@ async function copyItineraryNow(run) {
     let progressToast = null;
     try {
         const title = itineraryData.meta?.title || '旅遊行程';
-        progressToast = voyaDrive.showToast(`正在複製「${title}」…`, 'info', 0);
+        progressToast = showToast(`正在複製「${title}」…`, 'info', 0);
 
         const result = await voyaDrive.saveItineraryToDrive(`[副本] ${title}`, itineraryData);
         if (progressToast) progressToast.remove();
@@ -579,7 +599,7 @@ async function copyItineraryNow(run) {
             voyaAuth.toastLoginNeeded('登入狀態已變更，請重新載入頁面。', 'info', 6000);
             return;
         }
-        voyaDrive.showToast('已複製至您的雲端硬碟。', 'success');
+        showToast('已複製至您的雲端硬碟。', 'success');
 
         // 打開新建立的副本檔案
         openSavedItinerary(result.directUrl);
@@ -587,7 +607,7 @@ async function copyItineraryNow(run) {
         if (progressToast) progressToast.remove();
         console.error('複製行程失敗:', err);
         if (!voyaSession.isSameLogin(ctx) && run && copyInFlight && copyInFlight !== run) return; // 舊帳號那次：不打擾新帳號
-        voyaDrive.showToast(voyaSafe.endSentence(`複製失敗：${err.message}`), 'error');
+        showToast(endSentence(`複製失敗：${err.message}`), 'error');
     }
 }
 
@@ -610,7 +630,7 @@ function downloadCurrentYaml() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    voyaDrive.showToast('🎉 YAML 行程檔案下載成功！', 'success');
+    showToast('🎉 YAML 行程檔案下載成功！', 'success');
 }
 
 // 從 URL 載入資料並初始化網頁 (支援 JSON 與 YAML 自動相容)
@@ -658,7 +678,7 @@ export async function init(forceReload = false) {
         // 只有網站名稱真的是 Google 雲端硬碟的網址才當成 Drive 檔 (判斷在 url-parser.js，和 normalizeDataUrl 共用)；
         // 其他網址照原樣由瀏覽器直接取檔，不經中繼、不帶 Google 授權
         const fileId = voyaUrl.driveFileIdFromUrl(dataUrl);
-        if (fileId && !voyaSafe.isValidDriveId(fileId)) {
+        if (fileId && !isValidDriveId(fileId)) {
             throw new Error('網址裡的 Google Drive 檔案 ID 格式不正確。');
         }
 
@@ -716,7 +736,7 @@ export async function init(forceReload = false) {
         }
 
         // 開檔前先檢查結構，不合格就拒絕 (通過才會取代目前顯示的行程)
-        const invalidMsg = voyaSafe.validateItineraryData(parsed);
+        const invalidMsg = validateItineraryData(parsed);
         if (invalidMsg) throw new Error(invalidMsg);
 
         // 只有 Drive 明確回報可以編輯，才開啟編輯、AI、復原與存檔
@@ -783,8 +803,8 @@ export async function init(forceReload = false) {
             const daysList = itineraryData.days || [];
             // day_number 開檔時已確認是正整數；day_title 是純文字
             sidebar.innerHTML = daysList.map(day => `
-                <button onclick="switchDay(${voyaSafe.toPositiveInt(day.day_number)})" id="btn-day${voyaSafe.toPositiveInt(day.day_number)}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
-                    Day ${voyaSafe.toPositiveInt(day.day_number)}
+                <button onclick="switchDay(${toPositiveInt(day.day_number)})" id="btn-day${toPositiveInt(day.day_number)}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                    Day ${toPositiveInt(day.day_number)}
                     <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                 </button>
             `).join("");
@@ -809,7 +829,7 @@ export async function init(forceReload = false) {
             btnShareToolbar.onclick = () => {
                 const info = currentShareInfo;
                 if (!info || info.fileId !== window.currentLoadedFileId) return;
-                voyaDrive.handleShareClick(btnShareToolbar, info.fileId, info.shared, (state) => updateShareInfo(info.fileId, state));
+                handleShareClick(btnShareToolbar, info.fileId, info.shared, (state) => updateShareInfo(info.fileId, state));
             };
         }
 
@@ -854,13 +874,14 @@ export async function init(forceReload = false) {
 
 // 頁面載入由 Router 來控制是否執行 initItineraryView，不再預設載入範本
 export const getItineraryData = () => itineraryData;
+
 export const renderItineraryData = (data) => {
     if (!data) return;
     // 重畫的資料可能來自編輯、復原、AI：day_number 不是正整數就不畫
-    const invalidMsg = voyaSafe.validateItineraryData(data);
+    const invalidMsg = validateItineraryData(data);
     if (invalidMsg) {
         console.error('拒絕顯示行程:', invalidMsg);
-        voyaDrive.showToast(invalidMsg, 'error', 5000);
+        showToast(invalidMsg, 'error', 5000);
         return;
     }
     itineraryData = data;
@@ -902,7 +923,7 @@ export const renderItineraryData = (data) => {
         const isEdit = (voyaEditor.isEditMode());
 
         let sidebarHtml = daysList.map(day => {
-            const dayNo = voyaSafe.toPositiveInt(day.day_number);
+            const dayNo = toPositiveInt(day.day_number);
             const dayControls = isEdit ? `
                 <div class="flex items-center gap-1 ml-2 shrink-0">
                     <span onclick="voyaEditor.moveDay(${dayNo}, -1, event)" class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="前移天數">
@@ -973,8 +994,8 @@ export const exportItineraryToPdf = async function(itineraryOrList) {
     const esc = voyaSafe.escapeHtml;
     // 結構不合格 (例如 day_number 不是正整數) 的行程不匯出，並提示原因
     const itineraries = (Array.isArray(itineraryOrList) ? itineraryOrList : [itineraryOrList]).filter(it => {
-        const invalidMsg = voyaSafe.validateItineraryData(it);
-        if (invalidMsg) voyaDrive.showToast(`略過無法匯出的行程：${invalidMsg}`, 'error', 5000);
+        const invalidMsg = validateItineraryData(it);
+        if (invalidMsg) showToast(`略過無法匯出的行程：${invalidMsg}`, 'error', 5000);
         return !invalidMsg;
     });
     const printArea = document.getElementById('print-all-days-area');

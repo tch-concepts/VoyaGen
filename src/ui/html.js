@@ -1,4 +1,4 @@
-import { toPositiveInt, validateItineraryData } from '../data/validate.js';
+import { toPositiveInt, isValidDriveId, endSentence, validateItineraryData } from '../data/validate.js';
 /**
  * VoyaGen 顯示安全工具
  * 行程檔、Drive 回傳值、AI 回覆都是不可信的資料。要放進 innerHTML 或屬性前，一律先經過這裡。
@@ -78,17 +78,6 @@ function safeCssColor(value) {
     if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && !CSS.supports('color', v)) return '';
     return v;
 }
-// Google Drive 檔案 ID：只含英數、底線、連字號
-function isValidDriveId(value) {
-    return typeof value === 'string' && /^[A-Za-z0-9_-]{5,200}$/.test(value);
-}
-
-// 「前文：原因」這類訊息的句尾：原因已經以 。 . ！ ! ？ ? … (含 ...) 結尾就不加，否則補一個「。」。句子中間的標點不動
-function endSentence(text) {
-    const s = String(text);
-    return /[。.！!？?…]$/.test(s) ? s : `${s}。`;
-}
-
 export const voyaSafe = {
     escapeHtml,
     endSentence,

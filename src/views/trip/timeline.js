@@ -1,4 +1,5 @@
 import { voyaSafe } from '../../ui/html.js';
+import { toPositiveInt } from '../../data/validate.js';
 import { voyaEditor } from './editor.js';
 import { getItineraryData } from './trip.js';
 
@@ -7,7 +8,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     // 行程檔的值一律先過濾再拼進 HTML；dayNum / itemIdx 必須是整數才會進事件程式
     const esc = voyaSafe.escapeHtml;
     colorTheme = voyaSafe.safeColorTheme(colorTheme);
-    dayNum = voyaSafe.toPositiveInt(dayNum);
+    dayNum = toPositiveInt(dayNum);
     itemIdx = (Number.isSafeInteger(itemIdx) && itemIdx >= 0) ? itemIdx : null;
     let classes = "";
     let dotClass = "";
@@ -76,7 +77,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     let editBarHtml = "";
     if (isEdit) {
         const days = getItineraryData()?.days ? getItineraryData().days : [];
-        const dayOptions = days.filter(d => voyaSafe.toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
+        const dayOptions = days.filter(d => toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
 
         editBarHtml = `
             <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between text-xs shadow-sm">
@@ -115,4 +116,3 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         </div>
     `;
 }
-

@@ -1,4 +1,4 @@
-import { voyaDrive } from './services/drive.js';
+import { renderDashboard } from './views/library.js';
 import { applyTheme, init as initItineraryView } from './views/trip/trip.js';
 
 /**
@@ -55,7 +55,7 @@ export function navigateTo(routeName) {
 
     // 若切換至 dashboard，觸發 Dashboard 讀取
     if (targetRoute === 'dashboard') {
-        voyaDrive.renderDashboard();
+        renderDashboard();
     }
 
     // 若切換至 viewer，觸發 行程載入

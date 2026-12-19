@@ -1,5 +1,5 @@
 /**
- * 行程檔結構檢查 (純資料，不碰畫面)。原本在 src/sanitize.js。
+ * 行程檔結構檢查 (純資料，不碰畫面)。原本在 src/sanitize.js (含 Drive 檔案 ID 與句尾標點的檢查)。
  */
 
 // 正整數 (數字型別或純數字字串都不接受字串)；不合格回傳 null
@@ -78,4 +78,15 @@ export function validateItineraryData(data) {
         if (err) return err;
     }
     return '';
+}
+
+// Google Drive 檔案 ID：只含英數、底線、連字號
+export function isValidDriveId(value) {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{5,200}$/.test(value);
+}
+
+// 「前文：原因」這類訊息的句尾：原因已經以 。 . ！ ! ？ ? … (含 ...) 結尾就不加，否則補一個「。」。句子中間的標點不動
+export function endSentence(text) {
+    const s = String(text);
+    return /[。.！!？?…]$/.test(s) ? s : `${s}。`;
 }

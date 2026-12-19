@@ -4,11 +4,18 @@
 // 順序重要：session.js 必須最先被評估 (它建立 window.currentLoadedFileId 存取器，7d 再改成明確的存取函式)。
 
 import './services/store.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
-import { voyaAuth } from './services/auth.js';
-import { voyaDrive } from './services/drive.js';
+import { voyaAuth as authService } from './services/auth.js';
+import { handleUserButtonClick } from './ui/account-menu.js';
+import { voyaDrive as driveService } from './services/drive.js';
+import { onCheckboxChange, toggleSelectAll, deleteSelectedItineraries, downloadSelectedJson, exportSelectedPdf } from './views/library.js';
+import { uploadLocalJsonFile } from './views/import.js';
 import { voyaEditor } from './views/trip/editor.js';
 import { voyaRender, voyaUndoStack, switchDay } from './views/trip/trip.js';
 import { navigateTo, initRouter } from './router.js';
+
+// 行內事件用的 voyaAuth、voyaDrive：函式搬到新資料夾後，在這裡湊回原本的名稱 (7e 一起刪)
+const voyaAuth = { ...authService, handleUserButtonClick };
+const voyaDrive = { ...driveService, onCheckboxChange, toggleSelectAll, deleteSelectedItineraries, downloadSelectedJson, exportSelectedPdf, uploadLocalJsonFile };
 
 // BEGIN handler-bridge
 // 行內事件 (onclick、onchange、oninput、onsubmit、拖曳等) 實際用到的名稱；scripts\check-inline-handlers.js 會核對
