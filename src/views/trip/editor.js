@@ -11,6 +11,7 @@ import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { switchDay } from './timeline.js';
 import { reindexDays } from '../../data/itinerary.js';
+import { bindActions, directionParam, indexParam, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
 
 let editModeActive = false;
 
@@ -470,3 +471,33 @@ export const voyaUndoStack = {
         });
     }
 };
+
+// 編輯器的按鈕：工具列 (復原、編輯模式)、項目編輯視窗、時間軸項目的編輯列、天數頁籤的控制。
+// 數字參數 (data-day、data-index、data-direction) 驗證不合格就什麼都不做。
+function itemParams(el) {
+    const day = positiveIntParam(el, 'day');
+    const index = indexParam(el, 'index');
+    return (day === null || index === null) ? null : { day, index };
+}
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'undo': () => voyaUndoStack.undo(),
+        'toggle-edit-mode': () => voyaEditor.toggleEditMode(),
+        'close-item-modal': () => voyaEditor.closeItemEditModal(),
+        'save-item-modal': () => voyaEditor.saveItemModal(),
+        'add-bullet-row': () => voyaEditor.addBulletInputRow(document.getElementById('modal-edit-bullets-container')),
+        'add-note-row': () => voyaEditor.addNoteInputRow(document.getElementById('modal-edit-notes-container')),
+        'open-item-edit': (el) => { const p = itemParams(el); if (p) voyaEditor.openItemEditModal(p.day, p.index); },
+        'move-item': (el) => { const p = itemParams(el); const d = directionParam(el, 'direction'); if (p && d !== null) voyaEditor.moveItem(p.day, p.index, d); },
+        'delete-item': (el) => { const p = itemParams(el); if (p) voyaEditor.deleteItem(p.day, p.index); },
+        'add-item': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.addItem(day); },
+        'add-day': () => voyaEditor.addDay(),
+        'move-day': (el, event) => { const day = positiveIntParam(el, 'day'); const d = directionParam(el, 'direction'); if (day !== null && d !== null) voyaEditor.moveDay(day, d, event); },
+        'delete-day': (el, event) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.deleteDay(day, event); },
+    },
+    change: {
+        'move-item-to-day': (el) => { const p = itemParams(el); const to = parsePositiveInt(el.value); if (p && to !== null) voyaEditor.moveItemToDay(p.day, p.index, to); },
+    },
+});
+// END actions

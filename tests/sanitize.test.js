@@ -226,7 +226,11 @@ test('renderItemHtml：dayNum 不是整數時不產生編輯列 (不進事件程
 
 test('renderItemHtml：dayNum 是整數時才有編輯事件，且只含數字', () => {
     const html = renderItemHtml({ title: 't' }, '', 2, 1);
-    assert.ok(html.includes('voyaEditor.openItemEditModal(2, 1)'));
+    assert.ok(html.includes('data-action="open-item-edit" data-day="2" data-index="1"'), html);
+    assert.ok(html.includes('data-action="move-item" data-day="2" data-index="1" data-direction="-1"'), html);
+    assert.ok(html.includes('data-action="move-item" data-day="2" data-index="1" data-direction="1"'), html);
+    assert.ok(html.includes('data-action="delete-item" data-day="2" data-index="1"'), html);
+    assert.ok(html.includes('data-action="move-item-to-day" data-day="2" data-index="1"'), html);
 });
 
 test('renderItemHtml：color_theme 不合格時回到預設樣式', () => {

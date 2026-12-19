@@ -5,6 +5,7 @@ import { recordStateAndSave, requireWritable } from './editor.js';
 import { getItineraryData, getWritableFileId, voyaSession } from '../../services/store.js';
 import { voyaSafe } from '../../ui/html.js';
 import { showToast } from '../../ui/toast.js';
+import { bindActions } from '../../ui/actions.js';
 
 let editingTarget = null; // { dayNumber, itemIndex }
 
@@ -68,7 +69,7 @@ export function addBulletInputRow(container, value = '') {
     div.className = 'flex items-center gap-2 mb-2 bullet-row';
     div.innerHTML = `
         <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${voyaSafe.escapeHtml(value)}" placeholder="新增重點提醒 (例如：建議提前預訂門票)">
-        <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
+        <button type="button" data-action="remove-bullet-row" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
             <i class="fa-solid fa-trash-can"></i>
         </button>
     `;
@@ -88,7 +89,7 @@ export function addNoteInputRow(container, title = '', content = '', icon = 'fa-
         </div>
         <div class="flex items-center gap-2">
             <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${voyaSafe.escapeHtml(content)}" placeholder="詳細提醒內容...">
-            <button type="button" onclick="this.closest('.note-row').remove()" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
+            <button type="button" data-action="remove-note-row" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
                 <i class="fa-solid fa-trash-can"></i>
             </button>
         </div>
@@ -180,3 +181,13 @@ export function closeItemEditModal() {
         if (el) el.innerHTML = '';
     });
 }
+
+// 項目編輯視窗裡「刪除這一列」的按鈕 (按鈕是程式動態加進去的)
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'remove-bullet-row': (el) => el.parentElement.remove(),
+        'remove-note-row': (el) => el.closest('.note-row').remove(),
+    },
+});
+// END actions

@@ -41,10 +41,14 @@ export function dispatchAction(event, table) {
 }
 
 // data-* 參數：從元素讀出並驗證；不合格回傳 null (呼叫端什麼都不做)
+// 純數字字串轉成正整數 (例如 <select> 的 value)
+export function parsePositiveInt(raw) {
+    return (typeof raw === 'string' && /^\d{1,15}$/.test(raw)) ? toPositiveInt(Number(raw)) : null;
+}
+
 // 正整數 (例如 data-day)
 export function positiveIntParam(el, name) {
-    const raw = el.getAttribute('data-' + name);
-    return (typeof raw === 'string' && /^\d{1,15}$/.test(raw)) ? toPositiveInt(Number(raw)) : null;
+    return parsePositiveInt(el.getAttribute('data-' + name));
 }
 
 // 0 以上的整數 (例如 data-index)

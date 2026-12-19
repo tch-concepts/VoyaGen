@@ -613,15 +613,15 @@ export const renderItineraryData = (data) => {
             const dayNo = toPositiveInt(day.day_number);
             const dayControls = isEdit ? `
                 <div class="flex items-center gap-1 ml-2 shrink-0">
-                    <span onclick="voyaEditor.moveDay(${dayNo}, -1, event)" class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="前移天數">
+                    <span ${voyaSafe.actionAttrs('move-day', { day: dayNo, direction: -1 })} class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="前移天數">
                         <i class="fa-solid fa-chevron-left md:hidden"></i>
                         <i class="fa-solid fa-chevron-up hidden md:inline"></i>
                     </span>
-                    <span onclick="voyaEditor.moveDay(${dayNo}, 1, event)" class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="後移天數">
+                    <span ${voyaSafe.actionAttrs('move-day', { day: dayNo, direction: 1 })} class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="後移天數">
                         <i class="fa-solid fa-chevron-right md:hidden"></i>
                         <i class="fa-solid fa-chevron-down hidden md:inline"></i>
                     </span>
-                    <span onclick="voyaEditor.deleteDay(${dayNo}, event)" class="px-1.5 py-0.5 text-rose-400 hover:text-rose-600 hover:bg-rose-100/80 rounded transition-colors text-[10px]" title="刪除整天"><i class="fa-solid fa-trash-can"></i></span>
+                    <span ${voyaSafe.actionAttrs('delete-day', { day: dayNo })} class="px-1.5 py-0.5 text-rose-400 hover:text-rose-600 hover:bg-rose-100/80 rounded transition-colors text-[10px]" title="刪除整天"><i class="fa-solid fa-trash-can"></i></span>
                 </div>
             ` : '';
 
@@ -642,7 +642,7 @@ export const renderItineraryData = (data) => {
 
         if (isEdit) {
             sidebarHtml += `
-                <button onclick="voyaEditor.addDay()" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-300 font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                <button data-action="add-day" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-300 font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
                     <i class="fa-solid fa-plus text-xs"></i>
                     新增天數
                 </button>

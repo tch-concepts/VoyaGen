@@ -83,16 +83,16 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
             <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between text-xs shadow-sm">
                 <div class="flex items-center gap-1.5">
                     <span class="font-bold text-[11px] opacity-90 cursor-grab"><i class="fa-solid fa-grip-vertical"></i> 拖曳</span>
-                    <button onclick="voyaEditor.openItemEditModal(${dayNum}, ${itemIdx})" class="hover:bg-amber-600 px-2 py-0.5 rounded transition-colors font-bold flex items-center gap-1" title="編輯細節"><i class="fa-solid fa-pen"></i> 編輯</button>
-                    <button onclick="voyaEditor.moveItem(${dayNum}, ${itemIdx}, -1)" class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
-                    <button onclick="voyaEditor.moveItem(${dayNum}, ${itemIdx}, 1)" class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
+                    <button ${voyaSafe.actionAttrs('open-item-edit', { day: dayNum, index: itemIdx })} class="hover:bg-amber-600 px-2 py-0.5 rounded transition-colors font-bold flex items-center gap-1" title="編輯細節"><i class="fa-solid fa-pen"></i> 編輯</button>
+                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
+                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <select onchange="if(this.value){ voyaEditor.moveItemToDay(${dayNum}, ${itemIdx}, this.value); }" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] rounded px-1.5 py-0.5 border-none outline-none font-bold cursor-pointer">
+                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] rounded px-1.5 py-0.5 border-none outline-none font-bold cursor-pointer">
                         <option value="">🚚 移至天數...</option>
                         ${dayOptions}
                     </select>
-                    <button onclick="voyaEditor.deleteItem(${dayNum}, ${itemIdx})" class="hover:bg-rose-600 px-2 py-0.5 rounded transition-colors text-white font-bold" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
+                    <button ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="hover:bg-rose-600 px-2 py-0.5 rounded transition-colors text-white font-bold" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
             </div>
         `;
@@ -153,7 +153,7 @@ export function switchDay(dayNum) {
     if (voyaEditor.isEditMode()) {
         timelineHtml += `
             <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
-                <button onclick="voyaEditor.addItem(${dayNum})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
+                <button ${voyaSafe.actionAttrs('add-item', { day: dayNum })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
                     <i class="fa-solid fa-plus text-xs"></i>
                     新增 Day ${dayNum} 行程景點
                 </button>

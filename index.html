@@ -321,12 +321,12 @@
                             <!-- 工具列動作組 (純 ICON 按鈕 + 毛玻璃浮動提示 + 統一尺寸 w-8 h-8) -->
                             <div class="flex items-center gap-1.5">
                                 <!-- 1. Undo 復原按鈕 (權限限定) -->
-                                <button id="btn-undo-toolbar" onclick="window.voyaUndoStack && window.voyaUndoStack.undo()" disabled class="hidden bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="復原 (Undo)">
+                                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="復原 (Undo)">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
 
                                 <!-- 3. 手動編輯模式切換按鈕 (權限限定，位於 AI 助理右側) -->
-                                <button id="btn-toggle-edit-mode" onclick="voyaEditor.toggleEditMode()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="手動編輯模式">
+                                <button id="btn-toggle-edit-mode" data-action="toggle-edit-mode" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="手動編輯模式">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
 
@@ -379,7 +379,7 @@
                     <i class="fa-solid fa-pen-to-square text-sky-400"></i>
                     編輯行程景點項目
                 </h3>
-                <button onclick="voyaEditor.closeItemEditModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                <button data-action="close-item-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
@@ -421,7 +421,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">重點提醒條列 (Bullets)</label>
-                        <button type="button" onclick="voyaEditor.addBulletInputRow(document.getElementById('modal-edit-bullets-container'))" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
+                        <button type="button" data-action="add-bullet-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
                             <i class="fa-solid fa-plus"></i> 新增提醒
                         </button>
                     </div>
@@ -432,7 +432,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">貼心提醒卡片 (Notes)</label>
-                        <button type="button" onclick="voyaEditor.addNoteInputRow(document.getElementById('modal-edit-notes-container'))" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
+                        <button type="button" data-action="add-note-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
                             <i class="fa-solid fa-plus"></i> 新增卡片
                         </button>
                     </div>
@@ -442,10 +442,10 @@
 
             <!-- Modal Footer -->
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
-                <button onclick="voyaEditor.closeItemEditModal()" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
+                <button data-action="close-item-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button onclick="voyaEditor.saveItemModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
+                <button data-action="save-item-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
                     儲存修改
                 </button>
             </div>
