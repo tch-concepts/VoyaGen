@@ -81,19 +81,19 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         const dayOptions = days.filter(d => toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
 
         editBarHtml = `
-            <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between text-xs shadow-sm">
-                <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-[11px] opacity-90 cursor-grab"><i class="fa-solid fa-grip-vertical"></i> 拖曳</span>
+            <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between gap-4 text-xs shadow-sm">
+                <div class="flex items-center gap-4">
                     <button ${voyaSafe.actionAttrs('open-item-edit', { day: dayNum, index: itemIdx })} class="hover:bg-amber-600 px-2 py-0.5 rounded transition-colors font-bold flex items-center gap-1" title="編輯細節"><i class="fa-solid fa-pen"></i> 編輯</button>
-                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
-                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
+                    <button ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="hover:bg-rose-600 px-2 py-0.5 rounded transition-colors text-white font-bold" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
                 <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-[11px] opacity-90 cursor-grab"><i class="fa-solid fa-grip-vertical"></i> 拖曳</span>
+                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
+                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
                     <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] rounded px-1.5 py-0.5 border-none outline-none font-bold cursor-pointer">
                         <option value="">🚚 移至天數...</option>
                         ${dayOptions}
                     </select>
-                    <button ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="hover:bg-rose-600 px-2 py-0.5 rounded transition-colors text-white font-bold" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
                 </div>
             </div>
         `;
