@@ -5,10 +5,15 @@ import fs from 'fs';
 function setGlobal(name, value) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
-function fakeEl(hidden = true) {
-    const classes = new Set(hidden ? ['hidden'] : []);
+function fakeEl(hidden = true, initial = []) {
+    const classes = new Set(hidden ? ['hidden', ...initial] : initial);
     const attrs = {};
+    const icon = { className: '' };
     return {
+        icon,
+        querySelector: sel => (sel === 'i' ? icon : null),
+        removeAttribute: k => { delete attrs[k]; },
+        hasAttribute: k => k in attrs,
         classList: {
             add: (...c) => c.forEach(x => classes.add(x)),
             remove: (...c) => c.forEach(x => classes.delete(x)),
@@ -21,13 +26,16 @@ function fakeEl(hidden = true) {
     };
 }
 const els = {
-    'btn-toggle-edit-mode': fakeEl(false),
+    'viewer-toolbar': fakeEl(false, ['translate-x-full']),
+    'viewer-toolbar-panel': fakeEl(false),
+    'btn-toggle-edit-mode': fakeEl(true),
     'btn-undo-toolbar': fakeEl(),
     'btn-redo-toolbar': fakeEl(),
     'btn-trip-info-toolbar': fakeEl(),
     'item-edit-modal': fakeEl(),
     'info-edit-modal': fakeEl()
 };
+els['viewer-toolbar-panel'].setAttribute('inert', '');
 const listeners = {};
 const stubDoc = {
     getElementById: id => els[id] || null,
@@ -49,6 +57,8 @@ setGlobal('setInterval', () => 0);
 
 const { voyaEditor, voyaUndoStack, handleEditShortcut } = await import('../src/views/trip/editor.js');
 const { voyaAuth } = await import('../src/services/auth.js');
+const { voyaRender } = await import('../src/views/trip/trip.js');
+const { setItineraryData } = await import('../src/services/store.js');
 const { setWritableFileId } = await import('../src/services/store.js');
 
 console.log('測試編輯面板與快捷鍵...\n');
@@ -90,13 +100,42 @@ const plain = { closest: () => null };
 
 // index.html：面板內的按鈕只有圖示、沒有文字
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const panel = html.slice(html.indexOf('id="viewer-toolbar"'), html.indexOf('</div>', html.indexOf('id="viewer-toolbar"')));
+const tagOf = id => html.match(new RegExp('<[a-z]+ id="' + id + '"[^>]*>'))[0];
+const panel = html.slice(html.indexOf('id="viewer-toolbar-panel"'), html.indexOf('</div>', html.indexOf('id="viewer-toolbar-panel"')));
 
-test('面板內是四顆按鈕，都只有圖示沒有文字', () => {
+test('面板內是三顆按鈕，都只有圖示沒有文字', () => {
     const buttons = [...panel.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)];
-    assert.strictEqual(buttons.length, 4);
+    assert.strictEqual(buttons.length, 3);
     for (const [, inner] of buttons) assert.strictEqual(inner.replace(/<i [^>]*><\/i>/g, '').trim(), '');
     assert.ok(panel.includes('data-tooltip="重做 (Redo)"') && panel.includes('fa-rotate-right'));
+});
+
+test('側欄結構：固定在右緣、垂直置中、z-40、收起時移出畫面、有動畫與減少動態設定、面板預設 inert', () => {
+    const bar = tagOf('viewer-toolbar');
+    for (const c of ['fixed', 'right-0', 'top-1/2', '-translate-y-1/2', 'translate-x-full', 'z-40', 'transition-transform', 'duration-300', 'ease-in-out', 'motion-reduce:transition-none']) assert.ok(bar.includes(c), c);
+    assert.ok(!bar.includes(':has('));
+    assert.ok(/ inert[ >]/.test(tagOf('viewer-toolbar-panel')));
+    const handle = tagOf('btn-toggle-edit-mode');
+    for (const c of ['rounded-full', 'absolute', '-left-5', 'top-1/2', 'w-10', 'h-10', 'hidden']) assert.ok(handle.includes(c), c);
+    assert.ok(html.includes('fa-chevron-left') && !/ (onclick|onchange)=/.test(html.slice(html.indexOf('id="viewer-toolbar"'), html.indexOf('id="viewer-toolbar"') + 3000)));
+});
+
+test('非可寫行程：沒有把手，按切換也打不開', () => {
+    setItineraryData({ days: [] });
+    setWritableFileId(null);
+    voyaRender.checkPermissionsAndToggleUI();
+    assert.ok(els['btn-toggle-edit-mode'].classList.contains('hidden'));
+    voyaEditor.toggleEditMode(true, false);
+    assert.ok(!voyaEditor.isEditMode());
+    assert.ok(els['viewer-toolbar'].classList.contains('translate-x-full'));
+});
+
+test('可寫行程：有把手，圖示 chevron-left，面板 inert', () => {
+    setItineraryData({ days: [] });
+    setWritableFileId('file-1');
+    voyaRender.checkPermissionsAndToggleUI();
+    assert.ok(!els['btn-toggle-edit-mode'].classList.contains('hidden'));
+    assert.ok(els['viewer-toolbar-panel'].hasAttribute('inert'));
 });
 
 test('收合時只有切換鈕', () => {
@@ -113,6 +152,9 @@ test('進入編輯模式：展開為四顆按鈕、提示為「離開編輯模�
     voyaEditor.toggleEditMode(true, false);
     assert.deepStrictEqual(visible(), editIds);
     assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '離開編輯模式');
+    assert.ok(!els['viewer-toolbar'].classList.contains('translate-x-full'));
+    assert.ok(!els['viewer-toolbar-panel'].hasAttribute('inert'));
+    assert.strictEqual(els['btn-toggle-edit-mode'].icon.className, 'fa-solid fa-chevron-right');
 });
 
 test('編輯模式：Ctrl+Z 復原、Ctrl+Y / Ctrl+Shift+Z 重做，並 preventDefault', () => {
@@ -163,6 +205,10 @@ test('keydown 監聽器有註冊在 document 上', () => {
 test('離開編輯模式：收合回只有切換鈕，快捷鍵不作用', () => {
     voyaEditor.toggleEditMode(false, false);
     assert.deepStrictEqual(visible(), ['btn-toggle-edit-mode']);
+    assert.ok(els['viewer-toolbar'].classList.contains('translate-x-full'));
+    assert.ok(els['viewer-toolbar-panel'].hasAttribute('inert'));
+    assert.strictEqual(els['btn-toggle-edit-mode'].icon.className, 'fa-solid fa-chevron-left');
+    assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '手動編輯模式');
     calls.length = 0;
     assert.strictEqual(key({ key: 'z' }, plain), false);
     assert.deepStrictEqual(calls, []);

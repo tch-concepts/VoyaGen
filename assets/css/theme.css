@@ -576,6 +576,11 @@ details summary::-webkit-details-marker { display: none; }
 }
 
 /* 行程頁右側浮動工具列：提示改為向左彈出 (data-tooltip 由 JS 動態更新，故以容器範圍覆寫) */
+/* 把手要貼在側欄左緣：蓋過上面 [data-tooltip] 的 position: relative */
+#viewer-toolbar > [data-tooltip] {
+    position: absolute;
+}
+
 #viewer-toolbar [data-tooltip]::before {
     bottom: auto;
     left: auto;
