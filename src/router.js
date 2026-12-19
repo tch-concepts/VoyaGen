@@ -91,13 +91,11 @@ function handleHashChange() {
     }
 }
 
-// 導覽按鈕 (data-target 是路由名稱，navigateTo 對不認得的名稱回到 about) 與頁尾政策連結 (data-page 只收兩個檔名)
-const POLICY_PAGES = ['privacy.html', 'terms.html'];
+// 導覽按鈕 (data-target 是路由名稱，navigateTo 對不認得的名稱回到 about)
 // BEGIN actions
 bindActions(document, {
     click: {
         'navigate': (el) => { const target = el.getAttribute('data-target'); if (/^[a-z]{1,20}$/.test(target || '')) navigateTo(target); },
-        'open-policy': (el, event) => { event.preventDefault(); const page = el.getAttribute('data-page'); if (POLICY_PAGES.includes(page)) window.open(page, '_blank'); },
     },
 });
 // END actions
