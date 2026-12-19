@@ -2,7 +2,7 @@
  * 項目編輯視窗。原本在 src/editor.js。
  */
 import { recordStateAndSave, requireWritable } from './editor.js';
-import { getItineraryData, voyaSession } from '../../services/store.js';
+import { getItineraryData, getWritableFileId, voyaSession } from '../../services/store.js';
 import { voyaSafe } from '../../ui/html.js';
 import { showToast } from '../../ui/toast.js';
 
@@ -19,7 +19,7 @@ export function openItemEditModal(dayNumber, itemIndex) {
     const day = data.days.find(d => d.day_number === dayNumber);
     if (!day || !day.timeline || !day.timeline[itemIndex]) return;
 
-    editingTarget = { dayNumber, itemIndex, fileId: window.currentLoadedFileId, ctx: voyaSession.capture() };
+    editingTarget = { dayNumber, itemIndex, fileId: getWritableFileId(), ctx: voyaSession.capture() };
     const item = day.timeline[itemIndex];
 
     // 填入 modal 欄位
@@ -104,7 +104,7 @@ export function saveItemModal() {
     if (!editingTarget) return;
 
     // 編輯視窗必須是在同一個檔案、同一個登入狀態、同一份畫面上打開的
-    if (!voyaSession.isCurrent(editingTarget.ctx) || editingTarget.fileId !== window.currentLoadedFileId) {
+    if (!voyaSession.isCurrent(editingTarget.ctx) || editingTarget.fileId !== getWritableFileId()) {
         closeItemEditModal();
         showToast('行程或登入狀態已經換了，這次編輯沒有儲存。', 'info', 5000);
         return;

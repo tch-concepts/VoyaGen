@@ -2,7 +2,7 @@
 // 1. 相對匯入的檔案存在；匯入的名稱在對方檔案有 export
 // 2. 沒有「已不是全域」的裸名稱：用到其他模組 export 的名稱卻沒有匯入或自己宣告
 // 4. 分層規則：data 不得匯入 services/ui/views；services 不得匯入 ui/views
-// 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；main.js 的暫時橋接與 session.js 的存取器除外）
+// 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；main.js 的暫時橋接除外）
 // 還沒轉成模組的經典腳本（沒有 import / export）略過，但它們的全域名稱不算「已不是全域」。
 import fs from 'fs';
 import path from 'path';
@@ -15,8 +15,8 @@ const srcDir = path.join(rootDir, 'src');
 const require = createRequire(path.join(rootDir, 'package.json'));
 const { parseSync } = await import(pathToFileURL(require.resolve('rolldown/utils')).href);
 
-// 例外：session.js 以存取器掛在 window 上的名稱 (7d 再改成明確的存取函式)
-const WINDOW_ALLOWED = new Set(['currentLoadedFileId']);
+// 例外：目前沒有。模組匯出的名稱一律直接匯入，不經過 window
+const WINDOW_ALLOWED = new Set();
 // main.js 是暫時橋接，可以讀寫 window
 const BRIDGE_FILES = new Set(['main.js']);
 
@@ -204,4 +204,5 @@ if (problems.length) {
     problems.forEach(p => console.error('   ' + p));
     process.exit(1);
 }
+console.log(`✅ [PASS] 分層規則：data 沒有匯入上層；services 匯入 ui/views 只有已知的 ${layerKnown.length} 個例外`);
 console.log('✅ [PASS] 匯入的名稱都有 export，沒有未匯入的裸名稱');

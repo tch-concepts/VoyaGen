@@ -1,9 +1,8 @@
 // 7e 刪除：本檔的兩段 Object.assign(window, {...}) 都是暫時橋接。
 // 7c 把 src\*.js 改成 ES 模組後，模組不再自動掛在 window 上；
 // 但 HTML 裡的行內事件 (onclick 等) 還要靠全域名稱，7e 改成 data-action 後這兩段一起刪。
-// 順序重要：session.js 必須最先被評估 (它建立 window.currentLoadedFileId 存取器，7d 再改成明確的存取函式)。
+// 匯入順序不再有限制：window.currentLoadedFileId 存取器已改成 services/store.js 的 getWritableFileId / setWritableFileId。
 
-import './services/store.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
 import { voyaAuth as authService } from './services/auth.js';
 import { handleUserButtonClick } from './ui/account-menu.js';
 import { voyaDrive as driveService } from './services/drive.js';

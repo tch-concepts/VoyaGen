@@ -1,4 +1,4 @@
-import { bumpLoadSeq, currentLoadedKey, currentShareInfo, detachedActive, itineraryData, loadSeq, setCurrentLoadedKey, setCurrentShareInfo, setDetachedActive, setItineraryData, undoHistory, voyaSession } from '../../services/store.js';
+import { bumpLoadSeq, currentLoadedKey, currentShareInfo, detachedActive, getWritableFileId, itineraryData, loadSeq, setCurrentLoadedKey, setCurrentShareInfo, setDetachedActive, setItineraryData, setWritableFileId, undoHistory, voyaSession } from '../../services/store.js';
 import { NOT_SHARED_LOGIN_HINT, NOT_SHARED_MSG, checkDriveAccess, isRateLimited403, readPublicFile, voyaDrive } from '../../services/drive.js';
 import { voyaEditor } from './editor.js';
 import { navigateTo } from '../../router.js';
@@ -12,9 +12,6 @@ import { applyTheme } from '../../ui/theme.js';
 import { switchDay, toggleTransfers } from './timeline.js';
 import { exportItineraryToPdf } from './print.js';
 import { handleShareClick } from '../library.js';
-
-// window.currentLoadedFileId (定義在 session.js)：目前打開、Drive 在「目前這個登入狀態」下確認可編輯的檔案 ID；其他情況一律是 null
-window.currentLoadedFileId = null;
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
@@ -44,7 +41,7 @@ function getQueryParam(name) {
  * 換檔、換帳號、讀檔失敗、登出時呼叫。
  */
 function resetWriteState() {
-    window.currentLoadedFileId = null;
+    setWritableFileId(null);
     setCurrentShareInfo(null);
     // 之前開始的動作 (編輯視窗、AI 聊天、開檔) 都因此作廢
     voyaSession.bumpView();
@@ -91,7 +88,7 @@ function resetViewerState() {
 
 /**
  * 登入到期時由 auth.js 呼叫：畫面上的行程留著，只關掉寫入入口 (編輯模式、AI、復原、分享)。
- * 可寫的檔案 ID 綁在舊權杖上 (session.js)，權杖清掉後本來就讀不到；編輯視窗不關，按儲存會提示登入已過期。
+ * 可寫的檔案 ID 綁在舊權杖上 (services/store.js)，權杖清掉後本來就讀不到；編輯視窗不關，按儲存會提示登入已過期。
  */
 function dropWriteAccess() {
     setCurrentShareInfo(null);
@@ -150,7 +147,7 @@ function checkPermissionsAndToggleUI() {
     // 沒有對應檔案的行程 (AI 產生但存檔失敗) 沒有可以分享的網址
     // 分享按鈕：只有能改這個檔分享設定的人看得到 (沒有對應檔案、唯讀打開別人的行程時都藏起來)
     const shareBtn = document.getElementById('btn-share-toolbar');
-    const share = (hasData && !detachedActive && currentShareInfo && currentShareInfo.fileId === window.currentLoadedFileId) ? currentShareInfo : null;
+    const share = (hasData && !detachedActive && currentShareInfo && currentShareInfo.fileId === getWritableFileId()) ? currentShareInfo : null;
     if (shareBtn) {
         shareBtn.classList.toggle('hidden', !share || !share.canShare);
         if (share && share.canShare) {
@@ -167,7 +164,7 @@ function checkPermissionsAndToggleUI() {
         return;
     }
 
-    if (window.currentLoadedFileId && isLogged) {
+    if (getWritableFileId() && isLogged) {
         // 使用者有登入且載入了自己的 Drive 檔案 -> 顯示 編輯、AI 與 Undo，隱藏複製
         if (btnEdit) btnEdit.classList.remove('hidden');
         if (btnUndo) btnUndo.classList.remove('hidden');
@@ -375,7 +372,7 @@ export async function init(forceReload = false) {
         }
 
         // 沒確認可以寫的檔案一律唯讀：先清掉，只有 Drive 回報可編輯時才會在下面設回來
-        window.currentLoadedFileId = null;
+        setWritableFileId(null);
 
         const token = tokenNow;
         let parsed;
@@ -520,7 +517,7 @@ export async function init(forceReload = false) {
         if (btnShareToolbar) {
             btnShareToolbar.onclick = () => {
                 const info = currentShareInfo;
-                if (!info || info.fileId !== window.currentLoadedFileId) return;
+                if (!info || info.fileId !== getWritableFileId()) return;
                 handleShareClick(btnShareToolbar, info.fileId, info.shared, (state) => updateShareInfo(info.fileId, state));
             };
         }

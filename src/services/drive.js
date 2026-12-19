@@ -3,7 +3,7 @@
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
 import { onCheckboxChange, renderDashboard } from '../views/library.js';
-import { voyaSession } from './store.js';
+import { getWritableFileId, voyaSession } from './store.js';
 import { voyaAuth } from './auth.js';
 import { isValidDriveId, validateItineraryData } from '../data/validate.js';
 import { showToast } from '../ui/toast.js';
@@ -427,7 +427,7 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
     const isUpdate = existingFileId !== null && existingFileId !== undefined;
     if (isUpdate) {
         if (voyaSession.loginChangedSinceConfirm()) throw new Error(voyaAuth.loginMsg(LOGIN_CHANGED_MSG));
-        if (!isValidDriveId(existingFileId) || existingFileId !== window.currentLoadedFileId) {
+        if (!isValidDriveId(existingFileId) || existingFileId !== getWritableFileId()) {
             throw new Error('這個檔案沒有確認可編輯，不能覆寫。');
         }
     }

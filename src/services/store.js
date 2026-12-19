@@ -4,7 +4,7 @@
  * 規則：每個會等待的動作 (開檔、找資料夾、AI 產生、AI 聊天、存檔) 開始時呼叫 capture() 記下
  * 「登入狀態」和「畫面序號」；結果回來時用 isCurrent() / isSameLogin() 核對，不一樣就整個丟掉。
  *
- * 可寫的檔案 ID 綁在「確認可以編輯時的登入狀態」上：window.currentLoadedFileId 讀取時，
+ * 可寫的檔案 ID 綁在「確認可以編輯時的登入狀態」上：getWritableFileId() 讀取時，
  * 若登入狀態已經換了 (例如另一個分頁換了帳號)，就回傳 null，所有寫入入口因此一起擋住。
  */
 let viewSeq = 0;          // 畫面上的行程或檔案每換一次就加一
@@ -47,7 +47,7 @@ function setWritable(fileId, login) {
     writable = (fileId && login) ? { fileId, login } : null;
 }
 
-function getWritableFileId() {
+export function getWritableFileId() {
     if (!writable) return null;
     return writable.login === currentLogin() ? writable.fileId : null;
 }
@@ -59,13 +59,11 @@ function loginChangedSinceConfirm() {
 
 export const voyaSession = { currentLogin, capture, isSameLogin, isCurrent, bumpView, setWritable, getWritableFileId, loginChangedSinceConfirm };
 
-// window.currentLoadedFileId 保留原本的名字給其他程式讀；設定時綁上當下的登入狀態
-// (7d 再改成明確的存取函式；本檔必須在其他模組之前被評估)
-Object.defineProperty(window, 'currentLoadedFileId', {
-    configurable: true,
-    get() { return getWritableFileId(); },
-    set(fileId) { setWritable(fileId, fileId ? currentLogin() : ''); }
-});
+// 設定目前可寫的檔案 ID，並綁上當下的登入狀態 (null 表示沒有可寫的檔案)。
+// 原本是 window.currentLoadedFileId 的 setter。
+export function setWritableFileId(fileId) {
+    setWritable(fileId, fileId ? currentLogin() : '');
+}
 
 // 行程資料與全域狀態
 export let itineraryData = null;

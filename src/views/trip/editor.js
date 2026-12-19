@@ -2,8 +2,8 @@
  * VoyaGen 手動編輯器模組 (Manual Itinerary Editor)
  * 負責視覺化編輯模式切換、Modal 編輯器、順序調整、跨 Day 移動與拖曳
  */
+import { getItineraryData, getWritableFileId, undoHistory, voyaSession } from '../../services/store.js';
 import { voyaAuth } from '../../services/auth.js';
-import { getItineraryData, undoHistory, voyaSession } from '../../services/store.js';
 import { showToast } from '../../ui/toast.js';
 import { renderItineraryData } from './trip.js';
 import { voyaDrive } from '../../services/drive.js';
@@ -25,10 +25,10 @@ function isEditMode() {
 
 /**
  * 寫入入口的總閘：只有登入、而且 Drive 回報這個檔可以編輯 (render.js 的 init 設定
- * window.currentLoadedFileId) 才能改動行程。其他情況一律唯讀。
+ * getWritableFileId()) 才能改動行程。其他情況一律唯讀。
  */
 function isWritable() {
-    return !!window.currentLoadedFileId && voyaAuth.isLoggedIn();
+    return !!getWritableFileId() && voyaAuth.isLoggedIn();
 }
 
 export function requireWritable() {
@@ -82,7 +82,7 @@ export function recordStateAndSave(data) {
     renderItineraryData(data);
 
     // 自動異步同步至 Google Drive：只更新目前打開、已確認可編輯的那個檔案 ID，不用檔名找檔
-    const fileId = window.currentLoadedFileId;
+    const fileId = getWritableFileId();
     const title = (data.meta && data.meta.title) ? data.meta.title : 'itinerary';
     voyaDrive.saveItineraryToDrive(title, data, fileId).catch(err => {
         console.warn('手動編輯後自動同步至 Drive 失敗:', err);
@@ -452,7 +452,7 @@ export const voyaEditor = {
 export const voyaUndoStack = {
     undo() {
         // 沒確認可寫的檔案不能復原 (也就不會存檔)
-        if (!window.currentLoadedFileId || !voyaAuth.isLoggedIn()) return;
+        if (!getWritableFileId() || !voyaAuth.isLoggedIn()) return;
         const previousState = undoHistory.popPrevious();
         if (!previousState) return;
         renderItineraryData(previousState);
@@ -463,7 +463,7 @@ export const voyaUndoStack = {
         voyaDrive.saveItineraryToDrive(
             previousState.meta?.title || 'itinerary',
             previousState,
-            window.currentLoadedFileId
+            getWritableFileId()
         ).catch(err => {
             console.warn('Undo 背景同步至 Drive 失敗:', err);
             showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
