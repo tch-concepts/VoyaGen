@@ -1,0 +1,4 @@
+/* 隱私權政策與服務條款頁的樣式：只有 Tailwind。 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
