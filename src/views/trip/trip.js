@@ -354,6 +354,8 @@ export async function init(forceReload = false) {
     // 載入期間畫面上沒有舊內容可以複製、下載或編輯
     if (currentLoadedKey !== loadKey || detachedActive) {
         clearLoadedItinerary();
+        // 讀檔期間先用中性的「經典」配色，行程的主題讀到後再換上，避免先閃一下別的顏色
+        applyTheme({ primary: 'classic' });
         if (dayContentArea) dayContentArea.innerHTML = '<div class="p-8 text-center text-slate-400 text-sm">讀取行程中...</div>';
     }
 

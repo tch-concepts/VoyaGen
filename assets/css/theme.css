@@ -8,12 +8,12 @@ html {
 }
 
 :root {
-    /* 預設海洋天空藍色系變數，會由 JS 根據主題動態更換 */
-    --color-primary-dark: #0f172a;
-    --color-primary-mid: #1e3a8a;
-    --color-accent-primary: #0284c7;
-    --color-accent-light: #38bdf8;
-    --color-accent-bg: #f0f9ff;
+    /* 預設用中性的「經典」配色 (src/data/themes.js 的 classic)，讀到行程後由 JS 換成行程的主題 */
+    --color-primary-dark: #0b1120;
+    --color-primary-mid: #1e293b;
+    --color-accent-primary: #334155;
+    --color-accent-light: #94a3b8;
+    --color-accent-bg: #f8fafc;
     --color-emerald-success: #0d9488;
     
     --color-bg-main: #f8fafc;
@@ -21,26 +21,26 @@ html {
     --color-text-muted: #64748b;
     
     /* 參數化動態主題配置 */
-    --color-accent-shadow: rgba(2, 132, 199, 0.6);
-    --color-timeline-border: #bae6fd;
+    --color-accent-shadow: rgba(51, 65, 85, 0.35);
+    --color-timeline-border: #cbd5e1;
     
-    --color-btn-gradient-from: #1e3a8a;
-    --color-btn-gradient-to: #0284c7;
-    --color-btn-border: #1e3a8a;
-    --color-btn-shadow: rgba(2, 132, 199, 0.3);
+    --color-btn-gradient-from: #1e293b;
+    --color-btn-gradient-to: #334155;
+    --color-btn-border: #1e293b;
+    --color-btn-shadow: rgba(51, 65, 85, 0.25);
     
-    --color-milestone-bg-from: #f0f9ff;
-    --color-milestone-bg-to: #e0f2fe;
-    --color-milestone-border: #bae6fd;
-    --color-milestone-shadow: rgba(2, 132, 199, 0.1);
+    --color-milestone-bg-from: #f8fafc;
+    --color-milestone-bg-to: #f1f5f9;
+    --color-milestone-border: #cbd5e1;
+    --color-milestone-shadow: rgba(51, 65, 85, 0.08);
     
-    --color-flight-text: #0284c7;
-    --color-map-hover: #0369a1;
-    --color-date-text: #0284c7;
+    --color-flight-text: #334155;
+    --color-map-hover: #1e293b;
+    --color-date-text: #334155;
     
-    --color-hero-gradient-from: #0f172a;
-    --color-hero-gradient-via: #1e3a8a;
-    --color-hero-gradient-to: #0c4a6e;
+    --color-hero-gradient-from: #0b1120;
+    --color-hero-gradient-via: #1e293b;
+    --color-hero-gradient-to: #111827;
 }
 
 body {
