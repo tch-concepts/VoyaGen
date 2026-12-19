@@ -66,14 +66,14 @@ export const THEME_PALETTES = {
         flight_text: '#155e75', map_hover: '#164e63', subtitle_text: '#a5f3fc', date_text: '#155e75',
         hero_gradient_from: '#06283d', hero_gradient_via: '#0c4a6e', hero_gradient_to: '#0e3a4a'
     },
-    // 都市：黑金（高樓、精品街，2026-12-19 擁有者選定）
+    // 都市：深夜紫（現代、繁華、高級；彩度刻意壓低。2026-12-19 擁有者選定）
     city: {
-        primary_dark: '#0a0a0a', primary_mid: '#3f3420', accent_primary: '#a16207', accent_light: '#fde68a',
-        accent_bg: '#fefce8', accent_shadow: 'rgba(161, 98, 7, 0.35)', timeline_border: '#fde68a',
-        btn_gradient_from: '#3f3420', btn_gradient_to: '#a16207', btn_border: '#3f3420', btn_shadow: 'rgba(161, 98, 7, 0.25)',
-        milestone_bg_from: '#fefce8', milestone_bg_to: '#fef9c3', milestone_border: '#fde68a', milestone_shadow: 'rgba(161, 98, 7, 0.08)',
-        flight_text: '#854d0e', map_hover: '#713f12', subtitle_text: '#fde68a', date_text: '#854d0e',
-        hero_gradient_from: '#0a0a0a', hero_gradient_via: '#3f3420', hero_gradient_to: '#111111'
+        primary_dark: '#110c1f', primary_mid: '#3a2266', accent_primary: '#6a4a9c', accent_light: '#c4b2e3',
+        accent_bg: '#f8f5fc', accent_shadow: 'rgba(106, 74, 156, 0.35)', timeline_border: '#e3d8f3',
+        btn_gradient_from: '#3a2266', btn_gradient_to: '#6a4a9c', btn_border: '#3a2266', btn_shadow: 'rgba(106, 74, 156, 0.25)',
+        milestone_bg_from: '#f8f5fc', milestone_bg_to: '#f0eaf8', milestone_border: '#e3d8f3', milestone_shadow: 'rgba(106, 74, 156, 0.08)',
+        flight_text: '#553a80', map_hover: '#452f68', subtitle_text: '#e3d8f3', date_text: '#553a80',
+        hero_gradient_from: '#110c1f', hero_gradient_via: '#3a2266', hero_gradient_to: '#18122b'
     },
     // 古都：黑金（金閣寺、漆器、金箔；古典、沉靜。2026-12-19 擁有者選定，與都市對調並提高彩度）
     heritage: {
