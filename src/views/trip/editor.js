@@ -11,13 +11,8 @@ import { endSentence } from '../../data/validate.js';
 import { voyaSafe } from '../../ui/html.js';
 
 let editModeActive = false;
-
-let editingTarget = null;
-
- // { dayNumber, itemIndex }
-let draggedItemInfo = null;
-
- // { dayNumber, itemIndex }
+let editingTarget = null; // { dayNumber, itemIndex }
+let draggedItemInfo = null; // { dayNumber, itemIndex }
 
 /**
  * 檢查是否為手動編輯模式

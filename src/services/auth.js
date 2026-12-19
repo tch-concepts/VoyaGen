@@ -21,18 +21,12 @@ const SCOPES = [
 ].join(' ');
 
 let tokenClient = null;
-
 let currentTokenResponse = null;
 
 // 登入到期後，所有需要登入的動作都顯示這一句 (只在這裡定義)
 const EXPIRED_MSG = '登入已過期，請重新登入。';
-
-let loginExpired = false;
-
-     // 這個分頁的登入是「到期」失效的 (不是登出)；重新登入或登出時清掉
-let lastKnownExpiry = 0;
-
-      // 最後一次讀到的有效權杖到期時間，用來判斷其他分頁清掉權杖是不是因為到期
+let loginExpired = false;     // 這個分頁的登入是「到期」失效的 (不是登出)；重新登入或登出時清掉
+let lastKnownExpiry = 0;      // 最後一次讀到的有效權杖到期時間，用來判斷其他分頁清掉權杖是不是因為到期
 
 // 需要登入的動作沒有登入時要顯示的話：到期失效時一律是 EXPIRED_MSG，否則用原本那句
 function loginMsg(fallbackMsg) {
@@ -154,7 +148,6 @@ async function fetchUserProfile(token) {
 // 個人資料只保存畫面用到的三個欄位 (右上角的名字、電子郵件、頭像)，而且只收文字；
 // Google 回覆裡的其他欄位 (例如帳號識別碼 sub、email_verified) 不寫進瀏覽器
 const PROFILE_FIELDS = ['name', 'email', 'picture'];
-
 function pickProfileFields(profile) {
     const picked = {};
     if (!profile || typeof profile !== 'object') return picked;
@@ -178,7 +171,6 @@ export function getUserProfile() {
 
 // 登入沒有開始時的提示：登入元件出錯、還沒就緒、Client ID 存不進去
 const LOGIN_NOT_STARTED_MSG = '無法開始登入，請重新整理後再試。';
-
 // 真的沒有 Client ID、需要使用者填寫時的提示
 const CLIENT_ID_NEEDED_MSG = '請先填寫有效的 Google OAuth Client ID';
 
@@ -274,9 +266,7 @@ function getAccessToken() {
 
 // 頁面放著不動也要發現到期 (右上角不能一直顯示已登入)：每 30 秒、以及切回這個分頁時檢查一次
 setInterval(getAccessToken, 30000);
-
 document.addEventListener('visibilitychange', () => { if (!document.hidden) getAccessToken(); });
-
 window.addEventListener('focus', () => getAccessToken());
 
 // 檢查是否已登入

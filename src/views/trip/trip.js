@@ -15,22 +15,14 @@ import { handleShareClick } from '../library.js';
 
 // 行程資料與全域狀態
 let itineraryData = null;
-
-let currentLoadedKey = null;
-
- // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
-let loadSeq = 0;
-
-             // 開檔請求的序號，只採用最後一個
-let detachedActive = false;
-
-  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
+let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
+let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
+let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
 // window.currentLoadedFileId (定義在 session.js)：目前打開、Drive 在「目前這個登入狀態」下確認可編輯的檔案 ID；其他情況一律是 null
 window.currentLoadedFileId = null;
 
 // UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
 const MAX_UNDO_STEPS = 20;
-
 const undoStackInternal = [];
 
 export const voyaUndoStack = {
@@ -122,9 +114,7 @@ async function checkDriveAccess(fileId, token) {
 
 // 別人看不到這個行程時顯示的話
 const NOT_SHARED_MSG = '此行程未分享，或連結已失效。';
-
 const NOT_SHARED_LOGIN_HINT = '若為您的行程，請先登入。';
-
 function notSharedError() {
     const err = new Error(NOT_SHARED_MSG);
     err.notShared = true;
@@ -157,9 +147,7 @@ async function readPublicFile(fileId) {
 }
 
 // 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
-let currentShareInfo = null;
-
- // { fileId, canShare, shared }
+let currentShareInfo = null; // { fileId, canShare, shared }
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
@@ -180,7 +168,6 @@ async function refreshCurrentShareInfo() {
 
 // Drive 回 403 時讀錯誤原因：限流、額度類的原因不是「沒有權限」
 const DRIVE_RATE_LIMIT_REASONS = ['userRateLimitExceeded', 'rateLimitExceeded', 'sharingRateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded'];
-
 async function isRateLimited403(response) {
     try {
         const body = await response.clone().json();
@@ -500,9 +487,7 @@ function checkPermissionsAndToggleUI() {
  * 將當前檢視的行程複製一份至使用者的 Google Drive
  */
 // 沒登入時按「複製」：記下「登入後要複製這個行程」。只放在這一頁的記憶體，用一次就丟
-let pendingCopyIntent = null;
-
- // { dataParam, at }
+let pendingCopyIntent = null; // { dataParam, at }
 const COPY_INTENT_TTL_MS = 5 * 60 * 1000;
 
 function cancelPendingCopy() {
@@ -513,15 +498,13 @@ function cancelPendingCopy() {
 window.addEventListener('hashchange', () => {
     if (pendingCopyIntent && (!isOnViewer() || getQueryParam('data') !== pendingCopyIntent.dataParam)) cancelPendingCopy();
 });
-
 // 整頁離開 (之後可能按「上一頁」從瀏覽器快取還原這一頁)：意圖作廢
 window.addEventListener('pagehide', cancelPendingCopy);
 
 // 一次複製 (含登入後的重新載入) 還沒結束前，同一個登入狀態再按不會開始第二次。
 // 記下是哪個登入狀態在複製：換了帳號後，舊帳號那次不擋新帳號 (舊的那次存檔前會核對登入狀態，不會寫進新帳號)
-let copyInFlight = null;
+let copyInFlight = null; // { login }
 
- // { login }
 function copyBusyForCurrentLogin() {
     return !!copyInFlight && copyInFlight.login === voyaSession.currentLogin();
 }
@@ -874,7 +857,6 @@ export async function init(forceReload = false) {
 
 // 頁面載入由 Router 來控制是否執行 initItineraryView，不再預設載入範本
 export const getItineraryData = () => itineraryData;
-
 export const renderItineraryData = (data) => {
     if (!data) return;
     // 重畫的資料可能來自編輯、復原、AI：day_number 不是正整數就不畫

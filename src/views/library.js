@@ -78,7 +78,6 @@ export async function handleShareClick(anchor, fileId, shared, onChange) {
 // 5. 渲染 Dashboard 儀表板
 // 行程庫上方一次性的說明，關掉後記在 localStorage，不再出現
 const PRIVATE_NOTICE_KEY = 'voyagen_private_notice_dismissed';
-
 function privateNoticeHtml() {
     if (localStorage.getItem(PRIVATE_NOTICE_KEY) === '1') return '';
     return `
@@ -89,7 +88,6 @@ function privateNoticeHtml() {
         </div>
     `;
 }
-
 function bindPrivateNotice(container) {
     const btn = container.querySelector('#private-notice-close');
     if (!btn) return;

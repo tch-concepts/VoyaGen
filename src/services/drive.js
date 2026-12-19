@@ -10,30 +10,15 @@ import { showToast } from '../ui/toast.js';
 import { voyaYaml } from '../data/yaml.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
-
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
+let cachedFolderIds = null;        // 登入者自己擁有的應用資料夾 ID，最早建立的排第一
+export let dashboardSeq = 0;              // 行程庫畫面的序號，只畫最後一次、而且還是同一個登入狀態的結果
+let cachedFolderLogin = null;      // 暫存的資料夾 ID 屬於哪個登入狀態
+let folderLookup = null;           // 進行中的「找或建立資料夾」：{ login, promise }，同一個登入狀態共用
+const folderCleanupDone = new Set();    // 已確認清掉公開權限的資料夾 ID
+const folderCleanupRunning = new Map(); // 資料夾 ID -> 進行中的清理 (避免同一個資料夾同時跑兩次)
+let folderCleanupWarned = false;   // 這次登入已經提示過清理失敗
 
-let cachedFolderIds = null;
-
-        // 登入者自己擁有的應用資料夾 ID，最早建立的排第一
-export let dashboardSeq = 0;
-
-              // 行程庫畫面的序號，只畫最後一次、而且還是同一個登入狀態的結果
-let cachedFolderLogin = null;
-
-      // 暫存的資料夾 ID 屬於哪個登入狀態
-let folderLookup = null;
-
-           // 進行中的「找或建立資料夾」：{ login, promise }，同一個登入狀態共用
-const folderCleanupDone = new Set();
-
-    // 已確認清掉公開權限的資料夾 ID
-const folderCleanupRunning = new Map();
-
- // 資料夾 ID -> 進行中的清理 (避免同一個資料夾同時跑兩次)
-let folderCleanupWarned = false;
-
-   // 這次登入已經提示過清理失敗
 export const LOGIN_CHANGED_MSG = '登入狀態已變更，請重新載入頁面。';
 
 // 登入、登出時呼叫：清掉資料夾 ID 的暫存，換帳號後重新找
@@ -145,14 +130,12 @@ async function findOrCreateAppFolders(ctx) {
 }
 
 const FOLDER_PUBLIC_MSG = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
-
 const FOLDER_UNKNOWN_MSG = '無法確認資料夾的共用設定，請稍後再試。';
 
 // 權限清單看得懂：有 permissions 陣列，而且每一筆都是物件、type 是認得的種類。
 // 只要有一筆看不懂 (null、不是物件、沒有 type、陌生的 type)，整份都算「無法確認」
 // Drive 的權限種類只有這四種；空白、前後有空白、其他文字都算看不懂
 const KNOWN_PERMISSION_TYPES = ['user', 'group', 'domain', 'anyone'];
-
 function isReadablePermissionList(data) {
     if (!data || typeof data !== 'object' || !Array.isArray(data.permissions)) return false;
     return data.permissions.every(p => p && typeof p === 'object' && !Array.isArray(p) && KNOWN_PERMISSION_TYPES.includes(p.type));
@@ -212,7 +195,6 @@ function ensureFolderNotPublic(folderId, ctx) {
     folderCleanupRunning.set(folderId, run);
     return run;
 }
-
 // 移除資料夾上 App 自己加的那一種公開權限：type 是 anyone 而且 allowFileDiscovery 是 false。
 // 可以被搜尋到的公開權限、個人、群組、網域都不碰。全部成功 (含本來就沒有) 回傳 true，否則 false。
 export async function removeFolderPublicPermission(folderId, token) {
@@ -255,7 +237,6 @@ export async function removeFolderPublicPermission(folderId, token) {
         return false;
     }
 }
-
 /**
  * 分享 (知道連結的人可檢視)
  *
@@ -264,7 +245,6 @@ export async function removeFolderPublicPermission(folderId, token) {
  * App 自己加、也只會自己刪的是：type anyone、role reader、allowFileDiscovery false 的那一個。
  */
 const SHARE_READ_FAIL_MSG = '無法讀取分享設定，請稍後再試。';
-
 const SHARE_FIELDS = 'capabilities(canEdit,canShare),permissions(id,type,role,allowFileDiscovery)';
 
 // 從 Drive 的檔案資料算出分享狀態。shared：true = 已分享，false = 私人 (最新、完整的權限清單裡沒有 anyone)，null = 無法確認
@@ -516,7 +496,6 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
         shareUrl: `${window.location.origin}${window.location.pathname}?data=${encodeURIComponent(directUrl)}`
     };
 }
-
 // 4. 刪除檔案 (移至垃圾桶，可從 Drive 垃圾桶還原；不使用 DELETE，那會永久刪除)
 // 成功回傳 true；失敗丟出錯誤
 export async function trashDriveFile(fileId, token) {
