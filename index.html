@@ -339,14 +339,19 @@
 
             <!-- Floating toolbar -->
             <div id="viewer-toolbar" class="print:hidden fixed z-40 right-4 bottom-24 md:bottom-auto md:top-1/2 md:-translate-y-1/2 flex flex-col items-end gap-1.5 bg-white rounded-2xl shadow-lg border border-slate-100 p-2 [&:not(:has(button:not(.hidden)))]:hidden">
-                <!-- 1. Undo 復原按鈕 (權限限定) -->
-                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="復原 (Undo)">
+                <!-- 手動編輯模式切換按鈕 (權限限定；按一下展開為編輯面板，再按一下收合) -->
+                <button id="btn-toggle-edit-mode" data-action="toggle-edit-mode" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="手動編輯模式">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+
+                <!-- Undo 復原按鈕 (只在編輯模式顯示) -->
+                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
                     <i class="fa-solid fa-rotate-left"></i>
                 </button>
 
-                <!-- 3. 手動編輯模式切換按鈕 (權限限定，位於 AI 助理右側) -->
-                <button id="btn-toggle-edit-mode" data-action="toggle-edit-mode" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="手動編輯模式">
-                    <i class="fa-solid fa-pen-to-square"></i>
+                <!-- Redo 重做按鈕 (只在編輯模式顯示) -->
+                <button id="btn-redo-toolbar" data-action="redo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="重做 (Redo)">
+                    <i class="fa-solid fa-rotate-right"></i>
                 </button>
 
                 <!-- 行程資訊按鈕 (只在編輯模式顯示) -->

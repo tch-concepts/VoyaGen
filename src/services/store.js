@@ -74,6 +74,7 @@ export let detachedActive = false;  // 畫面上是一份沒有對應檔案的�
 // UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
 const MAX_UNDO_STEPS = 20;
 const undoStackInternal = [];
+const redoStackInternal = [];
 
 // 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
 export let currentShareInfo = null; // { fileId, canShare, shared }
@@ -108,23 +109,46 @@ export const undoHistory = {
         if (undoStackInternal.length > MAX_UNDO_STEPS) {
             undoStackInternal.shift();
         }
+        redoStackInternal.length = 0; // 新的修改讓重做紀錄失效
         this.updateButtonState();
     },
     // 取出上一步；沒有可復原的步驟回傳 null
     popPrevious() {
         if (undoStackInternal.length === 0) return null;
         const previousState = undoStackInternal.pop();
+        // 目前畫面上的狀態 (baseline) 放進重做紀錄，再還原上一步
+        if (this.baseline) {
+            redoStackInternal.push(this.baseline);
+            if (redoStackInternal.length > MAX_UNDO_STEPS) redoStackInternal.shift();
+        }
         this.baseline = JSON.parse(JSON.stringify(previousState));
         return previousState;
+    },
+    // 取出重做紀錄最上面那一份；沒有可重做的就回傳 null
+    popNext() {
+        if (redoStackInternal.length === 0) return null;
+        const nextState = redoStackInternal.pop();
+        // 目前畫面上的狀態放回復原紀錄
+        if (this.baseline) {
+            undoStackInternal.push(this.baseline);
+            if (undoStackInternal.length > MAX_UNDO_STEPS) undoStackInternal.shift();
+        }
+        this.baseline = JSON.parse(JSON.stringify(nextState));
+        return nextState;
     },
     updateButtonState() {
         const btn = document.getElementById('btn-undo-toolbar');
         if (btn) {
             btn.disabled = (undoStackInternal.length === 0);
         }
+        const redoBtn = document.getElementById('btn-redo-toolbar');
+        if (redoBtn) {
+            redoBtn.disabled = (redoStackInternal.length === 0);
+        }
     },
     clear() {
         undoStackInternal.length = 0;
+        redoStackInternal.length = 0;
         this.baseline = null;
         this.updateButtonState();
     }

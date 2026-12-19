@@ -54,6 +54,8 @@ function toggleEditMode(forceState = null, rerender = true) {
     if (infoBtn) infoBtn.classList.toggle('hidden', !editModeActive);
     const undoBtn = document.getElementById('btn-undo-toolbar');
     if (undoBtn) undoBtn.classList.toggle('hidden', !editModeActive);
+    const redoBtn = document.getElementById('btn-redo-toolbar');
+    if (redoBtn) redoBtn.classList.toggle('hidden', !editModeActive);
     const btn = document.getElementById('btn-toggle-edit-mode');
     if (btn) {
         if (editModeActive) {
@@ -458,6 +460,18 @@ export const voyaEditor = {
 };
 
 // 復原 (紀錄本身在 services/store.js 的 undoHistory)
+// 把還原後的狀態寫回目前打開、已確認可編輯的那個檔案 ID (復原、重做共用)
+function saveRestoredState(state) {
+    voyaDrive.saveItineraryToDrive(
+        state.meta?.title || 'itinerary',
+        state,
+        getWritableFileId()
+    ).catch(err => {
+        console.warn('Undo/Redo 背景同步至 Drive 失敗:', err);
+        showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
+    });
+}
+
 export const voyaUndoStack = {
     undo() {
         // 沒確認可寫的檔案不能復原 (也就不會存檔)
@@ -467,18 +481,38 @@ export const voyaUndoStack = {
         renderItineraryData(previousState);
         undoHistory.updateButtonState();
         showToast('↺ 已成功復原上一次修改！', 'info');
-
-        // 只寫回目前打開、已確認可編輯的那個檔案 ID
-        voyaDrive.saveItineraryToDrive(
-            previousState.meta?.title || 'itinerary',
-            previousState,
-            getWritableFileId()
-        ).catch(err => {
-            console.warn('Undo 背景同步至 Drive 失敗:', err);
-            showToast(endSentence(`復原未儲存：${err.message}`), 'error', 6000);
-        });
+        saveRestoredState(previousState);
+    },
+    // 重做：檢查、重畫、存檔都和復原相同；成功時不顯示提示
+    redo() {
+        if (!editModeActive || !getWritableFileId() || !voyaAuth.isLoggedIn()) return;
+        const nextState = undoHistory.popNext();
+        if (!nextState) return;
+        renderItineraryData(nextState);
+        undoHistory.updateButtonState();
+        saveRestoredState(nextState);
     }
 };
+
+// 快捷鍵：Ctrl/Cmd+Z 復原，Ctrl/Cmd+Y 或 Ctrl/Cmd+Shift+Z 重做。
+// 只在編輯模式、焦點不在輸入元件、沒有編輯視窗開著時作用。
+export function handleEditShortcut(event) {
+    if (!editModeActive || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = typeof event.key === 'string' ? event.key.toLowerCase() : '';
+    const action = (key === 'z' && !event.shiftKey) ? 'undo'
+        : ((key === 'z' && event.shiftKey) || (key === 'y' && !event.shiftKey)) ? 'redo' : null;
+    if (!action) return;
+    const target = event.target;
+    if (target && typeof target.closest === 'function' && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+    if (target && target.isContentEditable) return;
+    for (const id of ['item-edit-modal', 'info-edit-modal']) {
+        const modal = document.getElementById(id);
+        if (modal && !modal.classList.contains('hidden')) return;
+    }
+    event.preventDefault();
+    voyaUndoStack[action]();
+}
+if (typeof document !== 'undefined') document.addEventListener('keydown', handleEditShortcut);
 
 // 編輯器的按鈕：工具列 (復原、編輯模式)、項目編輯視窗、時間軸項目的編輯列、天數頁籤的控制。
 // 數字參數 (data-day、data-index、data-direction) 驗證不合格就什麼都不做。
@@ -487,6 +521,7 @@ export const voyaUndoStack = {
 bindActions(document, {
     click: {
         'undo': () => voyaUndoStack.undo(),
+        'redo': () => voyaUndoStack.redo(),
         'toggle-edit-mode': () => voyaEditor.toggleEditMode(),
         'open-info-modal': () => voyaEditor.openInfoModal(),
         'close-item-modal': () => voyaEditor.closeItemEditModal(),
