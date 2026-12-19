@@ -27,11 +27,6 @@ function openSharedMenu(anchor, fileId, done) {
     menu.style.top = `${Math.round(rect.bottom + 6)}px`;
     menu.style.left = `${Math.round(Math.max(8, Math.min(rect.left, window.innerWidth - 250)))}px`;
     document.body.appendChild(menu);
-    // 浮動工具列在視窗右側：選單改在按鈕左側展開，並限制在視窗內
-    if (anchor.closest('#viewer-toolbar')) {
-        menu.style.left = `${Math.round(Math.max(8, rect.left - menu.offsetWidth - 8))}px`;
-        menu.style.top = `${Math.round(Math.max(8, Math.min(rect.top, window.innerHeight - menu.offsetHeight - 8)))}px`;
-    }
     const close = () => { menu.remove(); document.removeEventListener('click', outside, true); };
     const outside = (e) => { if (!menu.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
     setTimeout(() => document.addEventListener('click', outside, true), 0);
