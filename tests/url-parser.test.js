@@ -1,4 +1,4 @@
-import { normalizeDataUrl, voyaUrl } from '../src/url-parser.js';
+import { normalizeDataUrl, voyaUrl } from '../src/data/url.js';
 import assert from 'assert';
 
 const ID = '1ABC123xyz_456-789';

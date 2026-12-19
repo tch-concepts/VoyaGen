@@ -1,6 +1,7 @@
-// 靜態檢查 src\*.js 的 ES 模組匯入匯出（不執行程式）：
+// 靜態檢查 src\**\*.js (含子資料夾) 的 ES 模組匯入匯出（不執行程式）：
 // 1. 相對匯入的檔案存在；匯入的名稱在對方檔案有 export
 // 2. 沒有「已不是全域」的裸名稱：用到其他模組 export 的名稱卻沒有匯入或自己宣告
+// 4. 分層規則：data 不得匯入 services/ui/views；services 不得匯入 ui/views
 // 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；main.js 的暫時橋接與 session.js 的存取器除外）
 // 還沒轉成模組的經典腳本（沒有 import / export）略過，但它們的全域名稱不算「已不是全域」。
 import fs from 'fs';
@@ -27,7 +28,16 @@ const BROWSER_GLOBALS = new Set([
     'google'  // Google 登入 (gsi) CDN
 ]);
 
-const files = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).sort();
+// 遞迴列出 src 下所有 .js (以 / 分隔的相對路徑，例如 views/trip/trip.js)
+function listJs(dir, prefix = '') {
+    let out = [];
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (e.isDirectory()) out = out.concat(listJs(path.join(dir, e.name), prefix + e.name + '/'));
+        else if (e.name.endsWith('.js')) out.push(prefix + e.name);
+    }
+    return out;
+}
+const files = listJs(srcDir).sort();
 const problems = [];
 const info = {};
 
@@ -92,8 +102,8 @@ for (const f of files) {
 for (const [f, m] of Object.entries(info)) {
     for (const imp of m.imports) {
         if (!imp.from.startsWith('.')) continue; // 套件匯入 (例如 js-yaml)
-        const target = path.basename(imp.from);
-        if (!info[target] || path.dirname(path.join(srcDir, imp.from)) !== srcDir) {
+        const target = path.relative(srcDir, path.resolve(srcDir, path.dirname(f), imp.from)).split(path.sep).join('/');
+        if (!info[target]) {
             problems.push(`src/${f}: 找不到匯入的檔案 ${imp.from}`);
             continue;
         }
@@ -102,6 +112,21 @@ for (const [f, m] of Object.entries(info)) {
             if (s.imported === '*') continue;
             if (!info[target].exports.has(s.imported)) problems.push(`src/${f}: ${imp.from} 沒有 export ${s.imported}`);
         }
+    }
+}
+
+// 4. 分層規則：畫面 (views、ui) -> 狀態和對外連線 (services) -> 純資料 (data)，下層不得匯入上層
+//    data 不得匯入 services/ui/views；services 不得匯入 ui/views。
+const LAYER_RANK = { data: 0, services: 1, ui: 2, views: 2 };
+const layerOf = (rel) => { const top = rel.split('/')[0]; return Object.hasOwn(LAYER_RANK, top) && rel.includes('/') ? top : null; };
+for (const [f, m] of Object.entries(info)) {
+    const from = layerOf(f);
+    if (!from) continue;
+    for (const imp of m.imports) {
+        if (!imp.from.startsWith('.')) continue;
+        const target = path.relative(srcDir, path.resolve(srcDir, path.dirname(f), imp.from)).split(path.sep).join('/');
+        const to = layerOf(target);
+        if (to && LAYER_RANK[to] > LAYER_RANK[from]) problems.push(`src/${f}: 分層規則：${from} 不得匯入 ${to} (${imp.from})`);
     }
 }
 

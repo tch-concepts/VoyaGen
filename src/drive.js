@@ -3,7 +3,7 @@
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
 import { voyaSafe } from './sanitize.js';
-import { voyaYaml } from './yaml-utils.js';
+import { voyaYaml } from './data/yaml.js';
 import { voyaSession } from './session.js';
 import { voyaAuth } from './auth.js';
 import { voyaRender, exportItineraryToPdf } from './render.js';

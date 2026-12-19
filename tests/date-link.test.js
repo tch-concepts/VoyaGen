@@ -1,4 +1,4 @@
-import { voyaDateLink } from '../src/date-link.js';
+import { voyaDateLink } from '../src/data/itinerary.js';
 import assert from 'assert';
 
 const { daysFromDates, endDateFromDays } = voyaDateLink;

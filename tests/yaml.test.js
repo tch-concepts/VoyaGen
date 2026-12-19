@@ -6,7 +6,7 @@ import { createRequire } from 'module';
 
 globalThis.jsyaml = jsyaml;
 const { voyaSafe } = await import('../src/sanitize.js');
-const { voyaYaml } = await import('../src/yaml-utils.js');
+const { voyaYaml } = await import('../src/data/yaml.js');
 
 const require = createRequire(import.meta.url);
 const yamlVersion = require('js-yaml/package.json').version;

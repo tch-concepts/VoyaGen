@@ -8,7 +8,8 @@ import { fileURLToPath } from 'url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const srcDir = path.join(rootDir, 'src');
-const srcFiles = fs.readdirSync(srcDir).filter(f => f.endsWith('.js')).map(f => path.join('src', f));
+// src 下所有 .js (含子資料夾)
+const srcFiles = fs.readdirSync(srcDir, { recursive: true }).filter(f => f.endsWith('.js')).map(f => path.join('src', f)).sort();
 const scanFiles = ['index.html', 'privacy.html', 'terms.html', ...srcFiles];
 
 // 瀏覽器內建或事件裡才有的名稱，不需要在 src 定義
