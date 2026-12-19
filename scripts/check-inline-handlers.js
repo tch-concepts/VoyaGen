@@ -103,10 +103,8 @@ for (const file of scanFiles) {
         }
     }
 }
-// 過渡期：行程庫卡片按鈕原本用 addEventListener 綁定，還沒搬進分派表 (行程庫提交時移除)
-const LEGACY_DIRECT_BINDING = new Set(['share', 'download', 'pdf', 'trash']);
 for (const [name, where] of used) {
-    if (!defined.has(name) && !LEGACY_DIRECT_BINDING.has(name)) problems.push(`${where}: data-action="${name}" 沒有對應的處理函式 (分派表裡沒有這個名稱)`);
+    if (!defined.has(name)) problems.push(`${where}: data-action="${name}" 沒有對應的處理函式 (分派表裡沒有這個名稱)`);
 }
 for (const [name, file] of defined) {
     if (!used.has(name)) problems.push(`${file}: 分派表的 ${name} 沒有任何 HTML 或字串用到，請移除`);

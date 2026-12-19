@@ -3,27 +3,21 @@
 // 但 HTML 裡的行內事件 (onclick 等) 還要靠全域名稱，7e 改成 data-action 後這兩段一起刪。
 // 匯入順序不再有限制：window.currentLoadedFileId 存取器已改成 services/store.js 的 getWritableFileId / setWritableFileId。
 
-import { voyaAuth as authService } from './services/auth.js';
-import { handleUserButtonClick } from './ui/account-menu.js';
-import { voyaDrive as driveService } from './services/drive.js';
-import { onCheckboxChange, toggleSelectAll, deleteSelectedItineraries, downloadSelectedJson, exportSelectedPdf } from './views/library.js';
-import { uploadLocalJsonFile } from './views/import.js';
+// 只為了載入模組 (各畫面模組載入時註冊自己的 data-action 分派表與 DOMContentLoaded 監聽器)，順序和原本相同
+import './services/auth.js';
+import './ui/account-menu.js';
+import './services/drive.js';
+import './views/library.js';
+import './views/import.js';
 import { voyaEditor, voyaUndoStack } from './views/trip/editor.js';
 import { voyaRender } from './views/trip/trip.js';
 import { switchDay } from './views/trip/timeline.js';
-import { navigateTo, initRouter } from './router.js';
-
-// 行內事件用的 voyaAuth、voyaDrive：函式搬到新資料夾後，在這裡湊回原本的名稱 (7e 一起刪)
-const voyaAuth = { ...authService, handleUserButtonClick };
-const voyaDrive = { ...driveService, onCheckboxChange, toggleSelectAll, deleteSelectedItineraries, downloadSelectedJson, exportSelectedPdf, uploadLocalJsonFile };
+import { initRouter } from './router.js';
 
 // BEGIN handler-bridge
 // 行內事件 (onclick、onchange、oninput、onsubmit、拖曳等) 實際用到的名稱；scripts\check-inline-handlers.js 會核對
 Object.assign(window, {
-    navigateTo,
     switchDay,
-    voyaAuth,
-    voyaDrive,
     voyaEditor,
     voyaRender,
     voyaUndoStack,

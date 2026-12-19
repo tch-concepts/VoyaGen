@@ -8,6 +8,7 @@ import { LOGIN_CHANGED_MSG, saveItineraryToDrive } from '../services/drive.js';
 import { voyaYaml } from '../data/yaml.js';
 import { endSentence, validateItineraryData } from '../data/validate.js';
 import { renderDashboard } from './library.js';
+import { bindActions } from '../ui/actions.js';
 
 // 6. 選擇並批次上傳多個本地 YAML / JSON 檔案至 Google Drive
 export async function uploadLocalJsonFile(fileInput) {
@@ -68,3 +69,15 @@ export async function uploadLocalJsonFile(fileInput) {
 
     fileInput.value = ''; // 清空 input 方便重複選擇
 }
+
+// 匯入按鈕：「匯入」按鈕代按隱藏的檔案欄位，選好檔案後上傳
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'import-pick-file': () => document.getElementById('local-file-input').click(),
+    },
+    change: {
+        'import-files': (el) => uploadLocalJsonFile(el),
+    },
+});
+// END actions

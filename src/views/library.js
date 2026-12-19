@@ -11,6 +11,7 @@ import { isValidDriveId } from '../data/validate.js';
 import { voyaRender } from './trip/trip.js';
 import { voyaYaml } from '../data/yaml.js';
 import { exportItineraryToPdf } from './trip/print.js';
+import { bindActions } from '../ui/actions.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {
@@ -99,6 +100,36 @@ function bindPrivateNotice(container) {
     });
 }
 
+// 最近一次畫出來的行程卡片：data-file-id -> Drive 檔案 (只有 ID 格式正確的檔案有卡片)
+let cardFiles = new Map();
+
+// 卡片上的按鈕 (下載、PDF、分享、移至垃圾桶)
+async function onCardAction(action, el) {
+    const fileId = el.getAttribute('data-file-id');
+    const file = isValidDriveId(fileId) ? cardFiles.get(fileId) : null;
+    if (!file) return;
+    if (action === 'download') {
+        downloadJsonFromDashboard(file.id, file.name);
+    } else if (action === 'pdf') {
+        exportPdfFromDashboard(file.id);
+    } else if (action === 'share') {
+        const shared = shareStateFromMeta(file).shared;
+        await handleShareClick(el, file.id, shared, (fresh) => {
+            // 行程頁如果開著同一個行程，也換成重新讀到的狀態
+            voyaRender.updateShareInfo(file.id, fresh);
+            renderDashboard();
+        });
+    } else if (action === 'trash') {
+        if (!confirm('確定要將此行程移至垃圾桶嗎？可從 Google Drive 垃圾桶還原。')) return;
+        try {
+            await deleteItineraryFromDrive(file.id);
+        } catch (err) {
+            console.error('移至垃圾桶失敗:', err);
+            showToast(`移至垃圾桶失敗: ${err.message}`, 'error', 5000);
+        }
+    }
+}
+
 export async function renderDashboard() {
     const container = document.getElementById('dashboard-list');
     if (!container) return;
@@ -136,7 +167,7 @@ export async function renderDashboard() {
                     </p>
                 </div>
 
-                <button onclick="voyaAuth.login()" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-md">
+                <button data-action="auth-login" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-md">
                     立即登入 Google 帳號
                 </button>
             </div>
@@ -164,7 +195,7 @@ export async function renderDashboard() {
                     </div>
                     <h3 class="font-bold text-slate-800 text-base mb-1">雲端資料夾空空如也</h3>
                     <p class="text-xs text-slate-500 max-w-md mx-auto mb-4">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
-                    <button onclick="navigateTo('generator')" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2">
+                    <button data-action="navigate" data-target="generator" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2">
                         <i class="fa-solid fa-wand-magic-sparkles"></i> 建立第一個行程
                     </button>
                 </div>
@@ -174,9 +205,9 @@ export async function renderDashboard() {
         }
 
         // 只列出 ID 格式正確的檔案；檔名、ID 都來自 Drive，一律跳脫後才放進 HTML，
-        // 按鈕事件改用 addEventListener (不把檔名或 ID 拼進 onclick)
+        // 按鈕的 data-action 與 data-file-id 由 actionAttrs 跳脫；點擊時用 data-file-id 對回這份清單 (不把檔名或 ID 拼進事件程式)
         const safeFiles = files.filter(file => isValidDriveId(file.id));
-        const filesById = new Map(safeFiles.map(file => [file.id, file]));
+        cardFiles = new Map(safeFiles.map(file => [file.id, file]));
         const esc = voyaSafe.escapeHtml;
 
         container.innerHTML = privateNoticeHtml() + safeFiles.map(file => {
@@ -189,7 +220,7 @@ export async function renderDashboard() {
                     ? '<span class="share-badge inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5 ml-2"><i class="fa-solid fa-lock"></i>私人</span>'
                     : '<span class="share-badge inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 ml-2"><i class="fa-solid fa-circle-question"></i>無法確認</span>'));
             const shareBtn = !share.canShare ? '' : `
-                        <button type="button" data-action="share" data-file-id="${esc(file.id)}" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${share.shared === true ? '管理分享' : (share.shared === false ? '分享' : '重試')}">
+                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${share.shared === true ? '管理分享' : (share.shared === false ? '分享' : '重試')}">
                             <i class="fa-solid ${share.shared === true ? 'fa-link' : (share.shared === false ? 'fa-share-nodes' : 'fa-rotate')}"></i><span>${share.shared === true ? '連結' : (share.shared === false ? '分享' : '重試')}</span>
                         </button>`;
             const modifiedDate = new Date(file.modifiedTime).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -200,7 +231,7 @@ export async function renderDashboard() {
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <input type="checkbox" class="dashboard-checkbox rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer shrink-0" data-file-id="${esc(file.id)}" onchange="voyaDrive.onCheckboxChange()">
+                                <input type="checkbox" class="dashboard-checkbox rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer shrink-0" ${voyaSafe.actionAttrs('select-item', { fileId: file.id })}>
                                 <h3 class="font-bold text-slate-800 text-base truncate" title="${displayName}">
                                     <a href="${esc(shareUrl)}" class="hover:text-blue-600 transition-colors cursor-pointer">${displayName}</a>
                                 </h3>
@@ -218,14 +249,14 @@ export async function renderDashboard() {
                             <i class="fa-solid fa-folder-open text-xs"></i>
                             <span>開啟行程</span>
                         </a>
-                        <button type="button" data-action="download" data-file-id="${esc(file.id)}" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="下載 YAML">
+                        <button type="button"${voyaSafe.actionAttrs('download', { fileId: file.id })} class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="下載 YAML">
                             <i class="fa-solid fa-file-code"></i>
                         </button>
-                        <button type="button" data-action="pdf" data-file-id="${esc(file.id)}" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="匯出 PDF">
+                        <button type="button"${voyaSafe.actionAttrs('pdf', { fileId: file.id })} class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="匯出 PDF">
                             <i class="fa-solid fa-file-pdf"></i>
                         </button>
                         ${shareBtn}
-                        <button type="button" data-action="trash" data-file-id="${esc(file.id)}" class="bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="移至垃圾桶">
+                        <button type="button"${voyaSafe.actionAttrs('trash', { fileId: file.id })} class="bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="移至垃圾桶">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </div>
@@ -233,33 +264,6 @@ export async function renderDashboard() {
             `;
         }).join('');
 
-        container.querySelectorAll('button[data-action]').forEach(btn => {
-            const file = filesById.get(btn.getAttribute('data-file-id'));
-            if (!file) return;
-            const action = btn.getAttribute('data-action');
-            btn.addEventListener('click', async () => {
-                if (action === 'download') {
-                    downloadJsonFromDashboard(file.id, file.name);
-                } else if (action === 'pdf') {
-                    exportPdfFromDashboard(file.id);
-                } else if (action === 'share') {
-                    const shared = shareStateFromMeta(file).shared;
-                    await handleShareClick(btn, file.id, shared, (fresh) => {
-                        // 行程頁如果開著同一個行程，也換成重新讀到的狀態
-                        voyaRender.updateShareInfo(file.id, fresh);
-                        renderDashboard();
-                    });
-                } else if (action === 'trash') {
-                    if (!confirm('確定要將此行程移至垃圾桶嗎？可從 Google Drive 垃圾桶還原。')) return;
-                    try {
-                        await deleteItineraryFromDrive(file.id);
-                    } catch (err) {
-                        console.error('移至垃圾桶失敗:', err);
-                        showToast(`移至垃圾桶失敗: ${err.message}`, 'error', 5000);
-                    }
-                }
-            });
-        });
         bindPrivateNotice(container);
         // 初始化批次列狀態
         onCheckboxChange();
@@ -276,7 +280,7 @@ export async function renderDashboard() {
                 <h3 class="font-bold text-slate-800 text-base mb-1">${isAuthError ? 'Google Drive 授權已過期或失效' : '讀取雲端資料夾失敗'}</h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto mb-2">${isAuthError ? '請點擊下方按鈕重新完成 Google 帳號授權連線。' : voyaSafe.escapeHtml(err.message)}</p>
                 <p class="text-[10px] text-amber-600 max-w-md mx-auto mb-4 leading-normal">⚠️ 本專案為開源工具，目前未提交 Google 官方審核。登入時會跳出安全警告。如有疑慮請勿登入；如欲繼續使用，可於警告頁面點選「進階 ➡️ 前往 VoyaGen (不安全)」進行授權。</p>
-                <button onclick="voyaAuth.login()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
+                <button data-action="auth-login" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
                     <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                     重新連結 Google 帳號
                 </button>
@@ -498,3 +502,22 @@ export async function exportSelectedPdf() {
     // 2. 呼叫核心列印 (每個行程獨立彈出)
     await exportItineraryToPdf(itineraries);
 }
+
+// 行程庫畫面的按鈕：index.html 的批次列、卡片勾選與卡片按鈕
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'batch-download': () => downloadSelectedJson(),
+        'batch-export': () => exportSelectedPdf(),
+        'batch-delete': () => deleteSelectedItineraries(),
+        'share': (el) => onCardAction('share', el),
+        'download': (el) => onCardAction('download', el),
+        'pdf': (el) => onCardAction('pdf', el),
+        'trash': (el) => onCardAction('trash', el),
+    },
+    change: {
+        'select-all': (el) => toggleSelectAll(el.checked),
+        'select-item': () => onCheckboxChange(),
+    },
+});
+// END actions
