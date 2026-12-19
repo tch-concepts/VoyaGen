@@ -595,6 +595,9 @@ export const renderItineraryData = (data) => {
         if (itineraryData.meta.route) {
             routeEl.classList.remove('hidden');
             if (dividerEl) dividerEl.classList.remove('hidden');
+        } else {
+            routeEl.classList.add('hidden');
+            if (dividerEl) dividerEl.classList.add('hidden');
         }
     }
     const updateEl = document.getElementById('trip-update');

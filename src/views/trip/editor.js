@@ -9,6 +9,7 @@ import { renderItineraryData } from './trip.js';
 import { voyaDrive } from '../../services/drive.js';
 import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
+import { closeInfoModal, openInfoModal, saveInfoModal } from './info-form.js';
 import { switchDay } from './timeline.js';
 import { reindexDays } from '../../data/itinerary.js';
 import { bindActions, directionParam, itemParams, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
@@ -49,6 +50,8 @@ function toggleEditMode(forceState = null, rerender = true) {
     if (nextState && !requireWritable()) return;
     editModeActive = nextState;
 
+    const infoBtn = document.getElementById('btn-trip-info-toolbar');
+    if (infoBtn) infoBtn.classList.toggle('hidden', !editModeActive);
     const btn = document.getElementById('btn-toggle-edit-mode');
     if (btn) {
         if (editModeActive) {
@@ -431,6 +434,9 @@ export const voyaEditor = {
     addNoteInputRow,
     saveItemModal,
     closeItemEditModal,
+    openInfoModal,
+    saveInfoModal,
+    closeInfoModal,
     moveItem,
     moveItemToDay,
     deleteItem,
@@ -480,6 +486,7 @@ bindActions(document, {
     click: {
         'undo': () => voyaUndoStack.undo(),
         'toggle-edit-mode': () => voyaEditor.toggleEditMode(),
+        'open-info-modal': () => voyaEditor.openInfoModal(),
         'close-item-modal': () => voyaEditor.closeItemEditModal(),
         'save-item-modal': () => voyaEditor.saveItemModal(),
         'add-bullet-row': () => voyaEditor.addBulletInputRow(document.getElementById('modal-edit-bullets-container')),
