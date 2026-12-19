@@ -75,14 +75,14 @@ export const THEME_PALETTES = {
         flight_text: '#553a80', map_hover: '#452f68', subtitle_text: '#e3d8f3', date_text: '#553a80',
         hero_gradient_from: '#110c1f', hero_gradient_via: '#3a2266', hero_gradient_to: '#18122b'
     },
-    // 古都：黑金（金閣寺、漆器、金箔；古典、沉靜。2026-12-19 擁有者選定，與都市對調並提高彩度）
+    // 古都：漆金（金箔、漆器；古典、沉靜。2026-12-19 擁有者選定。色相往紅偏，避免深黃看起來像橄欖色）
     heritage: {
-        primary_dark: '#0c0a05', primary_mid: '#4d3a08', accent_primary: '#a16207', accent_light: '#fde68a',
-        accent_bg: '#fefce8', accent_shadow: 'rgba(161, 98, 7, 0.35)', timeline_border: '#fde68a',
-        btn_gradient_from: '#4d3a08', btn_gradient_to: '#a16207', btn_border: '#4d3a08', btn_shadow: 'rgba(161, 98, 7, 0.25)',
-        milestone_bg_from: '#fefce8', milestone_bg_to: '#fef9c3', milestone_border: '#fde68a', milestone_shadow: 'rgba(161, 98, 7, 0.08)',
-        flight_text: '#854d0e', map_hover: '#713f12', subtitle_text: '#fde68a', date_text: '#854d0e',
-        hero_gradient_from: '#0c0a05', hero_gradient_via: '#4d3a08', hero_gradient_to: '#14110a'
+        primary_dark: '#120a04', primary_mid: '#5a3410', accent_primary: '#9a5b0b', accent_light: '#f6d98f',
+        accent_bg: '#fdf8ef', accent_shadow: 'rgba(154, 91, 11, 0.35)', timeline_border: '#f3dfb4',
+        btn_gradient_from: '#5a3410', btn_gradient_to: '#9a5b0b', btn_border: '#5a3410', btn_shadow: 'rgba(154, 91, 11, 0.25)',
+        milestone_bg_from: '#fdf8ef', milestone_bg_to: '#faefd9', milestone_border: '#f3dfb4', milestone_shadow: 'rgba(154, 91, 11, 0.08)',
+        flight_text: '#7c4708', map_hover: '#5a3410', subtitle_text: '#f6d98f', date_text: '#7c4708',
+        hero_gradient_from: '#120a04', hero_gradient_via: '#5a3410', hero_gradient_to: '#1a1008'
     },
     // 美食：波爾多酒紅（法式餐廳、精緻西點。2026-12-19 擁有者選定，提高彩度）
     food: {
