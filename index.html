@@ -90,7 +90,7 @@
                 <div class="flex items-center gap-2">
                     <!-- 隱藏的檔案選擇器 -->
                     <input type="file" id="local-file-input" accept=".yaml,.yml,.json" multiple class="hidden" data-action="import-files">
-                    <button data-action="import-pick-file" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
+                    <button id="dashboard-import-btn" data-action="import-pick-file" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
                         <i class="fa-solid fa-file-import text-sky-600"></i> 匯入 YAML 行程
                     </button>
                     <button data-action="navigate" data-target="generator" class="hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">

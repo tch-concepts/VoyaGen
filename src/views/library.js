@@ -143,6 +143,8 @@ export async function renderDashboard() {
     const batchBar = document.getElementById('dashboard-batch-bar');
     const loggedIn = voyaAuth.isLoggedIn();
     if (batchBar) batchBar.classList.toggle('hidden', !loggedIn);
+    const importBtn = document.getElementById('dashboard-import-btn');
+    if (importBtn) importBtn.classList.toggle('hidden', !loggedIn);
 
     if (!loggedIn) {
         container.innerHTML = `
