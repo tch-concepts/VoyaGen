@@ -52,6 +52,8 @@ function toggleEditMode(forceState = null, rerender = true) {
 
     const infoBtn = document.getElementById('btn-trip-info-toolbar');
     if (infoBtn) infoBtn.classList.toggle('hidden', !editModeActive);
+    const undoBtn = document.getElementById('btn-undo-toolbar');
+    if (undoBtn) undoBtn.classList.toggle('hidden', !editModeActive);
     const btn = document.getElementById('btn-toggle-edit-mode');
     if (btn) {
         if (editModeActive) {
@@ -459,7 +461,7 @@ export const voyaEditor = {
 export const voyaUndoStack = {
     undo() {
         // 沒確認可寫的檔案不能復原 (也就不會存檔)
-        if (!getWritableFileId() || !voyaAuth.isLoggedIn()) return;
+        if (!editModeActive || !getWritableFileId() || !voyaAuth.isLoggedIn()) return;
         const previousState = undoHistory.popPrevious();
         if (!previousState) return;
         renderItineraryData(previousState);

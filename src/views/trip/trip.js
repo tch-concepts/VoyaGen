@@ -168,7 +168,6 @@ function checkPermissionsAndToggleUI() {
     if (getWritableFileId() && isLogged) {
         // 使用者有登入且載入了自己的 Drive 檔案 -> 顯示 編輯、AI 與 Undo，隱藏複製
         if (btnEdit) btnEdit.classList.remove('hidden');
-        if (btnUndo) btnUndo.classList.remove('hidden');
         if (btnCopy) btnCopy.classList.add('hidden');
     } else {
         // 外部公開連結、預設範本或未登入 -> 隱藏 編輯、AI 與 Undo，顯示副本複製引導
