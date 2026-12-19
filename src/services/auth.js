@@ -3,12 +3,12 @@
  * 處理 Google OAuth 2.0 授權 (Drive.file Scope)
  */
 
-import { VOYA_CONFIG } from './config.js';
-import { voyaSafe } from './sanitize.js';
-import { setTokenProvider } from './session.js';
+import { VOYA_CONFIG } from '../config.js';
+import { voyaSafe } from '../ui/html.js';
+import { setTokenProvider } from './store.js';
 import { voyaDrive } from './drive.js';
-import { voyaRender } from './render.js';
-import { navigateTo } from './router.js';
+import { voyaRender } from '../views/trip/trip.js';
+import { navigateTo } from '../router.js';
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
 let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;

@@ -5,7 +5,7 @@ import fs from 'fs';
 import { createRequire } from 'module';
 
 globalThis.jsyaml = jsyaml;
-const { voyaSafe } = await import('../src/sanitize.js');
+const { voyaSafe } = await import('../src/ui/html.js');
 const { voyaYaml } = await import('../src/data/yaml.js');
 
 const require = createRequire(import.meta.url);

@@ -1,4 +1,4 @@
-import { toPositiveInt, validateItineraryData } from './data/validate.js';
+import { toPositiveInt, validateItineraryData } from '../data/validate.js';
 /**
  * VoyaGen 顯示安全工具
  * 行程檔、Drive 回傳值、AI 回覆都是不可信的資料。要放進 innerHTML 或屬性前，一律先經過這裡。

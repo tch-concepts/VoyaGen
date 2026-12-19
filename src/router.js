@@ -1,5 +1,5 @@
-import { voyaDrive } from './drive.js';
-import { applyTheme, init as initItineraryView } from './render.js';
+import { voyaDrive } from './services/drive.js';
+import { applyTheme, init as initItineraryView } from './views/trip/trip.js';
 
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)

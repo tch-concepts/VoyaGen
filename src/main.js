@@ -3,11 +3,11 @@
 // 但 HTML 裡的行內事件 (onclick 等) 還要靠全域名稱，7e 改成 data-action 後這兩段一起刪。
 // 順序重要：session.js 必須最先被評估 (它建立 window.currentLoadedFileId 存取器，7d 再改成明確的存取函式)。
 
-import './session.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
-import { voyaAuth } from './auth.js';
-import { voyaDrive } from './drive.js';
-import { voyaEditor } from './editor.js';
-import { voyaRender, voyaUndoStack, switchDay } from './render.js';
+import './services/store.js'; // 必須最先被評估：建立 window.currentLoadedFileId 存取器
+import { voyaAuth } from './services/auth.js';
+import { voyaDrive } from './services/drive.js';
+import { voyaEditor } from './views/trip/editor.js';
+import { voyaRender, voyaUndoStack, switchDay } from './views/trip/trip.js';
 import { navigateTo, initRouter } from './router.js';
 
 // BEGIN handler-bridge

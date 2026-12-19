@@ -33,8 +33,8 @@ setGlobal('setInterval', () => 0); // auth.js 載入時會設定逾時檢查，�
 setGlobal('confirm', () => true);
 setGlobal('alert', () => {});
 
-const { voyaAuth } = await import('../src/auth.js');
-const { voyaSession } = await import('../src/session.js');
+const { voyaAuth } = await import('../src/services/auth.js');
+const { voyaSession } = await import('../src/services/store.js');
 
 let loadCount = 0;
 // perm: 第一次 (建檔前確認) 讀資料夾權限時的回應；第二次起 (背景清理) 一律回空清單
@@ -66,7 +66,7 @@ async function load({ perm, onPermRead }) {
         return makeRes(404, () => ({}));
     };
     setGlobal('fetch', fakeFetch);
-    const drive = await import('../src/drive.js?x=' + (++loadCount));
+    const drive = await import('../src/services/drive.js?x=' + (++loadCount));
     const ctx = {
         voyaDrive: drive.voyaDrive,
         removeFolderPublicPermission: drive.removeFolderPublicPermission,

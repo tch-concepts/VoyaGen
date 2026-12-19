@@ -117,6 +117,14 @@ for (const [f, m] of Object.entries(info)) {
 
 // 4. 分層規則：畫面 (views、ui) -> 狀態和對外連線 (services) -> 純資料 (data)，下層不得匯入上層
 //    data 不得匯入 services/ui/views；services 不得匯入 ui/views。
+// 搬家時還沒拆乾淨的既有違規 (只能減少，不能新增)；第 9 步改成單一修改入口時一起清掉
+const LAYER_BASELINE = new Set([
+    'services/auth.js -> ui/html.js',
+    'services/auth.js -> views/trip/trip.js',
+    'services/drive.js -> ui/html.js',
+    'services/drive.js -> views/trip/trip.js',
+]);
+const layerKnown = [];
 const LAYER_RANK = { data: 0, services: 1, ui: 2, views: 2 };
 const layerOf = (rel) => { const top = rel.split('/')[0]; return Object.hasOwn(LAYER_RANK, top) && rel.includes('/') ? top : null; };
 for (const [f, m] of Object.entries(info)) {
@@ -126,8 +134,15 @@ for (const [f, m] of Object.entries(info)) {
         if (!imp.from.startsWith('.')) continue;
         const target = path.relative(srcDir, path.resolve(srcDir, path.dirname(f), imp.from)).split(path.sep).join('/');
         const to = layerOf(target);
-        if (to && LAYER_RANK[to] > LAYER_RANK[from]) problems.push(`src/${f}: 分層規則：${from} 不得匯入 ${to} (${imp.from})`);
+        if (to && LAYER_RANK[to] > LAYER_RANK[from]) {
+            const key = `${f} -> ${target}`;
+            if (LAYER_BASELINE.has(key)) layerKnown.push(key);
+            else problems.push(`src/${f}: 分層規則：${from} 不得匯入 ${to} (${imp.from})`);
+        }
     }
+}
+for (const key of LAYER_BASELINE) {
+    if (!layerKnown.includes(key)) problems.push(`分層規則的已知例外 ${key} 已不存在，請從 LAYER_BASELINE 刪除`);
 }
 
 // 所有模組 export 的名稱 (名稱 -> 來源檔)

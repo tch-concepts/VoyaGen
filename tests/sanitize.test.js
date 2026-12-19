@@ -29,10 +29,10 @@ setGlobal('location', { origin: 'http://localhost', pathname: '/index.html', sea
 setGlobal('addEventListener', () => {});
 setGlobal('setInterval', () => 0); // auth.js 載入時會設定逾時檢查，測試不要被它擋住結束
 
-const { voyaSafe } = await import('../src/sanitize.js');
-const { renderItemHtml } = await import('../src/templates.js');
-const { voyaEditor } = await import('../src/editor.js');
-const { renderItineraryData } = await import('../src/render.js');
+const { voyaSafe } = await import('../src/ui/html.js');
+const { renderItemHtml } = await import('../src/views/trip/timeline.js');
+const { voyaEditor } = await import('../src/views/trip/editor.js');
+const { renderItineraryData } = await import('../src/views/trip/trip.js');
 voyaEditor.isEditMode = () => true;
 renderItineraryData({ meta: { title: 'T' }, days: [1, 2].map(n => ({ day_number: n, day_title: 'D' + n, timeline: [] })) });
 

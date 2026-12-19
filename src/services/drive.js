@@ -2,11 +2,11 @@
  * VoyaGen Google Drive API v3 整合與 Dashboard 模組
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
-import { voyaSafe } from './sanitize.js';
-import { voyaYaml } from './data/yaml.js';
-import { voyaSession } from './session.js';
+import { voyaSafe } from '../ui/html.js';
+import { voyaYaml } from '../data/yaml.js';
+import { voyaSession } from './store.js';
 import { voyaAuth } from './auth.js';
-import { voyaRender, exportItineraryToPdf } from './render.js';
+import { voyaRender, exportItineraryToPdf } from '../views/trip/trip.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
 const FOLDER_MIME = 'application/vnd.google-apps.folder';

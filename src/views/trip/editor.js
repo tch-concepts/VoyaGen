@@ -2,11 +2,11 @@
  * VoyaGen 手動編輯器模組 (Manual Itinerary Editor)
  * 負責視覺化編輯模式切換、Modal 編輯器、順序調整、跨 Day 移動與拖曳
  */
-import { voyaSafe } from './sanitize.js';
-import { voyaSession } from './session.js';
-import { voyaAuth } from './auth.js';
-import { voyaDrive } from './drive.js';
-import { getItineraryData, renderItineraryData, switchDay, voyaUndoStack } from './render.js';
+import { voyaSafe } from '../../ui/html.js';
+import { voyaSession } from '../../services/store.js';
+import { voyaAuth } from '../../services/auth.js';
+import { voyaDrive } from '../../services/drive.js';
+import { getItineraryData, renderItineraryData, switchDay, voyaUndoStack } from './trip.js';
 
 let editModeActive = false;
 let editingTarget = null; // { dayNumber, itemIndex }

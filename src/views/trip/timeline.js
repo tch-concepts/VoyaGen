@@ -1,6 +1,6 @@
-import { voyaSafe } from './sanitize.js';
+import { voyaSafe } from '../../ui/html.js';
 import { voyaEditor } from './editor.js';
-import { getItineraryData } from './render.js';
+import { getItineraryData } from './trip.js';
 
 // 渲染單個行程時間軸項目
 export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
