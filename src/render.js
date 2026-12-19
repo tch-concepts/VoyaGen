@@ -109,28 +109,24 @@ function notSharedError() {
 }
 
 /**
- * 不帶登入憑證，用公開讀取專用的 API 金鑰直接讀 Drive 檔 (沒登入時，或登入後用自己的帳號讀不到時)。
- * 金鑰只能讀「任何人都能看」的檔，且限定本站網址、只限 Drive API。
- * 404、403 (不是限流) 表示這個檔沒有分享；限流、伺服器錯誤、網路中斷不是，讓使用者可以重試。
+ * 不帶任何憑證，透過 GAS 代理讀檔 (沒登入時，或登入後用自己的帳號讀不到時)。
+ * 代理回傳錯誤、或回傳的是網頁 (例如 Google 登入頁)，都表示這個檔沒有分享。
  */
-async function readPublicFile(fileId) {
-    const apiKey = (typeof VOYA_CONFIG !== 'undefined' ? VOYA_CONFIG.DRIVE_API_KEY : '') || '';
-    if (!apiKey) throw notSharedError();
-    const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(url);
-    if (response.status === 403 && await isRateLimited403(response)) {
-        console.warn('Drive 限制請求次數 (HTTP 403)');
-        throw new Error('請求過於頻繁，請稍後再試。');
-    }
-    if (response.status === 403 || response.status === 404) throw notSharedError();
+async function readViaProxy(fileId) {
+    const gasProxyUrl = (typeof VOYA_CONFIG !== 'undefined' ? VOYA_CONFIG.GAS_PROXY_URL : '') || localStorage.getItem('voyagen_gas_proxy_url') || '';
+    if (!gasProxyUrl) throw notSharedError();
+    const response = await fetch(`${gasProxyUrl}?id=${fileId}`);
     if (!response.ok) throw new Error(`HTTP 錯誤: ${response.status}`);
     const text = await response.text();
     if (text.trim().startsWith('<')) throw notSharedError();
+    let parsed;
     try {
-        return window.voyaYaml ? window.voyaYaml.parseYamlOrJson(text) : JSON.parse(text);
+        parsed = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(text) : JSON.parse(text);
     } catch (e) {
         throw notSharedError();
     }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.error) throw notSharedError();
+    return parsed;
 }
 
 // 目前打開的檔：可否改分享設定、有沒有分享 (只有可寫的檔才有)。shared：true / false / null (無法確認)
@@ -769,7 +765,7 @@ async function init(forceReload = false) {
 
         const token = tokenNow;
         let parsed;
-        let viaPublic = false;
+        let viaProxy = false;
 
         if (fileId && token) {
             // 登入：先用自己的憑證走 Drive API。只有 403、404 (例如讀不到別人建立的檔) 才改走沒登入的路
@@ -778,17 +774,17 @@ async function init(forceReload = false) {
             });
             if (isStale()) return;
             if (response.status === 403 && await isRateLimited403(response)) {
-                // 限流或額度：留在 Drive 這條路，請使用者稍後重試，不改用公開讀取金鑰
+                // 限流或額度：留在 Drive 這條路，請使用者稍後重試，不送給代理
                 console.warn('Drive 限制請求次數 (HTTP 403)');
                 throw new Error('請求過於頻繁，請稍後再試。');
             }
             if (isStale()) return;
             if (response.status === 403 || response.status === 404) {
-                viaPublic = true;
-                parsed = await readPublicFile(fileId); // 不帶登入憑證
+                viaProxy = true;
+                parsed = await readViaProxy(fileId); // 不帶憑證
                 if (isStale()) return;
             } else if (!response.ok) {
-                // 401、限流、伺服器錯誤：不改用公開讀取金鑰，顯示可以重試的訊息
+                // 401、限流、伺服器錯誤：不改走代理，顯示可以重試的訊息
                 throw new Error(`HTTP 錯誤: ${response.status}`);
             } else {
                 const rawText = await response.text();
@@ -796,9 +792,9 @@ async function init(forceReload = false) {
                 parsed = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(rawText) : JSON.parse(rawText);
             }
         } else if (fileId) {
-            // 沒登入：用公開讀取金鑰
-            viaPublic = true;
-            parsed = await readPublicFile(fileId);
+            // 沒登入：走代理
+            viaProxy = true;
+            parsed = await readViaProxy(fileId);
             if (isStale()) return;
         } else {
             const response = await fetch(finalUrl, { headers });
@@ -808,6 +804,10 @@ async function init(forceReload = false) {
             if (isStale()) return;
             // 使用 voyaYaml 解析 (無縫相容 JSON 與 YAML)
             parsed = window.voyaYaml ? window.voyaYaml.parseYamlOrJson(rawText) : JSON.parse(rawText);
+        }
+
+        if (parsed && parsed.error) {
+            throw new Error(`GAS 中繼代理錯誤: ${parsed.error}`);
         }
 
         // 相容性拆包
@@ -822,10 +822,10 @@ async function init(forceReload = false) {
         if (invalidMsg) throw new Error(invalidMsg);
 
         // 只有 Drive 明確回報可以編輯，才開啟編輯、AI、復原與存檔
-        // 用公開讀取金鑰讀到的是別人分享的檔：唯讀，不給可寫的 ID
+        // 透過代理讀到的是別人分享的檔：唯讀，不給可寫的 ID
         let writableId = null;
         let shareInfo = null;
-        if (fileId && token && !viaPublic) {
+        if (fileId && token && !viaProxy) {
             const access = await checkDriveAccess(fileId, token);
             if (isStale()) return;
             writableId = access.canEdit ? fileId : null;
