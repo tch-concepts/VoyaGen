@@ -70,13 +70,9 @@ function toggleEditMode(forceState = null, rerender = true) {
         const icon = btn.querySelector('i');
         if (icon) icon.className = editModeActive ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
         if (editModeActive) {
-            btn.classList.add('bg-amber-500', 'text-white', 'border-amber-600', 'ring-2', 'ring-amber-300');
-            btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
             btn.setAttribute('data-tooltip', '離開編輯模式');
             showToast('✏ 已開啟手動編輯模式！點擊景點卡片上方按鈕即可編輯', 'info');
         } else {
-            btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600', 'ring-2', 'ring-amber-300');
-            btn.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
             btn.setAttribute('data-tooltip', '手動編輯模式');
         }
     }

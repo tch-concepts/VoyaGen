@@ -116,7 +116,8 @@ test('側欄結構：固定在右緣、垂直置中、z-40、收起時移出畫�
     assert.ok(!bar.includes(':has('));
     assert.ok(/ inert[ >]/.test(tagOf('viewer-toolbar-panel')));
     const handle = tagOf('btn-toggle-edit-mode');
-    for (const c of ['rounded-full', 'absolute', '-left-5', 'top-1/2', 'w-10', 'h-10', 'hidden']) assert.ok(handle.includes(c), c);
+    // 把手整顆露在面板左側 (-left-11)，用主題按鈕色 (viewer-toolbar-handle)
+    for (const c of ['viewer-toolbar-handle', 'rounded-full', 'absolute', '-left-11', 'top-1/2', 'w-10', 'h-10', 'hidden']) assert.ok(handle.includes(c), c);
     assert.ok(html.includes('fa-chevron-left') && !/ (onclick|onchange)=/.test(html.slice(html.indexOf('id="viewer-toolbar"'), html.indexOf('id="viewer-toolbar"') + 3000)));
 });
 

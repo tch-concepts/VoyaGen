@@ -602,3 +602,14 @@ details summary::-webkit-details-marker { display: none; }
 #viewer-toolbar [data-tooltip]:hover::before {
     transform: translateY(-50%) translateX(0);
 }
+
+/* 右側編輯側欄的圓形把手：整顆露出，用目前主題的按鈕色、白色圖示 (2026-12-19 擁有者選定) */
+.viewer-toolbar-handle {
+    background: linear-gradient(135deg, var(--color-btn-gradient-from), var(--color-btn-gradient-to));
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 4px 12px var(--color-btn-shadow);
+    transition: filter 0.15s ease;
+}
+.viewer-toolbar-handle:hover { filter: brightness(1.12); }
+.viewer-toolbar-handle:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }
