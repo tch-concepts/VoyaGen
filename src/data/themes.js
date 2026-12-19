@@ -66,21 +66,23 @@ export const THEME_PALETTES = {
         flight_text: '#155e75', map_hover: '#164e63', subtitle_text: '#a5f3fc', date_text: '#155e75',
         hero_gradient_from: '#06283d', hero_gradient_via: '#0c4a6e', hero_gradient_to: '#0e3a4a'
     },
+    // 都市：黑金（高樓、精品街，2026-12-19 擁有者選定）
     city: {
-        primary_dark: '#0c0a24', primary_mid: '#312e81', accent_primary: '#4f46e5', accent_light: '#a5b4fc',
-        accent_bg: '#eef2ff', accent_shadow: 'rgba(79, 70, 229, 0.35)', timeline_border: '#c7d2fe',
-        btn_gradient_from: '#312e81', btn_gradient_to: '#4f46e5', btn_border: '#312e81', btn_shadow: 'rgba(79, 70, 229, 0.25)',
-        milestone_bg_from: '#eef2ff', milestone_bg_to: '#e0e7ff', milestone_border: '#c7d2fe', milestone_shadow: 'rgba(79, 70, 229, 0.08)',
-        flight_text: '#4338ca', map_hover: '#3730a3', subtitle_text: '#c7d2fe', date_text: '#4338ca',
-        hero_gradient_from: '#0c0a24', hero_gradient_via: '#312e81', hero_gradient_to: '#1e1b4b'
+        primary_dark: '#0a0a0a', primary_mid: '#3f3420', accent_primary: '#a16207', accent_light: '#fde68a',
+        accent_bg: '#fefce8', accent_shadow: 'rgba(161, 98, 7, 0.35)', timeline_border: '#fde68a',
+        btn_gradient_from: '#3f3420', btn_gradient_to: '#a16207', btn_border: '#3f3420', btn_shadow: 'rgba(161, 98, 7, 0.25)',
+        milestone_bg_from: '#fefce8', milestone_bg_to: '#fef9c3', milestone_border: '#fde68a', milestone_shadow: 'rgba(161, 98, 7, 0.08)',
+        flight_text: '#854d0e', map_hover: '#713f12', subtitle_text: '#fde68a', date_text: '#854d0e',
+        hero_gradient_from: '#0a0a0a', hero_gradient_via: '#3f3420', hero_gradient_to: '#111111'
     },
+    // 古都：古代紫（古典、靜謐，2026-12-19 擁有者選定）
     heritage: {
-        primary_dark: '#1a0b0b', primary_mid: '#7f1d1d', accent_primary: '#b91c1c', accent_light: '#fca5a5',
-        accent_bg: '#fef2f2', accent_shadow: 'rgba(185, 28, 28, 0.35)', timeline_border: '#fecaca',
-        btn_gradient_from: '#7f1d1d', btn_gradient_to: '#b91c1c', btn_border: '#7f1d1d', btn_shadow: 'rgba(185, 28, 28, 0.25)',
-        milestone_bg_from: '#fef2f2', milestone_bg_to: '#fee2e2', milestone_border: '#fecaca', milestone_shadow: 'rgba(185, 28, 28, 0.08)',
-        flight_text: '#991b1b', map_hover: '#7f1d1d', subtitle_text: '#fecaca', date_text: '#991b1b',
-        hero_gradient_from: '#1a0b0b', hero_gradient_via: '#7f1d1d', hero_gradient_to: '#2a1414'
+        primary_dark: '#1a1320', primary_mid: '#3d2a47', accent_primary: '#6b4a7a', accent_light: '#c4a8d0',
+        accent_bg: '#faf6fb', accent_shadow: 'rgba(107, 74, 122, 0.35)', timeline_border: '#e2d4e8',
+        btn_gradient_from: '#3d2a47', btn_gradient_to: '#6b4a7a', btn_border: '#3d2a47', btn_shadow: 'rgba(107, 74, 122, 0.25)',
+        milestone_bg_from: '#faf6fb', milestone_bg_to: '#f3ecf5', milestone_border: '#e2d4e8', milestone_shadow: 'rgba(107, 74, 122, 0.08)',
+        flight_text: '#5a3d68', map_hover: '#4a3156', subtitle_text: '#e4d6ea', date_text: '#5a3d68',
+        hero_gradient_from: '#1a1320', hero_gradient_via: '#3d2a47', hero_gradient_to: '#1f1826'
     },
     food: {
         primary_dark: '#1c140a', primary_mid: '#78350f', accent_primary: '#b45309', accent_light: '#fcd34d',
