@@ -1,6 +1,7 @@
 import { renderDashboard } from './views/library.js';
 import { applyTheme } from './ui/theme.js';
 import { init as initItineraryView } from './views/trip/trip.js';
+import { bindActions } from './ui/actions.js';
 
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)
@@ -89,6 +90,17 @@ function handleHashChange() {
         navigateTo('about');
     }
 }
+
+// 導覽按鈕 (data-target 是路由名稱，navigateTo 對不認得的名稱回到 about) 與頁尾政策連結 (data-page 只收兩個檔名)
+const POLICY_PAGES = ['privacy.html', 'terms.html'];
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'navigate': (el) => { const target = el.getAttribute('data-target'); if (/^[a-z]{1,20}$/.test(target || '')) navigateTo(target); },
+        'open-policy': (el, event) => { event.preventDefault(); const page = el.getAttribute('data-page'); if (POLICY_PAGES.includes(page)) window.open(page, '_blank'); },
+    },
+});
+// END actions
 
 // 初始化路由器
 export function initRouter() {

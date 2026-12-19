@@ -1,7 +1,8 @@
 /**
  * 右上角帳號選單與登入頁的登入狀態畫面。原本在 src/auth.js。
  */
-import { GOOGLE_CLIENT_ID, getUserProfile, initTokenClient, isLoggedIn } from '../services/auth.js';
+import { GOOGLE_CLIENT_ID, getUserProfile, initTokenClient, isLoggedIn, voyaAuth } from '../services/auth.js';
+import { bindActions } from './actions.js';
 import { voyaSafe } from './html.js';
 import { renderDashboard } from '../views/library.js';
 
@@ -89,6 +90,17 @@ document.addEventListener('click', (e) => {
         dropdown.classList.add('hidden');
     }
 });
+
+// 登入、登出與使用者選單按鈕 (index.html 與各畫面字串裡的 data-action)
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'user-menu-toggle': () => handleUserButtonClick(),
+        'auth-login': () => voyaAuth.login(),
+        'auth-logout': () => voyaAuth.logout(),
+    },
+});
+// END actions
 
 // DOM 加載後初始化
 document.addEventListener('DOMContentLoaded', () => {
