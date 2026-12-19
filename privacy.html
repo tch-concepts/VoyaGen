@@ -73,7 +73,7 @@
                     <span>1. 資料的處理方式</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    VoyaGen 本身未設置資料庫，亦未自行架設網站後端。您登入後，行程檔案儲存於您個人的 Google 雲端硬碟。於下列兩種情形，VoyaGen 會以公開讀取專用的金鑰，直接向 Google 雲端硬碟讀取行程（詳見第 5 節）：（一）您未登入而開啟分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時不傳送您的登入憑證，且此金鑰只能讀取已公開的檔案。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。開啟其他網址的行程檔案時，亦不使用此金鑰。本專案的程式碼於 GitHub 開放原始碼，接受公開檢視。
+                    VoyaGen 本身未設置資料庫，亦未自行架設網站後端。您登入後，行程檔案儲存於您個人的 Google 雲端硬碟。於下列兩種情形，VoyaGen 會改由開發者個人帳號的 Google Apps Script 讀取 Google 雲端硬碟中的行程（詳見第 5 節）：（一）您未登入而開啟分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時僅傳送檔案 ID，不傳送您的登入憑證；行程內容僅於讀取成功時經過該程式。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。開啟其他網址的行程檔案時，亦不經過該程式。本專案的程式碼於 GitHub 開放原始碼，接受公開檢視。
                 </p>
             </div>
 
@@ -129,10 +129,10 @@
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-globe text-indigo-600 text-base"></i>
-                    <span>5. 外部服務</span>
+                    <span>5. 外部服務與中繼</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
-                    於下列情形，網頁會以公開讀取專用的金鑰，直接向 Google 雲端硬碟讀取行程：（一）您未登入而開啟 Google 雲端硬碟的分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時不傳送您的登入憑證，且此金鑰只能讀取已公開的檔案。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。
+                    於下列情形，網頁會將檔案 ID 傳送至由開發者個人 Google 帳號部署的 Google Apps Script，由其讀取檔案後，將內容回傳至您的瀏覽器：（一）您未登入而開啟 Google 雲端硬碟的分享連結；（二）您已登入，但 VoyaGen 無法以您的帳號讀取該檔案（即 Google 雲端硬碟回報找不到，或拒絕存取且 VoyaGen 未判定其原因為限流；該檔案也可能是您本人的檔案）。此時僅傳送檔案 ID，不傳送您的登入憑證；行程內容僅於讀取成功時經過此中繼。VoyaGen 判定為限流、伺服器錯誤或網路中斷時，不會改採此方式。此中繼是否留存紀錄，取決於 Google Apps Script 平台及開發者的設定，本政策不就此作出承諾。
                 </p>
                 <p class="text-sm leading-relaxed text-slate-500">
                     分享連結的網址會被本站主機收到。請勿在連結中放入帳號、密碼或其他機密。
