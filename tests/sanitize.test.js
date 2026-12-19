@@ -233,6 +233,12 @@ test('renderItemHtml：dayNum 是整數時才有編輯事件，且只含數字',
     assert.ok(html.includes('data-action="move-item-to-day" data-day="2" data-index="1"'), html);
 });
 
+test('renderItemHtml：編輯模式的項目用 data-action 標記拖曳，沒有任何行內事件屬性', () => {
+    const html = renderItemHtml({ title: 't' }, '', 3, 2);
+    assert.ok(html.includes('draggable="true" data-action="timeline-item" data-day="3" data-index="2"'), html);
+    assert.ok(!/(^|[\s"'])on[a-z]{3,}\s*=/.test(html), html);
+});
+
 test('renderItemHtml：color_theme 不合格時回到預設樣式', () => {
     const html = renderItemHtml({ title: 't' }, 'rose" onmouseover="x', 1, 0);
     assert.ok(!html.includes('onmouseover'), html);

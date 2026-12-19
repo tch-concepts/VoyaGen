@@ -2,7 +2,7 @@
 // 1. 相對匯入的檔案存在；匯入的名稱在對方檔案有 export
 // 2. 沒有「已不是全域」的裸名稱：用到其他模組 export 的名稱卻沒有匯入或自己宣告
 // 4. 分層規則：data 不得匯入 services/ui/views；services 不得匯入 ui/views
-// 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；main.js 的暫時橋接除外）
+// 3. 沒有 window.<模組匯出的名稱> / globalThis.<…>（改成直接匯入；沒有例外，main.js 也不掛 window）
 // 還沒轉成模組的經典腳本（沒有 import / export）略過，但它們的全域名稱不算「已不是全域」。
 import fs from 'fs';
 import path from 'path';
@@ -17,8 +17,6 @@ const { parseSync } = await import(pathToFileURL(require.resolve('rolldown/utils
 
 // 例外：目前沒有。模組匯出的名稱一律直接匯入，不經過 window
 const WINDOW_ALLOWED = new Set();
-// main.js 是暫時橋接，可以讀寫 window
-const BRIDGE_FILES = new Set(['main.js']);
 
 // 瀏覽器內建與 CDN 載入的全域名稱 (Node 沒有的部分)；其他沒宣告的名稱視為漏匯入
 const BROWSER_GLOBALS = new Set([
@@ -159,7 +157,7 @@ for (const [f, m] of Object.entries(info)) {
 
 // 2 + 3. 裸名稱與 window.X
 for (const [f, m] of Object.entries(info)) {
-    if (!m.isModule || BRIDGE_FILES.has(f)) continue;
+    if (!m.isModule) continue;
     const used = new Map(); // 名稱 -> 第一次出現的行
     const declared = new Set();
     const lineOf = (node) => (node.start === undefined ? 0 : m.text.slice(0, node.start).split('\n').length);

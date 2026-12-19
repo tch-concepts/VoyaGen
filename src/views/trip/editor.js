@@ -11,7 +11,7 @@ import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { switchDay } from './timeline.js';
 import { reindexDays } from '../../data/itinerary.js';
-import { bindActions, directionParam, indexParam, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
+import { bindActions, directionParam, itemParams, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
 
 let editModeActive = false;
 
@@ -474,11 +474,7 @@ export const voyaUndoStack = {
 
 // 編輯器的按鈕：工具列 (復原、編輯模式)、項目編輯視窗、時間軸項目的編輯列、天數頁籤的控制。
 // 數字參數 (data-day、data-index、data-direction) 驗證不合格就什麼都不做。
-function itemParams(el) {
-    const day = positiveIntParam(el, 'day');
-    const index = indexParam(el, 'index');
-    return (day === null || index === null) ? null : { day, index };
-}
+
 // BEGIN actions
 bindActions(document, {
     click: {

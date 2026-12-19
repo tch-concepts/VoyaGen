@@ -625,10 +625,10 @@ export const renderItineraryData = (data) => {
                 </div>
             ` : '';
 
-            const dragAttrs = isEdit ? `draggable="true" ondragstart="voyaEditor.handleDayTabDragStart(event, ${dayNo})" ondragend="voyaEditor.handleDayTabDragEnd(event)"` : '';
+            const dragAttrs = isEdit ? `draggable="true"` : '';
 
             return `
-                <button${voyaSafe.actionAttrs('day-tab', { day: dayNo })} id="btn-day${dayNo}" ${dragAttrs} ondragover="event.preventDefault(); this.classList.add('bg-amber-100', 'border-amber-400');" ondragleave="this.classList.remove('bg-amber-100', 'border-amber-400');" ondrop="this.classList.remove('bg-amber-100', 'border-amber-400'); voyaEditor.handleDayTabDrop(event, ${dayNo}); voyaEditor.handleDropOnDay(event, ${dayNo});" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+                <button${voyaSafe.actionAttrs('day-tab', { day: dayNo })} id="btn-day${dayNo}" ${dragAttrs} class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
                     <div class="flex items-center justify-between">
                         <div>
                             Day ${dayNo}
@@ -677,12 +677,35 @@ export const voyaRender = {
 };
 
 // 行程頁的按鈕：左側天數頁籤 (data-day)、工具列的複製與下載
+const DAY_TAB_DROP_CLASSES = ['bg-amber-100', 'border-amber-400'];
 // BEGIN actions
 bindActions(document, {
     click: {
         'day-tab': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) switchDay(day); },
         'copy-to-drive': () => voyaRender.copyCurrentItineraryToMyDrive(),
         'download-yaml': () => voyaRender.downloadCurrentYaml(),
+    },
+    // 天數頁籤的拖曳：編輯模式下拖動頁籤換順序 (draggable)；項目或頁籤放到頁籤上，移到那一天
+    dragstart: {
+        'day-tab': (el, event) => { const day = positiveIntParam(el, 'day'); if (day !== null && el.getAttribute('draggable') === 'true') voyaEditor.handleDayTabDragStart(event, day); },
+    },
+    dragend: {
+        'day-tab': (el, event) => { if (el.getAttribute('draggable') === 'true') voyaEditor.handleDayTabDragEnd(event); },
+    },
+    dragover: {
+        'day-tab': (el, event) => { event.preventDefault(); el.classList.add(...DAY_TAB_DROP_CLASSES); },
+    },
+    dragleave: {
+        'day-tab': (el) => el.classList.remove(...DAY_TAB_DROP_CLASSES),
+    },
+    drop: {
+        'day-tab': (el, event) => {
+            el.classList.remove(...DAY_TAB_DROP_CLASSES);
+            const day = positiveIntParam(el, 'day');
+            if (day === null) return;
+            voyaEditor.handleDayTabDrop(event, day);
+            voyaEditor.handleDropOnDay(event, day);
+        },
     },
 });
 // END actions

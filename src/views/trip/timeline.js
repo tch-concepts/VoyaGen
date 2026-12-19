@@ -2,6 +2,7 @@ import { voyaSafe } from '../../ui/html.js';
 import { toPositiveInt } from '../../data/validate.js';
 import { voyaEditor } from './editor.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
+import { bindActions, itemParams } from '../../ui/actions.js';
 
 // 渲染單個行程時間軸項目
 export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
@@ -99,7 +100,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     }
 
     const baseClass = (colorTheme && colorTheme !== 'amber') ? '' : 'timeline-item';
-    const dragAttrs = isEdit ? `draggable="true" ondragstart="voyaEditor.handleDragStart(event, ${dayNum}, ${itemIdx})" ondragend="voyaEditor.handleDragEnd(event)" ondragover="voyaEditor.handleItemDragOver(event)" ondragleave="voyaEditor.handleItemDragLeave(event)" ondrop="voyaEditor.handleItemDropOnItem(event, ${dayNum}, ${itemIdx})"` : '';
+    const dragAttrs = isEdit ? `draggable="true"${voyaSafe.actionAttrs('timeline-item', { day: dayNum, index: itemIdx })}` : '';
 
     return `
         <div class="${[baseClass, classes].filter(Boolean).join(' ')}" ${dragAttrs}>
@@ -192,3 +193,24 @@ export function toggleTransfers() {
         el.classList.toggle('hidden', !isChecked);
     });
 }
+
+// 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)
+// BEGIN actions
+bindActions(document, {
+    dragstart: {
+        'timeline-item': (el, event) => { const p = itemParams(el); if (p) voyaEditor.handleDragStart(event, p.day, p.index); },
+    },
+    dragend: {
+        'timeline-item': (el, event) => voyaEditor.handleDragEnd(event),
+    },
+    dragover: {
+        'timeline-item': (el, event) => voyaEditor.handleItemDragOver(event),
+    },
+    dragleave: {
+        'timeline-item': (el, event) => voyaEditor.handleItemDragLeave(event),
+    },
+    drop: {
+        'timeline-item': (el, event) => { const p = itemParams(el); if (p) voyaEditor.handleItemDropOnItem(event, p.day, p.index); },
+    },
+});
+// END actions

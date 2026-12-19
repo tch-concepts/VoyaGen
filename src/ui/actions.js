@@ -7,17 +7,28 @@
 import { toPositiveInt } from '../data/validate.js';
 
 // 在 root 上為每種事件各註冊一個委派監聽器 (沒有 document 的環境，例如單元測試，略過)
+// 同一個根元素、同一種事件只裝一個監聽器，各畫面的分派表依註冊順序放在同一份清單裡，
+// 這樣內層元素的處理函式呼叫 event.stopPropagation() 時，外層元素 (可能屬於另一個畫面) 也不會被觸發，和原本的冒泡一樣。
+const listenersByRoot = new WeakMap(); // root -> Map(事件種類 -> 分派表清單)
 export function bindActions(root, tables) {
     if (!root || typeof root.addEventListener !== 'function') return;
+    let byType = listenersByRoot.get(root);
+    if (!byType) { byType = new Map(); listenersByRoot.set(root, byType); }
     for (const [type, table] of Object.entries(tables)) {
-        root.addEventListener(type, (event) => dispatchAction(event, table));
+        let list = byType.get(type);
+        if (!list) {
+            list = [];
+            byType.set(type, list);
+            root.addEventListener(type, (event) => dispatchAction(event, list));
+        }
+        list.push(table);
     }
 }
 
 // 從事件目標往外找 data-action，表裡有的名稱就呼叫。
 // 重現原本行內事件的冒泡：處理函式呼叫 event.stopPropagation() 就不再往外找；
 // event.currentTarget 暫時指向符合的元素 (原本行內事件的 this / currentTarget)。
-export function dispatchAction(event, table) {
+export function dispatchAction(event, tables) {
     let target = event.target;
     if (target && target.nodeType === 3) target = target.parentElement; // 文字節點
     if (!target || typeof target.closest !== 'function') return;
@@ -30,7 +41,8 @@ export function dispatchAction(event, table) {
     try {
         for (let el = target.closest('[data-action]'); el && !stopped; el = el.parentElement ? el.parentElement.closest('[data-action]') : null) {
             const name = el.getAttribute('data-action');
-            if (!Object.prototype.hasOwnProperty.call(table, name)) continue;
+            const table = tables.find(t => Object.prototype.hasOwnProperty.call(t, name));
+            if (!table) continue;
             Object.defineProperty(event, 'currentTarget', { value: el, configurable: true });
             table[name](el, event);
         }
@@ -55,6 +67,13 @@ export function positiveIntParam(el, name) {
 export function indexParam(el, name) {
     const raw = el.getAttribute('data-' + name);
     return (typeof raw === 'string' && /^\d{1,15}$/.test(raw)) ? Number(raw) : null;
+}
+
+// 時間軸項目的 data-day 與 data-index：兩個都合格才回傳 { day, index }，否則 null
+export function itemParams(el) {
+    const day = positiveIntParam(el, 'day');
+    const index = indexParam(el, 'index');
+    return (day === null || index === null) ? null : { day, index };
 }
 
 // 移動方向：只收 -1 或 1
