@@ -102,6 +102,40 @@ function bindPrivateNotice(container) {
 
 // 最近一次畫出來的行程卡片：data-file-id -> Drive 檔案 (只有 ID 格式正確的檔案有卡片)
 let cardFiles = new Map();
+// 每張卡片目前顯示的分享狀態：data-file-id -> { canShare, shared }；分享或停止分享後只更新這張卡片
+let cardShare = new Map();
+
+// 分享狀態 (已分享 / 私人 / 無法確認) 對應的徽章與按鈕外觀
+const SHARE_BADGE_BASE = 'share-badge inline-flex items-center gap-1 text-[10px] font-bold rounded-full px-2 py-0.5 ml-2';
+const SHARE_VIEWS = {
+    shared: { badgeClass: 'text-emerald-700 bg-emerald-50 border border-emerald-200', badgeIcon: 'fa-globe', badgeText: '已分享', tooltip: '管理分享', btnIcon: 'fa-link', btnText: '連結' },
+    private: { badgeClass: 'text-slate-500 bg-slate-50 border border-slate-200', badgeIcon: 'fa-lock', badgeText: '私人', tooltip: '分享', btnIcon: 'fa-share-nodes', btnText: '分享' },
+    unknown: { badgeClass: 'text-amber-700 bg-amber-50 border border-amber-200', badgeIcon: 'fa-circle-question', badgeText: '無法確認', tooltip: '重試', btnIcon: 'fa-rotate', btnText: '重試' },
+};
+const shareView = (share) => SHARE_VIEWS[share.shared === true ? 'shared' : (share.shared === false ? 'private' : 'unknown')];
+
+// 只更新這張卡片的分享徽章與分享按鈕 (原地改節點，其他卡片、勾選與捲動位置都不動)
+function updateCardShare(fileId, state) {
+    if (!isValidDriveId(fileId) || !cardShare.has(fileId) || !state) return;
+    const share = { canShare: !!state.canShare, shared: (state.shared === true || state.shared === false) ? state.shared : null };
+    cardShare.set(fileId, share);
+    const btn = document.querySelector(`#dashboard-list [data-action="share"][data-file-id="${fileId}"]`);
+    if (!btn) return;
+    const card = btn.closest('.bg-white');
+    const badge = card ? card.querySelector('.share-badge') : null;
+    btn.classList.toggle('hidden', !share.canShare);
+    if (badge) badge.classList.toggle('hidden', !share.canShare);
+    const v = shareView(share);
+    btn.setAttribute('data-tooltip', v.tooltip);
+    const icon = btn.querySelector('i');
+    if (icon) icon.className = `fa-solid ${v.btnIcon}`;
+    const label = btn.querySelector('span');
+    if (label) label.textContent = v.btnText;
+    if (badge) {
+        badge.className = `${SHARE_BADGE_BASE} ${v.badgeClass}`;
+        badge.innerHTML = `<i class="fa-solid ${v.badgeIcon}"></i>${v.badgeText}`;
+    }
+}
 
 // 卡片上的按鈕 (下載、PDF、分享、移至垃圾桶)
 async function onCardAction(action, el) {
@@ -113,11 +147,11 @@ async function onCardAction(action, el) {
     } else if (action === 'pdf') {
         exportPdfFromDashboard(file.id);
     } else if (action === 'share') {
-        const shared = shareStateFromMeta(file).shared;
+        const shared = (cardShare.get(file.id) || shareStateFromMeta(file)).shared;
         await handleShareClick(el, file.id, shared, (fresh) => {
             // 行程頁如果開著同一個行程，也換成重新讀到的狀態
             voyaRender.updateShareInfo(file.id, fresh);
-            renderDashboard();
+            updateCardShare(file.id, fresh);
         });
     } else if (action === 'trash') {
         if (!confirm('確定要將此行程移至垃圾桶嗎？可從 Google Drive 垃圾桶還原。')) return;
@@ -210,20 +244,18 @@ export async function renderDashboard() {
         // 按鈕的 data-action 與 data-file-id 由 actionAttrs 跳脫；點擊時用 data-file-id 對回這份清單 (不把檔名或 ID 拼進事件程式)
         const safeFiles = files.filter(file => isValidDriveId(file.id));
         cardFiles = new Map(safeFiles.map(file => [file.id, file]));
+        cardShare = new Map(safeFiles.map(file => { const { canShare, shared } = shareStateFromMeta(file); return [file.id, { canShare, shared }]; }));
         const esc = voyaSafe.escapeHtml;
 
         container.innerHTML = privateNoticeHtml() + safeFiles.map(file => {
             const shareUrl = itineraryShareUrl(file.id);
             const share = shareStateFromMeta(file);
             // 分享狀態與按鈕：只有能改這個檔分享設定的人看得到
-            const shareBadge = !share.canShare ? '' : (share.shared === true
-                ? '<span class="share-badge inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5 ml-2"><i class="fa-solid fa-globe"></i>已分享</span>'
-                : (share.shared === false
-                    ? '<span class="share-badge inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5 ml-2"><i class="fa-solid fa-lock"></i>私人</span>'
-                    : '<span class="share-badge inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 ml-2"><i class="fa-solid fa-circle-question"></i>無法確認</span>'));
+            const v = shareView(share);
+            const shareBadge = !share.canShare ? '' : `<span class="${SHARE_BADGE_BASE} ${v.badgeClass}"><i class="fa-solid ${v.badgeIcon}"></i>${v.badgeText}</span>`;
             const shareBtn = !share.canShare ? '' : `
-                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${share.shared === true ? '管理分享' : (share.shared === false ? '分享' : '重試')}">
-                            <i class="fa-solid ${share.shared === true ? 'fa-link' : (share.shared === false ? 'fa-share-nodes' : 'fa-rotate')}"></i><span>${share.shared === true ? '連結' : (share.shared === false ? '分享' : '重試')}</span>
+                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${v.tooltip}">
+                            <i class="fa-solid ${v.btnIcon}"></i><span>${v.btnText}</span>
                         </button>`;
             const modifiedDate = new Date(file.modifiedTime).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
             const displayName = esc(String(file.name || '').replace(/\.(json|yaml|yml)$/i, ''));
