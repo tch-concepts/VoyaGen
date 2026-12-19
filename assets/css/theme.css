@@ -574,3 +574,26 @@ details summary::-webkit-details-marker { display: none; }
     opacity: 1;
     transform: translateY(-50%) translateX(0);
 }
+
+/* 行程頁右側浮動工具列：提示改為向左彈出 (data-tooltip 由 JS 動態更新，故以容器範圍覆寫) */
+#viewer-toolbar [data-tooltip]::before {
+    bottom: auto;
+    left: auto;
+    top: 50%;
+    right: 100%;
+    transform: translateY(-50%) translateX(-2px);
+    border-color: transparent transparent transparent rgba(15, 23, 42, 0.92);
+}
+
+#viewer-toolbar [data-tooltip]::after {
+    bottom: auto;
+    left: auto;
+    top: 50%;
+    right: calc(100% + 7px);
+    transform: translateY(-50%) translateX(-4px);
+}
+
+#viewer-toolbar [data-tooltip]:hover::after,
+#viewer-toolbar [data-tooltip]:hover::before {
+    transform: translateY(-50%) translateX(0);
+}
