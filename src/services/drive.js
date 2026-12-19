@@ -609,28 +609,25 @@ function notSharedError() {
 }
 
 /**
- * 不帶登入憑證，用公開讀取專用的 API 金鑰直接讀 Drive 檔 (沒登入時，或登入後用自己的帳號讀不到時)。
- * 金鑰只能讀「任何人都能看」的檔，且限定本站網址、只限 Drive API。
- * 404、403 (不是限流) 表示這個檔沒有分享；限流、伺服器錯誤、網路中斷不是，讓使用者可以重試。
+ * 不帶任何憑證，透過 GAS 代理讀檔 (沒登入時，或登入後用自己的帳號讀不到時)。
+ * 不用 API 金鑰直接下載：Drive 會擋外部的直接下載 (回 403 的阻擋頁，沒有跨站標頭)，2026-12-19 實測。
+ * 代理回傳錯誤、或回傳的是網頁 (例如 Google 登入頁)，都表示這個檔沒有分享。
  */
-export async function readPublicFile(fileId) {
-    const apiKey = VOYA_CONFIG.DRIVE_API_KEY || '';
-    if (!apiKey) throw notSharedError();
-    const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(url);
-    if (response.status === 403 && await isRateLimited403(response)) {
-        console.warn('Drive 限制請求次數 (HTTP 403)');
-        throw new Error('請求過於頻繁，請稍後再試。');
-    }
-    if (response.status === 403 || response.status === 404) throw notSharedError();
+export async function readViaProxy(fileId) {
+    const gasProxyUrl = VOYA_CONFIG.GAS_PROXY_URL || localStorage.getItem('voyagen_gas_proxy_url') || '';
+    if (!gasProxyUrl) throw notSharedError();
+    const response = await fetch(`${gasProxyUrl}?id=${fileId}`);
     if (!response.ok) throw new Error(`HTTP 錯誤: ${response.status}`);
     const text = await response.text();
     if (text.trim().startsWith('<')) throw notSharedError();
+    let parsed;
     try {
-        return voyaYaml.parseYamlOrJson(text);
+        parsed = voyaYaml.parseYamlOrJson(text);
     } catch (e) {
         throw notSharedError();
     }
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.error) throw notSharedError();
+    return parsed;
 }
 
 // Drive 回 403 時讀錯誤原因：限流、額度類的原因不是「沒有權限」
