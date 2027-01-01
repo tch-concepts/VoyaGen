@@ -253,7 +253,8 @@ input[type="number"] {
 }
 
 /* 自訂 Toggle 開關主題色 */
-#transfer-toggle:checked + .toggle-slider {
+#transfer-toggle:checked + .toggle-slider,
+#edit-mode-toggle:checked + .toggle-slider {
     background-color: var(--color-accent-primary) !important;
 }
 
@@ -582,41 +583,21 @@ details summary::-webkit-details-marker { display: none; }
     transform: translateY(-50%) translateX(0);
 }
 
-/* 行程頁右側浮動工具列：提示改為向左彈出 (data-tooltip 由 JS 動態更新，故以容器範圍覆寫) */
-/* 把手要貼在側欄左緣：蓋過上面 [data-tooltip] 的 position: relative */
-#viewer-toolbar > [data-tooltip] {
-    position: absolute;
-}
-
-#viewer-toolbar [data-tooltip]::before {
+/* 行程頁頂部固定工具列：緊貼導覽列下方，提示改為向下彈出 (向上會被導覽列蓋住；data-tooltip 由 JS 動態更新，故以容器範圍覆寫) */
+#viewer-bar [data-tooltip]::before {
     bottom: auto;
-    left: auto;
-    top: 50%;
-    right: 100%;
-    transform: translateY(-50%) translateX(-2px);
-    border-color: transparent transparent transparent rgba(15, 23, 42, 0.92);
+    top: 100%;
+    transform: translateX(-50%) translateY(2px);
+    border-color: transparent transparent rgba(15, 23, 42, 0.92) transparent;
 }
 
-#viewer-toolbar [data-tooltip]::after {
+#viewer-bar [data-tooltip]::after {
     bottom: auto;
-    left: auto;
-    top: 50%;
-    right: calc(100% + 7px);
-    transform: translateY(-50%) translateX(-4px);
+    top: calc(100% + 7px);
+    transform: translateX(-50%) translateY(-4px);
 }
 
-#viewer-toolbar [data-tooltip]:hover::after,
-#viewer-toolbar [data-tooltip]:hover::before {
-    transform: translateY(-50%) translateX(0);
+#viewer-bar [data-tooltip]:hover::after,
+#viewer-bar [data-tooltip]:hover::before {
+    transform: translateX(-50%) translateY(0);
 }
-
-/* 右側編輯側欄的圓形把手：整顆露出，用目前主題的按鈕色、白色圖示 (2026-12-19 擁有者選定) */
-.viewer-toolbar-handle {
-    background: linear-gradient(135deg, var(--color-btn-gradient-from), var(--color-btn-gradient-to));
-    color: #ffffff;
-    border: none;
-    box-shadow: 0 4px 12px var(--color-btn-shadow);
-    transition: filter 0.15s ease;
-}
-.viewer-toolbar-handle:hover { filter: brightness(1.12); }
-.viewer-toolbar-handle:focus-visible { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; }

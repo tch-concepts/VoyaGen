@@ -1,7 +1,7 @@
 import assert from 'assert';
 import fs from 'fs';
 
-// 假的瀏覽器環境：只做到編輯器會碰的元素 (四顆編輯按鈕、兩個視窗)，驗證收合／展開與快捷鍵。
+// 假的瀏覽器環境：只做到編輯器會碰的元素 (編輯開關、三顆編輯按鈕、兩個視窗)，驗證顯示規則與快捷鍵。
 function setGlobal(name, value) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
@@ -10,6 +10,7 @@ function fakeEl(hidden = true, initial = []) {
     const attrs = {};
     const icon = { className: '' };
     return {
+        checked: false,
         icon,
         querySelector: sel => (sel === 'i' ? icon : null),
         removeAttribute: k => { delete attrs[k]; },
@@ -26,16 +27,15 @@ function fakeEl(hidden = true, initial = []) {
     };
 }
 const els = {
-    'viewer-toolbar': fakeEl(false, ['translate-x-full']),
-    'viewer-toolbar-panel': fakeEl(false),
     'btn-toggle-edit-mode': fakeEl(true),
+    'edit-mode-toggle': fakeEl(false),
+    'save-status': fakeEl(true),
     'btn-undo-toolbar': fakeEl(),
     'btn-redo-toolbar': fakeEl(),
     'btn-trip-info-toolbar': fakeEl(),
     'item-edit-modal': fakeEl(),
     'info-edit-modal': fakeEl()
 };
-els['viewer-toolbar-panel'].setAttribute('inert', '');
 const listeners = {};
 const stubDoc = {
     getElementById: id => els[id] || null,
@@ -98,49 +98,70 @@ function key(opts, target = {}) {
 const input = { closest: sel => (sel.includes('input') ? {} : null) };
 const plain = { closest: () => null };
 
-// index.html：面板內的按鈕只有圖示、沒有文字
+// index.html：頂部工具列
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const tagOf = id => html.match(new RegExp('<[a-z]+ id="' + id + '"[^>]*>'))[0];
-const panel = html.slice(html.indexOf('id="viewer-toolbar-panel"'), html.indexOf('</div>', html.indexOf('id="viewer-toolbar-panel"')));
+const tagOf = id => html.match(new RegExp('<[a-z]+ [^>]*id="' + id + '"[^>]*>'))[0];
+const barStart = html.indexOf('id="viewer-bar"');
+const bar = html.slice(barStart, html.indexOf('<!-- Main Container -->'));
 
-test('面板內是三顆圖示按鈕，都只有圖示沒有文字 (另有存檔狀態文字)', () => {
-    // 存檔狀態 (#save-status) 是文字按鈕，不算圖示按鈕
-    const buttons = [...panel.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].filter(m => !m[0].includes('id="save-status"'));
-    assert.strictEqual(buttons.length, 3);
-    for (const [, inner] of buttons) assert.strictEqual(inner.replace(/<i [^>]*><\/i>/g, '').trim(), '');
-    assert.ok(panel.includes('data-tooltip="重做 (Redo)"') && panel.includes('fa-rotate-right'));
+test('頂部工具列：在導覽列下方固定 (sticky top-16)，列印隱藏，比導覽列低一層', () => {
+    const tag = tagOf('viewer-bar');
+    for (const c of ['sticky', 'top-16', 'z-40', 'print:hidden']) assert.ok(tag.includes(c), c);
+    assert.ok(html.includes('sticky top-0 z-50')); // 導覽列
 });
 
-test('側欄結構：固定在右緣、垂直置中、z-40、收起時移出畫面、有動畫與減少動態設定、面板預設 inert', () => {
-    const bar = tagOf('viewer-toolbar');
-    for (const c of ['fixed', 'right-0', 'top-1/2', '-translate-y-1/2', 'translate-x-full', 'z-40', 'transition-transform', 'duration-300', 'ease-in-out', 'motion-reduce:transition-none']) assert.ok(bar.includes(c), c);
-    assert.ok(!bar.includes(':has('));
-    assert.ok(/ inert[ >]/.test(tagOf('viewer-toolbar-panel')));
-    const handle = tagOf('btn-toggle-edit-mode');
-    // 把手一半疊在面板上 (-left-4，寬 w-8)，用主題按鈕色 (viewer-toolbar-handle)；面板按鈕比把手大
-    for (const c of ['viewer-toolbar-handle', 'rounded-full', 'absolute', '-left-4', 'top-1/2', 'w-8', 'h-8', 'hidden']) assert.ok(handle.includes(c), c);
-    assert.ok(html.includes('fa-chevron-left') && !/ (onclick|onchange)=/.test(html.slice(html.indexOf('id="viewer-toolbar"'), html.indexOf('id="viewer-toolbar"') + 3000)));
+test('頂部工具列：下載、匯出 PDF、分享、複製、顯示交通、編輯開關、復原、重做、行程資訊、存檔狀態都在同一排', () => {
+    for (const id of ['transfer-toggle', 'btn-toggle-edit-mode', 'edit-mode-toggle', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-trip-info-toolbar', 'save-status',
+        'btn-download-yaml-toolbar', 'btn-export-pdf-toolbar', 'btn-share-toolbar', 'btn-copy-to-drive-toolbar']) assert.ok(bar.includes(`id="${id}"`), id);
+    assert.ok(!/ (onclick|onchange)=/.test(bar));
 });
 
-test('非可寫行程：沒有把手，按切換也打不開', () => {
+test('編輯開關：左右滑動開關 (同「顯示交通」的樣式)，文字「編輯」，提示「進入編輯模式」，事件用 data-action', () => {
+    const label = tagOf('btn-toggle-edit-mode');
+    assert.ok(label.includes('data-tooltip="進入編輯模式"') && label.includes('hidden'));
+    const input = tagOf('edit-mode-toggle');
+    assert.ok(input.includes('type="checkbox"') && input.includes('data-action="toggle-edit-mode"'));
+    const edit = bar.slice(bar.indexOf('id="btn-toggle-edit-mode"'), bar.indexOf('<!-- 編輯模式才顯示'));
+    assert.ok(edit.includes('toggle-slider') && edit.includes('>編輯</span>'));
+});
+
+test('復原、重做、行程資訊：圖示按鈕，只有圖示沒有文字', () => {
+    for (const id of ['btn-undo-toolbar', 'btn-redo-toolbar', 'btn-trip-info-toolbar']) {
+        const m = bar.match(new RegExp('<button id="' + id + '"[^>]*>([\\s\\S]*?)</button>'));
+        assert.ok(m, id);
+        assert.strictEqual(m[1].replace(/<i [^>]*><\/i>/g, '').trim(), '', id);
+    }
+    assert.ok(bar.includes('data-tooltip="重做 (Redo)"') && bar.includes('fa-rotate-right'));
+    assert.ok(/id="btn-undo-toolbar" data-action="undo" disabled/.test(bar) && /id="btn-redo-toolbar" data-action="redo" disabled/.test(bar));
+});
+
+test('右側浮動側欄與圓形把手已移除 (HTML、CSS、程式都沒有)', () => {
+    assert.ok(!html.includes('id="viewer-toolbar"') && !html.includes('viewer-toolbar-panel') && !html.includes('viewer-toolbar-handle'));
+    const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    assert.ok(!css.includes('viewer-toolbar'));
+    const editorSrc = fs.readFileSync(new URL('../src/views/trip/editor.js', import.meta.url), 'utf8');
+    assert.ok(!editorSrc.includes('viewer-toolbar') && !editorSrc.includes('translate-x-full'));
+});
+test('非可寫行程：沒有編輯開關，硬要打開也打不開，開關彈回', () => {
     setItineraryData({ days: [] });
     setWritableFileId(null);
     voyaRender.checkPermissionsAndToggleUI();
     assert.ok(els['btn-toggle-edit-mode'].classList.contains('hidden'));
+    els['edit-mode-toggle'].checked = true;
     voyaEditor.toggleEditMode(true, false);
     assert.ok(!voyaEditor.isEditMode());
-    assert.ok(els['viewer-toolbar'].classList.contains('translate-x-full'));
+    assert.strictEqual(els['edit-mode-toggle'].checked, false);
 });
 
-test('可寫行程：有把手，圖示 chevron-left，面板 inert', () => {
+test('可寫行程：顯示編輯開關，提示「進入編輯模式」', () => {
     setItineraryData({ days: [] });
     setWritableFileId('file-1');
     voyaRender.checkPermissionsAndToggleUI();
     assert.ok(!els['btn-toggle-edit-mode'].classList.contains('hidden'));
-    assert.ok(els['viewer-toolbar-panel'].hasAttribute('inert'));
+    assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), undefined); // 尚未切換過：用 HTML 裡的原始提示
 });
 
-test('收合時只有切換鈕', () => {
+test('沒進入編輯模式時只有切換鈕', () => {
     assert.deepStrictEqual(visible(), ['btn-toggle-edit-mode']);
 });
 
@@ -150,13 +171,11 @@ test('不是編輯模式：Ctrl+Z / Ctrl+Y 不作用、不攔截', () => {
     assert.deepStrictEqual(calls, []);
 });
 
-test('進入編輯模式：展開為四顆按鈕、提示為「離開編輯模式」', () => {
+test('進入編輯模式：同一排多出復原、重做、行程資訊，提示為「離開編輯模式」，開關打開', () => {
     voyaEditor.toggleEditMode(true, false);
     assert.deepStrictEqual(visible(), editIds);
     assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '離開編輯模式');
-    assert.ok(!els['viewer-toolbar'].classList.contains('translate-x-full'));
-    assert.ok(!els['viewer-toolbar-panel'].hasAttribute('inert'));
-    assert.strictEqual(els['btn-toggle-edit-mode'].icon.className, 'fa-solid fa-chevron-right');
+    assert.strictEqual(els['edit-mode-toggle'].checked, true);
 });
 
 test('編輯模式：Ctrl+Z 復原、Ctrl+Y / Ctrl+Shift+Z 重做，並 preventDefault', () => {
@@ -204,13 +223,11 @@ test('keydown 監聽器有註冊在 document 上', () => {
     assert.ok((listeners.keydown || []).includes(handleEditShortcut));
 });
 
-test('離開編輯模式：收合回只有切換鈕，快捷鍵不作用', () => {
+test('離開編輯模式：復原、重做、行程資訊收起，提示回「進入編輯模式」，快捷鍵不作用', () => {
     voyaEditor.toggleEditMode(false, false);
     assert.deepStrictEqual(visible(), ['btn-toggle-edit-mode']);
-    assert.ok(els['viewer-toolbar'].classList.contains('translate-x-full'));
-    assert.ok(els['viewer-toolbar-panel'].hasAttribute('inert'));
-    assert.strictEqual(els['btn-toggle-edit-mode'].icon.className, 'fa-solid fa-chevron-left');
-    assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '手動編輯模式');
+    assert.strictEqual(els['edit-mode-toggle'].checked, false);
+    assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '進入編輯模式');
     calls.length = 0;
     assert.strictEqual(key({ key: 'z' }, plain), false);
     assert.deepStrictEqual(calls, []);

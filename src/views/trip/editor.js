@@ -52,7 +52,11 @@ export function requireWritable() {
  */
 function toggleEditMode(forceState = null, rerender = true) {
     const nextState = (forceState !== null) ? forceState : !editModeActive;
-    if (nextState && !requireWritable()) return;
+    if (nextState && !requireWritable()) {
+        const toggle = document.getElementById('edit-mode-toggle');
+        if (toggle) toggle.checked = false; // 開關彈回去
+        return;
+    }
     editModeActive = nextState;
 
     const infoBtn = document.getElementById('btn-trip-info-toolbar');
@@ -64,26 +68,14 @@ function toggleEditMode(forceState = null, rerender = true) {
     document.querySelectorAll('[data-action="edit-header"]').forEach(el => {
         HEADER_EDIT_CLASSES.forEach(c => el.classList.toggle(c, editModeActive));
     });
-    // 側欄：打開時滑出、面板可聚焦；收起時移出畫面、面板 inert (按鈕不能被 Tab 聚焦)
-    const drawer = document.getElementById('viewer-toolbar');
-    if (drawer) drawer.classList.toggle('translate-x-full', !editModeActive);
-    const panel = document.getElementById('viewer-toolbar-panel');
-    if (panel) {
-        panel.classList.toggle('shadow-lg', editModeActive);
-        if (editModeActive) panel.removeAttribute('inert');
-        else panel.setAttribute('inert', '');
-    }
+    // 編輯開關 (頂部工具列)：開關狀態和編輯模式保持一致 (沒打開成功時會彈回去)，提示隨狀態換字
     const btn = document.getElementById('btn-toggle-edit-mode');
+    const toggle = document.getElementById('edit-mode-toggle');
+    if (toggle) toggle.checked = editModeActive;
     setSaveStatusVisible(editModeActive);
     if (btn) {
-        const icon = btn.querySelector('i');
-        if (icon) icon.className = editModeActive ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
-        if (editModeActive) {
-            btn.setAttribute('data-tooltip', '離開編輯模式');
-            showToast('✏ 已開啟編輯模式', 'info');
-        } else {
-            btn.setAttribute('data-tooltip', '手動編輯模式');
-        }
+        btn.setAttribute('data-tooltip', editModeActive ? '離開編輯模式' : '進入編輯模式');
+        if (editModeActive) showToast('✏ 已開啟編輯模式', 'info');
     }
 
     // 重繪當前行程檢視
@@ -559,7 +551,6 @@ bindActions(document, {
     click: {
         'undo': () => voyaUndoStack.undo(),
         'redo': () => voyaUndoStack.redo(),
-        'toggle-edit-mode': () => voyaEditor.toggleEditMode(),
         'open-info-modal': () => voyaEditor.openInfoModal(),
         'edit-header': () => voyaEditor.handleHeaderClick(),
         'edit-day-title': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.handleDayTitleClick(day); },
@@ -576,6 +567,7 @@ bindActions(document, {
         'delete-day': (el, event) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.deleteDay(day, event); },
     },
     change: {
+        'toggle-edit-mode': (el) => voyaEditor.toggleEditMode(!!el.checked),
         'move-item-to-day': (el) => { const p = itemParams(el); const to = parsePositiveInt(el.value); if (p && to !== null) voyaEditor.moveItemToDay(p.day, p.index, to); },
     },
 });
