@@ -66,10 +66,4 @@ export function applyTheme(rawTheme) {
         root.style.setProperty(cssVar, voyaSafe.safeCssColor(val) || '#475569');
     }
 
-    const faviconColor = accentPrimary;
-    const faviconEl = document.getElementById("favicon");
-    if (faviconEl) {
-        const svgContent = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='${encodeURIComponent(faviconColor)}'/><path d='M16 2 A14 14 0 0 0 2 16 A14 14 0 0 0 16 30 A14 14 0 0 0 30 16 A14 14 0 0 0 16 2 Z' fill='none' stroke='white' stroke-width='1.5' opacity='0.3'/><path d='M16 2 Q22 16 16 30 Q10 16 16 2' fill='none' stroke='white' stroke-width='1.5' opacity='0.4'/><path d='M2 16 H30' fill='none' stroke='white' stroke-width='1.5' opacity='0.4'/><path d='M12 18 L24 8 L20 22 L16 19 L12 18 Z M16 19 L24 8 L12 18 Z' fill='white'/></svg>`;
-        faviconEl.href = `data:image/svg+xml,${svgContent}`;
-    }
 }
