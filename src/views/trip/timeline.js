@@ -114,10 +114,12 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     }
 
     const baseClass = (colorTheme && colorTheme !== 'amber') ? '' : 'timeline-item';
+    // 編輯模式：整張卡片可以點 (開編輯視窗)，滑過時顯示手形游標與淡淡的外框
+    const editCardClass = isEdit ? 'cursor-pointer hover:ring-2 hover:ring-amber-300' : '';
     const dragAttrs = isEdit ? `draggable="true"${voyaSafe.actionAttrs('timeline-item', { day: dayNum, index: itemIdx })}` : '';
 
     return `
-        <div class="${[baseClass, classes].filter(Boolean).join(' ')}" ${dragAttrs}>
+        <div class="${[baseClass, classes, editCardClass].filter(Boolean).join(' ')}" ${dragAttrs}>
             ${editBarHtml}
             <div class="${dotClass}"></div>
             ${timeHtml}
@@ -176,11 +178,16 @@ export function switchDay(dayNum) {
         `;
     }
 
+    // 編輯模式：當日標題可以點 (開當日視窗)
+    const dayTitleAttrs = voyaEditor.isEditMode() ? voyaSafe.actionAttrs('edit-day-title', { day: dayNum }) : '';
+    const dayTitleClass = voyaEditor.isEditMode()
+        ? 'text-2xl font-black text-indigo-900 tracking-tight cursor-pointer rounded-lg hover:bg-slate-100'
+        : 'text-2xl font-black text-indigo-900 tracking-tight';
     const dayHeaderHtml = `
         <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
             <div>
                 <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(formatDayLabel(itineraryData.meta && itineraryData.meta.start_date, dayNum - 1))}</div>
-                <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
+                <h2${dayTitleAttrs} class="${dayTitleClass}">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
             </div>
         </div>
     `;
@@ -208,9 +215,12 @@ export function toggleTransfers() {
     });
 }
 
-// 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)
+// 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)，以及點卡片開編輯視窗
 // BEGIN actions
 bindActions(document, {
+    click: {
+        'timeline-item': (el, event) => voyaEditor.handleItemCardClick(el, event),
+    },
     dragstart: {
         'timeline-item': (el, event) => { const p = itemParams(el); if (p) voyaEditor.handleDragStart(event, p.day, p.index); },
     },

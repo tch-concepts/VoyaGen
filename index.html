@@ -270,13 +270,13 @@
                 <div class="absolute bottom-8 left-1/4 w-2 h-2 bg-white/20 rounded-full blur-sm"></div>
 
                 <div class="max-w-5xl mx-auto px-4 py-10 relative z-10 text-center md:text-left">
-                    <p id="trip-subtitle" class="font-bold tracking-widest text-sm md:text-base mb-2">✦ 旅遊行程 ✦</p>
-                    <h1 id="trip-title" class="text-3xl md:text-5xl font-black mb-4 tracking-wide leading-tight">加載中...</h1>
+                    <p id="trip-subtitle" data-action="edit-header" class="font-bold tracking-widest text-sm md:text-base mb-2">✦ 旅遊行程 ✦</p>
+                    <h1 id="trip-title" data-action="edit-header" class="text-3xl md:text-5xl font-black mb-4 tracking-wide leading-tight">加載中...</h1>
                     <div class="flex flex-col md:flex-row items-center justify-center md:justify-between gap-3 mt-4">
                         <p class="text-base md:text-lg font-medium opacity-90 flex flex-col md:flex-row items-center justify-center md:justify-start gap-3 md:gap-4">
-                            <span id="trip-date" class="bg-white/10 border border-white/20 px-3 py-1 rounded-full text-sm shadow-sm backdrop-blur-sm">--/-- - --/--</span>
+                            <span id="trip-date" data-action="edit-header" class="bg-white/10 border border-white/20 px-3 py-1 rounded-full text-sm shadow-sm backdrop-blur-sm">--/-- - --/--</span>
                             <span id="trip-divider" class="hidden md:inline opacity-40">|</span>
-                            <span id="trip-route"></span>
+                            <span id="trip-route" data-action="edit-header"></span>
                         </p>
                         <span id="trip-update" class="text-xs font-normal tracking-wide opacity-50">最後更新：--</span>
                     </div>
@@ -458,6 +458,37 @@
                     取消
                 </button>
                 <button data-action="save-item-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
+                    儲存修改
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 當日標題 Modal (Day Title Modal) -->
+    <div id="day-edit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-day text-sky-400"></i>
+                    <span id="modal-day-heading"></span>
+                </h3>
+                <button data-action="close-day-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-xs">
+                <div>
+                    <label for="modal-day-title" class="block font-bold text-slate-700 mb-1">標題</label>
+                    <input type="text" id="modal-day-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+            </div>
+
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button data-action="close-day-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
+                    取消
+                </button>
+                <button data-action="save-day-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
                     儲存修改
                 </button>
             </div>

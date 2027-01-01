@@ -10,6 +10,7 @@ import { voyaDrive } from '../../services/drive.js';
 import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { closeInfoModal, openInfoModal, saveInfoModal } from './info-form.js';
+import { closeDayModal, openDayModal, saveDayModal } from './day-form.js';
 import { switchDay } from './timeline.js';
 import { todayText } from '../../data/itinerary.js';
 import { unscheduleItem } from '../../data/time.js';
@@ -18,6 +19,9 @@ import { bindActions, directionParam, itemParams, parsePositiveInt, positiveIntP
 let editModeActive = false;
 
 let draggedItemInfo = null; // { dayNumber, itemIndex }
+
+// 編輯模式下，頂部標題區可以點 (點了開行程資訊視窗)：滑過時的手形游標與淡淡的底色
+const HEADER_EDIT_CLASSES = ['cursor-pointer', 'rounded-lg', 'hover:bg-white/10'];
 
 /**
  * 檢查是否為手動編輯模式
@@ -57,6 +61,9 @@ function toggleEditMode(forceState = null, rerender = true) {
     if (undoBtn) undoBtn.classList.toggle('hidden', !editModeActive);
     const redoBtn = document.getElementById('btn-redo-toolbar');
     if (redoBtn) redoBtn.classList.toggle('hidden', !editModeActive);
+    document.querySelectorAll('[data-action="edit-header"]').forEach(el => {
+        HEADER_EDIT_CLASSES.forEach(c => el.classList.toggle(c, editModeActive));
+    });
     // 側欄：打開時滑出、面板可聚焦；收起時移出畫面、面板 inert (按鈕不能被 Tab 聚焦)
     const drawer = document.getElementById('viewer-toolbar');
     if (drawer) drawer.classList.toggle('translate-x-full', !editModeActive);
@@ -85,6 +92,33 @@ function toggleEditMode(forceState = null, rerender = true) {
             renderItineraryData(data);
         }
     }
+}
+
+// 編輯模式下點頂部標題區：開行程資訊視窗；非編輯模式不作用
+function handleHeaderClick() {
+    if (!editModeActive) return;
+    openInfoModal();
+}
+
+// 編輯模式下點當日標題：開當日視窗
+function handleDayTitleClick(dayNumber) {
+    if (!editModeActive) return;
+    openDayModal(dayNumber);
+}
+
+// 編輯模式下點項目卡片：開項目編輯視窗 (和「編輯」按鈕相同)。
+// 拖曳中不開；點到卡片內的按鈕、選單、連結、輸入元件時只做那個元素自己的事；正在選取文字時不開。
+function handleItemCardClick(el, event) {
+    if (!editModeActive || draggedItemInfo) return;
+    const target = event && event.target;
+    if (target && typeof target.closest === 'function') {
+        const inner = target.closest('button, select, option, a, input, textarea, label');
+        if (inner && el.contains(inner)) return;
+    }
+    const selection = (typeof window.getSelection === 'function') ? window.getSelection() : null;
+    if (selection && String(selection).length > 0) return;
+    const p = itemParams(el);
+    if (p) openItemEditModal(p.day, p.index);
 }
 
 /**
@@ -448,6 +482,12 @@ export const voyaEditor = {
     openInfoModal,
     saveInfoModal,
     closeInfoModal,
+    openDayModal,
+    saveDayModal,
+    closeDayModal,
+    handleHeaderClick,
+    handleDayTitleClick,
+    handleItemCardClick,
     moveItem,
     moveItemToDay,
     deleteItem,
@@ -513,7 +553,7 @@ export function handleEditShortcut(event) {
     const target = event.target;
     if (target && typeof target.closest === 'function' && target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     if (target && target.isContentEditable) return;
-    for (const id of ['item-edit-modal', 'info-edit-modal']) {
+    for (const id of ['item-edit-modal', 'info-edit-modal', 'day-edit-modal']) {
         const modal = document.getElementById(id);
         if (modal && !modal.classList.contains('hidden')) return;
     }
@@ -532,6 +572,8 @@ bindActions(document, {
         'redo': () => voyaUndoStack.redo(),
         'toggle-edit-mode': () => voyaEditor.toggleEditMode(),
         'open-info-modal': () => voyaEditor.openInfoModal(),
+        'edit-header': () => voyaEditor.handleHeaderClick(),
+        'edit-day-title': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.handleDayTitleClick(day); },
         'close-item-modal': () => voyaEditor.closeItemEditModal(),
         'save-item-modal': () => voyaEditor.saveItemModal(),
         'add-bullet-row': () => voyaEditor.addBulletInputRow(document.getElementById('modal-edit-bullets-container')),
