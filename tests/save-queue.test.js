@@ -204,6 +204,21 @@ await test('detach：交出還沒存好的最新一份 (儲存中、排隊中、
     assert.strictEqual(d.queue.detach(), null, '已存好的不交');
 });
 
+await test('舊請求一直卡住：等到 waitLimitMs 就不等了，直接存最新一份', async () => {
+    const { queue, calls } = makeQueue({ waitLimitMs: 20 });
+    queue.submit({ n: 1 }, 'F');
+    queue.clear();
+    queue.submit({ n: 2 }, 'F');
+    await new Promise(r => setTimeout(r, 60));
+    assert.strictEqual(calls.length, 2);
+    assert.deepStrictEqual(calls[1].data, { n: 2 });
+    calls[1].resolve();
+    await flush();
+    assert.strictEqual(queue.getState().state, 'saved');
+    calls[0].resolve(); // 舊請求很晚才回來
+    await flush();
+    assert.strictEqual(queue.getState().state, 'saved');
+});
 // ---------- 畫面：存檔狀態與 beforeunload ----------
 const { saver } = await import('../src/services/saver.js');
 const { voyaDrive } = await import('../src/services/drive.js');
@@ -225,6 +240,7 @@ await test('真的存檔入口：用目前的帳號與網址記下，呼叫 save
     assert.strictEqual(job.account, 'me@x.com');
     assert.strictEqual(job.context, 'FILE-A');
     saver.clear();
+    await flush(); // 讓剛送出的請求結束，不影響下一個測試
 });
 
 await test('beforeunload：有未存的修改 (儲存中、失敗) 才攔，存好或沒有就不攔', async () => {
@@ -276,6 +292,69 @@ await test('存檔狀態文字：編輯模式才顯示；儲存中、已儲存�
     assert.ok(statusEl.classList.contains('hidden'), '清空後隱藏');
 });
 
+await test('clear 之後舊請求還沒回來：新內容要等舊請求結束才送，舊請求的結果不影響新狀態', async () => {
+    const { queue, calls, states } = makeQueue();
+    queue.submit({ n: 1 }, 'F');
+    queue.clear();
+    queue.submit({ n: 2 }, 'F');
+    await flush();
+    assert.strictEqual(calls.length, 1, '舊請求還在路上，新的先不送');
+    assert.strictEqual(queue.getState().state, 'saving');
+    calls[0].resolve();
+    await flush();
+    assert.strictEqual(calls.length, 2);
+    assert.deepStrictEqual(calls[1].data, { n: 2 });
+    assert.strictEqual(queue.getState().state, 'saving', '舊請求成功不算新內容已儲存');
+    calls[1].resolve();
+    await flush();
+    assert.strictEqual(queue.getState().state, 'saved');
+    assert.ok(!queue.hasUnsaved());
+});
+
+await test('clear 之後舊請求慢慢失敗：不變成失敗，新內容仍照常存', async () => {
+    const { queue, calls } = makeQueue();
+    queue.submit({ n: 1 }, 'F');
+    queue.clear();
+    queue.submit({ n: 2 }, 'F');
+    calls[0].reject(new Error('late'));
+    await flush();
+    assert.strictEqual(queue.getState().state, 'saving');
+    assert.deepStrictEqual(calls[1].data, { n: 2 });
+    calls[1].resolve();
+    await flush();
+    assert.strictEqual(queue.getState().state, 'saved');
+});
+
+await test('detach 之後舊請求還在路上，再送新內容：同樣等舊請求結束；其間再改只存最新一份', async () => {
+    const { queue, calls } = makeQueue();
+    queue.submit({ n: 1 }, 'F');
+    const job = queue.detach();
+    assert.deepStrictEqual(job.data, { n: 1 });
+    queue.submit(job.data, 'F');
+    queue.submit({ n: 3 }, 'F');
+    await flush();
+    assert.strictEqual(calls.length, 1);
+    calls[0].resolve();
+    await flush();
+    assert.strictEqual(calls.length, 2);
+    assert.deepStrictEqual(calls[1].data, { n: 3 });
+});
+
+await test('訂閱者丟錯：排隊照常存檔，不會卡住', async () => {
+    const { queue, calls } = makeQueue();
+    queue.subscribe(() => { throw new Error('listener'); });
+    const origError = console.error;
+    console.error = () => {};
+    try {
+        queue.submit({ n: 1 }, 'F');
+        assert.strictEqual(calls.length, 1);
+        calls[0].resolve();
+        await flush();
+        assert.strictEqual(queue.getState().state, 'saved');
+        queue.submit({ n: 2 }, 'F');
+        assert.strictEqual(calls.length, 2, '沒卡在 running');
+    } finally { console.error = origError; }
+});
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);
     process.exit(1);

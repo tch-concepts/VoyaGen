@@ -9,7 +9,7 @@
  */
 export function createSaveQueue(initial = {}) {
     // save(data, fileId)：實際存檔；getAccount()：目前帳號；getContext()：目前行程網址。可以晚點用 configure 設定
-    const hooks = { save: async () => { throw new Error('存檔函式還沒設定'); }, getAccount: () => '', getContext: () => '', ...initial };
+    const hooks = { save: async () => { throw new Error('存檔函式還沒設定'); }, getAccount: () => '', getContext: () => '', waitLimitMs: 20000, ...initial };
     let state = 'idle';
     let error = null;
     let label = '';
@@ -17,10 +17,12 @@ export function createSaveQueue(initial = {}) {
     let running = false;
     let pending = null;   // 排隊中最新的一份 { data, fileId, label, account, context }
     let failed = null;    // 失敗留下的一份
+    let inflightSave = null; // 已送出還沒回來的存檔請求 (不論世代)；新的請求要等它結束才送，舊的慢請求就不會蓋掉新內容
     let current = null;   // 正在存的那一份
     const listeners = new Set();
 
-    const emit = () => listeners.forEach(fn => fn({ state, error, label }));
+    // 訂閱者丟錯不能打斷排隊 (否則 running 會卡住，之後都不存)
+    const emit = () => listeners.forEach(fn => { try { fn({ state, error, label }); } catch (e) { console.error(e); } });
     const setState = (next, err = null) => { state = next; error = err; emit(); };
 
     // 存檔當下的內容複製一份：之後畫面上再改，排隊的這份不會跟著變
@@ -30,13 +32,27 @@ export function createSaveQueue(initial = {}) {
         running = true;
         const myGeneration = generation;
         while (pending && myGeneration === generation) {
+            // Drive 請求取消不了：clear/detach 之後舊請求可能還在路上，等它結束再送下一個，最後落地的一定是最新內容
+            if (inflightSave) {
+                label = pending.label;
+                if (state !== 'saving') setState('saving');
+                // shortcut: 卡住不回來的請求最多等 waitLimitMs 毫秒就不等了 (那時舊請求若剛好又成功，會蓋掉新內容)，之後若 Drive 請求能取消再改成取消
+                let timer;
+                await Promise.race([inflightSave, new Promise(r => { timer = setTimeout(r, hooks.waitLimitMs); })]);
+                clearTimeout(timer);
+                if (inflightSave && myGeneration === generation && pending) inflightSave = null; // 等太久：放棄等它，直接送最新一份
+                continue;
+            }
             const job = pending;
             pending = null;
             current = job;
             label = job.label;
             setState('saving');
             try {
-                await hooks.save(job.data, job.fileId);
+                const request = (async () => hooks.save(job.data, job.fileId))();
+                const settled = request.then(() => {}, () => {}).then(() => { if (inflightSave === settled) inflightSave = null; });
+                inflightSave = settled;
+                await request;
             } catch (err) {
                 if (myGeneration !== generation) break;
                 current = null;

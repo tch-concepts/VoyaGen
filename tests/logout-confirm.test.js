@@ -56,7 +56,8 @@ await test('沒有未存的修改：不詢問，直接登出', () => {
 });
 
 await test('儲存中：詢問；按取消不登出，按確定登出', async () => {
-    voyaDrive.saveItineraryToDrive = () => new Promise(() => {});
+    let finish;
+    voyaDrive.saveItineraryToDrive = () => new Promise(resolve => { finish = resolve; });
     saver.submit({ n: 1 }, 'F');
     loggedOut = 0;
     const seen = [];
@@ -65,6 +66,8 @@ await test('儲存中：詢問；按取消不登出，按確定登出', async ()
     assert.deepStrictEqual(seen, [MSG]);
     assert.strictEqual(handleLogoutClick(() => true), true);
     assert.strictEqual(loggedOut, 1);
+    finish(); // 送出的請求結束後，下一個測試才不用等它
+    await flush();
 });
 
 await test('存檔失敗：也詢問', async () => {
