@@ -1,6 +1,7 @@
 import { bumpLoadSeq, currentLoadedKey, currentShareInfo, detachedActive, getWritableFileId, itineraryData, loadSeq, setCurrentLoadedKey, setCurrentShareInfo, setDetachedActive, setItineraryData, setWritableFileId, undoHistory, voyaSession } from '../../services/store.js';
 import { NOT_SHARED_LOGIN_HINT, NOT_SHARED_MSG, checkDriveAccess, isRateLimited403, readViaProxy, voyaDrive } from '../../services/drive.js';
-import { voyaEditor } from './editor.js';
+import { recordStateAndSave, voyaEditor } from './editor.js';
+import { saver } from '../../services/saver.js';
 import { navigateTo } from '../../router.js';
 import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
@@ -14,6 +15,7 @@ import { switchDay, toggleTransfers } from './timeline.js';
 import { exportItineraryToPdf } from './print.js';
 import { handleShareClick } from '../library.js';
 import { bindActions, positiveIntParam } from '../../ui/actions.js';
+import { registerUiHooks } from '../../services/ui-hooks.js';
 
 // 分享或停止分享之後 (行程庫或工具列)，把重新讀到的狀態套到行程頁
 function updateShareInfo(fileId, state) {
@@ -56,6 +58,7 @@ function resetWriteState() {
     // 之前開始的動作 (編輯視窗、AI 聊天、開檔) 都因此作廢
     voyaSession.bumpView();
     undoHistory.clear();
+    saver.clear(); // 排隊中的存檔與存檔狀態一起清空 (不同行程或帳號不補寫)
     voyaEditor.closeItemEditModal();
     if (voyaEditor.isEditMode()) {
         voyaEditor.toggleEditMode(false, false);
@@ -262,6 +265,25 @@ function resumeCopyAfterLogin() {
     return true;
 }
 
+/**
+ * 登入成功後由 auth.js 呼叫。登入到期或登出前還有沒存好的修改 (job：saver.detach() 交出的最新一份)，
+ * 而且現在還在同一個行程頁：重新載入這個行程，確認是同一個帳號、同一個可編輯的檔案，再把最新的修改存一次。
+ * 換了帳號就不補寫。回傳 true 表示接手了 (auth.js 不再跳到行程庫)。
+ */
+function resumeSaveAfterLogin(job, profileReady) {
+    if (!job || !job.account || !isOnViewer() || getQueryParam('data') !== job.context) return false;
+    (async () => {
+        await init(true); // 走現有的路：重新讀檔並確認可否編輯
+        try { await profileReady; } catch (e) { return; }
+        const profile = voyaAuth.getUserProfile();
+        if (!profile || profile.email !== job.account) return; // 不同帳號：不補寫
+        if (!itineraryData || !job.fileId || getWritableFileId() !== job.fileId) return;
+        if (!isOnViewer() || getQueryParam('data') !== job.context) return;
+        recordStateAndSave(job.data);
+    })();
+    return true;
+}
+
 async function copyCurrentItineraryToMyDrive() {
     const isLogged = voyaAuth.isLoggedIn();
 
@@ -290,7 +312,7 @@ async function copyItineraryNow(run) {
         const title = itineraryData.meta?.title || '旅遊行程';
         progressToast = showToast(`正在複製「${title}」…`, 'info', 0);
 
-        const result = await voyaDrive.saveItineraryToDrive(`[副本] ${title}`, itineraryData);
+        const result = await voyaDrive.saveItineraryToDrive(itineraryData);
         if (progressToast) progressToast.remove();
         if (!voyaSession.isSameLogin(ctx)) {
             if (run && copyInFlight && copyInFlight !== run) return; // 新帳號已經在複製自己的那一份
@@ -680,6 +702,7 @@ export const voyaRender = {
     dropWriteAccess,
     showDetachedItinerary,
     resumeCopyAfterLogin,
+    resumeSaveAfterLogin,
     cancelPendingCopy,
     updateShareInfo,
     openSavedItinerary,
@@ -720,3 +743,6 @@ bindActions(document, {
     },
 });
 // END actions
+
+// 服務層 (services/auth.js) 要操作行程頁 (登入到期、登出、登入後補存) 時，透過 ui-hooks 呼叫這裡
+registerUiHooks({ viewer: voyaRender });

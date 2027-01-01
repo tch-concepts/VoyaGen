@@ -6,13 +6,13 @@ import { getItineraryData, getWritableFileId, undoHistory, voyaSession } from '.
 import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
 import { renderItineraryData } from './trip.js';
-import { voyaDrive } from '../../services/drive.js';
-import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { closeInfoModal, openInfoModal, saveInfoModal } from './info-form.js';
 import { closeDayModal, openDayModal, saveDayModal } from './day-form.js';
 import { switchDay } from './timeline.js';
 import { todayText } from '../../data/itinerary.js';
+import { saver } from '../../services/saver.js';
+import { setSaveStatusVisible } from './save-status.js';
 import { unscheduleItem } from '../../data/time.js';
 import { bindActions, directionParam, itemParams, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
 
@@ -74,6 +74,7 @@ function toggleEditMode(forceState = null, rerender = true) {
         else panel.setAttribute('inert', '');
     }
     const btn = document.getElementById('btn-toggle-edit-mode');
+    setSaveStatusVisible(editModeActive);
     if (btn) {
         const icon = btn.querySelector('i');
         if (icon) icon.className = editModeActive ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
@@ -133,13 +134,8 @@ export function recordStateAndSave(data) {
     // 即時重繪 UI
     renderItineraryData(data);
 
-    // 自動異步同步至 Google Drive：只更新目前打開、已確認可編輯的那個檔案 ID，不用檔名找檔
-    const fileId = getWritableFileId();
-    const title = (data.meta && data.meta.title) ? data.meta.title : 'itinerary';
-    voyaDrive.saveItineraryToDrive(title, data, fileId).catch(err => {
-        console.warn('手動編輯後自動同步至 Drive 失敗:', err);
-        showToast(endSentence(`修改未儲存：${err.message}`), 'error', 6000);
-    });
+    // 排隊存到 Google Drive (services/saver.js)：同時只跑一個，只存最新一份；只更新目前打開、已確認可編輯的那個檔案 ID
+    saver.submit(data, getWritableFileId(), '修改');
 }
 
 /**
@@ -509,14 +505,7 @@ export const voyaEditor = {
 // 復原 (紀錄本身在 services/store.js 的 undoHistory)
 // 把還原後的狀態寫回目前打開、已確認可編輯的那個檔案 ID (復原、重做共用)
 function saveRestoredState(state, label) {
-    voyaDrive.saveItineraryToDrive(
-        state.meta?.title || 'itinerary',
-        state,
-        getWritableFileId()
-    ).catch(err => {
-        console.warn('Undo/Redo 背景同步至 Drive 失敗:', err);
-        showToast(endSentence(`${label}未儲存：${err.message}`), 'error', 6000);
-    });
+    saver.submit(state, getWritableFileId(), label);
 }
 
 export const voyaUndoStack = {

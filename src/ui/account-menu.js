@@ -5,6 +5,7 @@ import { GOOGLE_CLIENT_ID, getUserProfile, initTokenClient, isLoggedIn, voyaAuth
 import { bindActions } from './actions.js';
 import { voyaSafe } from './html.js';
 import { renderDashboard } from '../views/library.js';
+import { registerUiHooks } from '../services/ui-hooks.js';
 
 // 處理頂欄使用者圓形圖示點擊事件
 export function handleUserButtonClick() {
@@ -110,3 +111,6 @@ document.addEventListener('DOMContentLoaded', () => {
         initTokenClient();
     }, 500);
 });
+
+// 服務層 (services/auth.js) 要更新右上角帳號選單時，透過 ui-hooks 呼叫這裡
+registerUiHooks({ updateAuthUI });

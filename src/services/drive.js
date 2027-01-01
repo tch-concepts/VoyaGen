@@ -2,12 +2,13 @@
  * VoyaGen Google Drive API v3 整合與 Dashboard 模組
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
-import { onCheckboxChange, renderDashboard } from '../views/library.js';
 import { getWritableFileId, voyaSession } from './store.js';
 import { voyaAuth } from './auth.js';
 import { isValidDriveId, validateItineraryData } from '../data/validate.js';
-import { showToast } from '../ui/toast.js';
+import { hookDashboard, hookToast } from './ui-hooks.js';
 import { voyaYaml } from '../data/yaml.js';
+import { saver } from './saver.js';
+import { buildAppProperties, buildFileName, stemOf, uniqueFileName } from '../data/filename.js';
 import { VOYA_CONFIG } from '../config.js';
 
 const FOLDER_NAME = 'VoyaGen_Itineraries';
@@ -30,6 +31,7 @@ function resetDriveSession() {
     folderCleanupDone.clear();
     folderCleanupRunning.clear();
     folderCleanupWarned = false;
+    fileInfoCache.clear();
     bumpDashboardSeq();
     dropSignedInControls();
 }
@@ -38,7 +40,7 @@ function resetDriveSession() {
 export function dropSignedInControls() {
     document.querySelectorAll('.voya-share-menu').forEach(m => m.remove());
     document.querySelectorAll('.dashboard-checkbox').forEach(cb => { cb.checked = false; });
-    onCheckboxChange();
+    hookDashboard.onCheckboxChange();
 }
 
 // 等待之後核對登入狀態；換了就丟出錯誤，呼叫端什麼都不寫
@@ -189,7 +191,7 @@ function ensureFolderNotPublic(folderId, ctx) {
             if (cachedFolderIds && cachedFolderIds.includes(folderId)) folderCleanupDone.add(folderId);
         } else if (!folderCleanupWarned) {
             folderCleanupWarned = true;
-            showToast('無法移除資料夾的公開連結，稍後會再試。', 'info', 6000);
+            hookToast('無法移除資料夾的公開連結，稍後會再試。', 'info', 6000);
         }
         return ok;
     });
@@ -297,10 +299,10 @@ export async function copyShareLink(fileId, okMsg = '連結已複製。', failPr
     const url = itineraryShareUrl(fileId);
     try {
         await navigator.clipboard.writeText(url);
-        showToast(okMsg, 'success', 5000);
+        hookToast(okMsg, 'success', 5000);
         return true;
     } catch (e) {
-        showToast(`${failPrefix}${url}`, 'info', 20000);
+        hookToast(`${failPrefix}${url}`, 'info', 20000);
         return false;
     }
 }
@@ -365,11 +367,11 @@ export async function unshareItinerary(fileId) {
     const state = await readShareState(fileId, ctx);
     if (state.shared === true) {
         // 例如可編輯的連結、可被搜尋的公開、從資料夾繼承來的：App 不刪
-        showToast(OTHER_PUBLIC_MSG, 'error', 12000);
+        hookToast(OTHER_PUBLIC_MSG, 'error', 12000);
         return true;
     }
     if (state.shared !== false) throw new Error('無法確認分享狀態，請稍後再試。');
-    showToast('已停止分享。', 'success', 8000);
+    hookToast('已停止分享。', 'success', 8000);
     return true;
 }
 
@@ -391,7 +393,7 @@ export async function listItineraries() {
     assertSameLogin(ctx);
     const parentsQuery = folderIds.map(id => `'${id}' in parents`).join(' or ');
     const query = encodeURIComponent(`(${parentsQuery}) and mimeType != '${FOLDER_MIME}' and trashed=false`);
-    const listUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${encodeURIComponent(`files(id,name,mimeType,createdTime,modifiedTime,webViewLink,${SHARE_FIELDS})`)}&orderBy=modifiedTime desc`;
+    const listUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${encodeURIComponent(`files(id,name,mimeType,createdTime,modifiedTime,appProperties,webViewLink,${SHARE_FIELDS})`)}&orderBy=modifiedTime desc`;
 
     let res = await fetch(listUrl, {
         headers: { 'Authorization': `Bearer ${token}` }
@@ -399,7 +401,7 @@ export async function listItineraries() {
     assertSameLogin(ctx);
     if (res.status === 400) {
         // 萬一 Drive 不接受在清單裡要權限欄位：改用不含權限的清單，分享狀態等按下按鈕時再查
-        const basicUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,mimeType,createdTime,modifiedTime,webViewLink,capabilities(canShare))&orderBy=modifiedTime desc`;
+        const basicUrl = `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,mimeType,createdTime,modifiedTime,appProperties,webViewLink,capabilities(canShare))&orderBy=modifiedTime desc`;
         res = await fetch(basicUrl, { headers: { 'Authorization': `Bearer ${token}` } });
         assertSameLogin(ctx);
     }
@@ -411,18 +413,60 @@ export async function listItineraries() {
     return (data.files || []).filter(isItineraryFile);
 }
 
+// 存檔用的檔案資訊暫存：檔案 ID -> { nameKey, createdTime, folderId }。nameKey 是上次存檔時「日期與名稱來源」的雜湊，
+// 用來判斷這次存檔要不要改檔名。換帳號或登出時清掉 (resetDriveSession)
+const fileInfoCache = new Map();
+
+// Drive 查詢字串裡的文字：反斜線與單引號要跳脫
+function queryText(text) {
+    return String(text).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+// 同資料夾裡檔名含這段文字的檔案 (不含 excludeId 那個)。用來替新檔名加 (2)、(3)
+async function namesInFolder(folderId, stem, token, ctx, excludeId = null) {
+    const q = encodeURIComponent(`'${queryText(folderId)}' in parents and trashed=false and name contains '${queryText(stem)}'`);
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=1000`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    assertSameLogin(ctx);
+    if (!res.ok) throw new Error(`儲存檔案失敗: ${res.status}`);
+    const data = await res.json();
+    assertSameLogin(ctx);
+    return (data.files || []).filter(f => f && f.id !== excludeId && typeof f.name === 'string').map(f => f.name);
+}
+
+// 既有檔案的資訊：建立時間、所在資料夾、上次存檔的 nameKey (沒有就是空字串)
+async function getFileInfo(fileId, token, ctx) {
+    if (fileInfoCache.has(fileId)) return fileInfoCache.get(fileId);
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=${encodeURIComponent('id,createdTime,parents,appProperties')}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+    });
+    assertSameLogin(ctx);
+    if (!res.ok) throw new Error(`儲存檔案失敗: ${res.status}`);
+    const meta = await res.json();
+    assertSameLogin(ctx);
+    const info = {
+        nameKey: (meta.appProperties && typeof meta.appProperties.nameKey === 'string') ? meta.appProperties.nameKey : '',
+        createdTime: typeof meta.createdTime === 'string' ? meta.createdTime : '',
+        folderId: Array.isArray(meta.parents) && meta.parents.length > 0 ? meta.parents[0] : ''
+    };
+    fileInfoCache.set(fileId, info);
+    return info;
+}
+
 /**
  * 3. 將行程存到 Google Drive。
  * - 有 existingFileId：修改既有行程。只會更新這個 ID，而且它必須就是目前打開、Drive 已確認可編輯的檔案。
+ *   只有出發日期、路線 (沒有路線時是標題) 改了才改檔名，其他存檔不送 name。
  * - 沒有 existingFileId：新建、匯入、複製、AI 產生。一律開新檔，不用檔名去找舊檔覆蓋。
+ * 檔名規則在 data/filename.js：日期 + 空格 + 名稱 + .yaml，同資料夾有同名就加 (2)、(3)。
+ * 標題另存在 appProperties.title (行程庫卡片顯示用)。
  */
-export async function saveItineraryToDrive(fileName, itineraryData, existingFileId = null) {
+export async function saveItineraryToDrive(itineraryData, existingFileId = null) {
     // 記下這次存檔開始時的登入狀態；等待之後換了就停止，不再寫入也不設公開
     const ctx = voyaSession.capture();
     const token = ctx.login;
     if (!token) throw new Error(voyaAuth.loginMsg('請先登入 Google 帳號才能儲存至雲端硬碟'));
-
-    fileName = (typeof fileName === 'string' && fileName.trim()) ? fileName.trim() : 'itinerary';
 
     const isUpdate = existingFileId !== null && existingFileId !== undefined;
     if (isUpdate) {
@@ -436,25 +480,31 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
     const invalidMsg = validateItineraryData(itineraryData);
     if (invalidMsg) throw new Error(invalidMsg);
 
-    const safeFileName = /\.(ya?ml|json)$/i.test(fileName) ? fileName : `${fileName}.yaml`;
-
-    const isYaml = /\.ya?ml$/i.test(safeFileName);
-    const contentText = isYaml ? voyaYaml.dumpYaml(itineraryData) : JSON.stringify(itineraryData, null, 2);
+    const contentText = voyaYaml.dumpYaml(itineraryData);
 
     const boundary = '-------314159265358979323846';
     const delimiter = "\r\n--" + boundary + "\r\n";
     const close_delim = "\r\n--" + boundary + "--";
 
-    const metadata = {
-        name: safeFileName,
-        mimeType: isYaml ? 'text/yaml' : 'application/json'
-    };
+    const meta = itineraryData.meta;
+    const appProperties = buildAppProperties(meta);
+    const metadata = { mimeType: 'text/yaml', appProperties };
     if (!isUpdate) {
         const folderId = await getOrCreateAppFolder();
         assertSameLogin(ctx);
         // 新檔會繼承資料夾的權限：資料夾還公開 (或不確定) 就不建立
         await assertFolderNotPublic(folderId, ctx);
+        const wanted = buildFileName(meta);
+        metadata.name = uniqueFileName(wanted, await namesInFolder(folderId, stemOf(wanted), token, ctx));
         metadata.parents = [folderId];
+    } else {
+        const info = await getFileInfo(existingFileId, token, ctx);
+        // 只有日期或名稱來源改了才改檔名 (上次沒有記錄時改一次，之後就照這個規則)
+        if (info.nameKey !== appProperties.nameKey) {
+            const wanted = buildFileName(meta, { createdTime: info.createdTime });
+            const others = info.folderId ? await namesInFolder(info.folderId, stemOf(wanted), token, ctx, existingFileId) : [];
+            metadata.name = uniqueFileName(wanted, others);
+        }
     }
 
     const multipartRequestBody =
@@ -462,7 +512,7 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
         'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
         JSON.stringify(metadata) +
         delimiter +
-        `Content-Type: ${isYaml ? 'text/yaml' : 'application/json'}; charset=UTF-8\r\n\r\n` +
+        'Content-Type: text/yaml; charset=UTF-8\r\n\r\n' +
         contentText +
         close_delim;
 
@@ -486,6 +536,10 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
     if (!file || !isValidDriveId(file.id)) throw new Error('Drive 沒有回傳有效的檔案 ID');
     if (isUpdate && file.id !== existingFileId) throw new Error('Drive 回傳的檔案和要更新的不一致');
 
+    // 記下這次存檔的 nameKey；之後標題以外的內容改了，也不會再送 name
+    const cached = fileInfoCache.get(file.id) || { createdTime: new Date().toISOString(), folderId: metadata.parents ? metadata.parents[0] : '' };
+    fileInfoCache.set(file.id, { ...cached, nameKey: appProperties.nameKey });
+
     // 存檔不改任何權限：新檔預設私人；更新既有檔案時，原本的分享設定照舊
 
     // 直連下載/讀取網址
@@ -496,8 +550,7 @@ export async function saveItineraryToDrive(fileName, itineraryData, existingFile
         directUrl: directUrl,
         shareUrl: `${window.location.origin}${window.location.pathname}?data=${encodeURIComponent(directUrl)}`
     };
-}
-// 4. 刪除檔案 (移至垃圾桶，可從 Drive 垃圾桶還原；不使用 DELETE，那會永久刪除)
+}// 4. 刪除檔案 (移至垃圾桶，可從 Drive 垃圾桶還原；不使用 DELETE，那會永久刪除)
 // 成功回傳 true；失敗丟出錯誤
 export async function trashDriveFile(fileId, token) {
     if (!isValidDriveId(fileId)) throw new Error('檔案 ID 格式不正確');
@@ -520,8 +573,8 @@ export async function deleteItineraryFromDrive(fileId) {
     if (!token) return;
 
     await trashDriveFile(fileId, token);
-    showToast('已移至垃圾桶，可到 Google Drive 垃圾桶還原。', 'success');
-    await renderDashboard();
+    hookToast('已移至垃圾桶，可到 Google Drive 垃圾桶還原。', 'success');
+    await hookDashboard.render();
 }
 
 // 從 Drive 讀行程檔：先讀文字，再用和開檔同一個 YAML／JSON 解析器，並做同樣的結構檢查
@@ -555,6 +608,16 @@ export const voyaDrive = {
     deleteItineraryFromDrive
 };
 
+// 設定存檔排隊用的存檔函式；存檔當下的帳號 (電子郵件) 與行程網址一起記下：登出再登入後，只有同一個帳號、同一個行程才補存
+saver.configure({
+    save: (data, fileId) => voyaDrive.saveItineraryToDrive(data, fileId),
+    getAccount: () => {
+        const profile = voyaAuth.getUserProfile();
+        return profile && typeof profile.email === 'string' ? profile.email : '';
+    },
+    getContext: () => new URLSearchParams(window.location.search).get('data') || ''
+});
+
 // 行程庫畫面的序號：每次登入狀態換了就加一，行程庫只畫最後一次的結果 (views/library.js 讀取)
 export function bumpDashboardSeq() {
     dashboardSeq++;
@@ -586,7 +649,7 @@ export async function checkDriveAccess(fileId, token) {
             // 403/404 是朋友或私人檔案的正常情況，不打擾；其他狀態 (401、5xx) 提示可以重試
             if (res.status !== 403 && res.status !== 404) {
                 console.warn(`查詢 Drive 編輯權限失敗 (HTTP ${res.status})，改為唯讀`);
-                showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+                hookToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
             }
             return none;
         }
@@ -594,7 +657,7 @@ export async function checkDriveAccess(fileId, token) {
         return shareStateFromMeta(meta);
     } catch (e) {
         console.warn('查詢 Drive 編輯權限失敗，改為唯讀:', e);
-        showToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
+        hookToast('無法確認編輯權限，已改為唯讀。', 'info', 5000);
         return none;
     }
 }

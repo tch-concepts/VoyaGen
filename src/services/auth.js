@@ -3,12 +3,11 @@
  * 處理 Google OAuth 2.0 授權 (Drive.file Scope)
  */
 import { VOYA_CONFIG } from '../config.js';
-import { showToast } from '../ui/toast.js';
+import { hookAuthUi, hookToast, hookViewer } from './ui-hooks.js';
 import { voyaDrive } from './drive.js';
-import { updateAuthUI } from '../ui/account-menu.js';
-import { voyaRender } from '../views/trip/trip.js';
 import { navigateTo } from '../router.js';
 import { setTokenProvider } from './store.js';
+import { saver } from './saver.js';
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
 export let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;
@@ -37,7 +36,7 @@ function loginMsg(fallbackMsg) {
 function toastLoginNeeded(fallbackMsg, type = 'error', duration) {
     const msg = loginMsg(fallbackMsg);
     if (msg === EXPIRED_MSG && isToastShowing(EXPIRED_MSG)) return null;
-    return showToast(msg, type, duration);
+    return hookToast(msg, type, duration);
 }
 
 function isToastShowing(msg) {
@@ -57,8 +56,8 @@ function markExpired() {
         const dropdown = document.getElementById('user-dropdown');
         if (dropdown) dropdown.classList.add('hidden');
         voyaDrive.dropSignedInControls();
-        updateAuthUI();
-        voyaRender.dropWriteAccess();
+        hookAuthUi();
+        hookViewer.dropWriteAccess();
         toastLoginNeeded(EXPIRED_MSG, 'info', 8000);
     }, 0);
 }
@@ -93,7 +92,7 @@ export function initTokenClient() {
             callback: (response) => {
                 if (response.error) {
                     console.error('Google OAuth 授權失敗:', response);
-                    voyaRender.cancelPendingCopy();
+                    hookViewer.cancelPendingCopy();
                     alert(`授權失敗: ${response.error_description || response.error}`);
                     return;
                 }
@@ -108,20 +107,21 @@ export function initTokenClient() {
                 loginExpired = false;
 
                 console.log('✅ 成功取得 Google AccessToken');
-                // 可能換了帳號：清掉上一個帳號的資料夾暫存、行程與可寫狀態
+                // 可能換了帳號：清掉上一個帳號的資料夾暫存、行程與可寫狀態。還沒存好的最新修改先取出，之後同帳號同行程才補存
+                const unsavedJob = saver.detach();
                 resetSessionState();
-                fetchUserProfile(response.access_token);
-                updateAuthUI();
+                const profileReady = fetchUserProfile(response.access_token);
+                hookAuthUi();
 
-                // 沒登入時按了「複製」：留在原行程，重新載入後完成複製；否則照舊切換至 Dashboard
-                const resumed = voyaRender.resumeCopyAfterLogin();
+                // 沒登入時按了「複製」，或還有沒存好的修改：留在原行程，重新載入後完成；否則照舊切換至 Dashboard
+                const resumed = hookViewer.resumeCopyAfterLogin() || hookViewer.resumeSaveAfterLogin(unsavedJob, profileReady);
                 if (!resumed) {
                     navigateTo('dashboard');
                 }
             },
             // 登入視窗被關掉或打不開：複製意圖作廢
             error_callback: () => {
-                voyaRender.cancelPendingCopy();
+                hookViewer.cancelPendingCopy();
             },
         });
     } catch (e) {
@@ -138,7 +138,7 @@ async function fetchUserProfile(token) {
         if (res.ok) {
             const profile = await res.json();
             localStorage.setItem('voyagen_user_profile', JSON.stringify(pickProfileFields(profile)));
-            updateAuthUI();
+            hookAuthUi();
         }
     } catch (e) {
         console.warn('無法抓取 User Profile:', e);
@@ -206,7 +206,7 @@ function login() {
 // 資料夾 ID、目前的行程、可寫的檔案 ID、復原紀錄、編輯視窗、聊天紀錄與草稿、AI 產生表單
 function resetSessionState() {
     voyaDrive.resetDriveSession();
-    voyaRender.resetViewerState();
+    hookViewer.resetViewerState();
 }
 
 // 另一個分頁登入、登出或換了帳號：這個分頁的可寫狀態立刻失效，並請使用者重新載入
@@ -219,8 +219,8 @@ window.addEventListener('storage', (e) => {
     }
     if (e.newValue) loginExpired = false;
     resetSessionState();
-    updateAuthUI();
-    showToast('登入狀態在其他分頁改變了，請重新載入這個頁面。', 'info', 10000);
+    hookAuthUi();
+    hookToast('登入狀態在其他分頁改變了，請重新載入這個頁面。', 'info', 10000);
 });
 
 // 登出
@@ -242,7 +242,7 @@ function logout() {
     const dropdown = document.getElementById('user-dropdown');
     if (dropdown) dropdown.classList.add('hidden');
 
-    updateAuthUI();
+    hookAuthUi();
     navigateTo('about');
 }
 

@@ -361,6 +361,9 @@
                 <button id="btn-trip-info-toolbar" data-action="open-info-modal" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-11 h-11 rounded-xl transition-all flex items-center justify-center text-base shadow-sm" data-tooltip="編輯行程標題、副標題、路線與主題">
                     <i class="fa-solid fa-circle-info"></i>
                 </button>
+
+                <!-- 存檔狀態 (只在編輯模式顯示；失敗時可以點，重試最新一份) -->
+                <button type="button" id="save-status" data-action="retry-save" disabled class="hidden w-11 text-[10px] leading-tight text-center font-bold rounded-lg px-0.5 py-1 transition-colors"></button>
                 </div>
             </div>
         </div>

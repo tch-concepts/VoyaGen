@@ -80,7 +80,7 @@ async function save(opts) {
     const { ctx, calls } = await load(opts);
     let message = null;
     try {
-        await ctx.voyaDrive.saveItineraryToDrive('T', trip);
+        await ctx.voyaDrive.saveItineraryToDrive(trip);
     } catch (e) {
         message = e.message;
     }
@@ -208,8 +208,8 @@ await test('清理沒完成時，下一次建檔會再清理一次', async () =>
         return base(url, opt);
     };
     let m1 = null, m2 = null;
-    try { await ctx.voyaDrive.saveItineraryToDrive('T', trip); } catch (e) { m1 = e.message; }
-    try { await ctx.voyaDrive.saveItineraryToDrive('T', trip); } catch (e) { m2 = e.message; }
+    try { await ctx.voyaDrive.saveItineraryToDrive(trip); } catch (e) { m1 = e.message; }
+    try { await ctx.voyaDrive.saveItineraryToDrive(trip); } catch (e) { m2 = e.message; }
     // 第 1 次：清理 (看不懂) + 建檔前確認 (空清單) -> 建立；第 2 次：再清理一次 + 確認 -> 建立
     assert.strictEqual(m1, null); assert.strictEqual(m2, null);
     assert.strictEqual(reads, 4, `讀權限 ${reads} 次`);

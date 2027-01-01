@@ -103,8 +103,9 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const tagOf = id => html.match(new RegExp('<[a-z]+ id="' + id + '"[^>]*>'))[0];
 const panel = html.slice(html.indexOf('id="viewer-toolbar-panel"'), html.indexOf('</div>', html.indexOf('id="viewer-toolbar-panel"')));
 
-test('面板內是三顆按鈕，都只有圖示沒有文字', () => {
-    const buttons = [...panel.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)];
+test('面板內是三顆圖示按鈕，都只有圖示沒有文字 (另有存檔狀態文字)', () => {
+    // 存檔狀態 (#save-status) 是文字按鈕，不算圖示按鈕
+    const buttons = [...panel.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].filter(m => !m[0].includes('id="save-status"'));
     assert.strictEqual(buttons.length, 3);
     for (const [, inner] of buttons) assert.strictEqual(inner.replace(/<i [^>]*><\/i>/g, '').trim(), '');
     assert.ok(panel.includes('data-tooltip="重做 (Redo)"') && panel.includes('fa-rotate-right'));

@@ -38,9 +38,9 @@ console.log('測試項目順序改變後的時間處理...\n');
 
 let passed = 0;
 let failed = 0;
-function test(name, fn) {
+async function test(name, fn) {
     try {
-        fn();
+        await fn();
         console.log(`✅ [PASS] ${name}`);
         passed++;
     } catch (e) {
@@ -49,6 +49,7 @@ function test(name, fn) {
     }
 }
 
+const flush = () => new Promise(r => setTimeout(r, 0));
 const fresh = () => {
     const data = {
         version: 1,
@@ -71,7 +72,7 @@ const fresh = () => {
 };
 const timesOf = (item) => ({ s: item.start_time, e: item.end_time, d: item.duration });
 
-test('下移 (同拖曳)：被移動的項目清時間並留下 duration，旁邊和其他項目不動', () => {
+await test('下移 (同拖曳)：被移動的項目清時間並留下 duration，旁邊和其他項目不動', () => {
     const data = fresh();
     voyaEditor.moveItem(1, 0, 1); // full 下移，和 night 換位置
     const [a, b, c, d] = data.days[0].timeline;
@@ -84,7 +85,7 @@ test('下移 (同拖曳)：被移動的項目清時間並留下 duration，旁�
     assert.deepStrictEqual(timesOf(d), { s: undefined, e: undefined, d: 45 });
 });
 
-test('同一天拖曳到別的位置：被拖的項目清時間 (完整 -> 相減)，其他項目不動', () => {
+await test('同一天拖曳到別的位置：被拖的項目清時間 (完整 -> 相減)，其他項目不動', () => {
     const data = fresh();
     voyaEditor.handleDragStart({ dataTransfer: { setData() {} }, currentTarget: null }, 1, 0);
     voyaEditor.handleItemDropOnItem({ preventDefault() {}, stopPropagation() {}, currentTarget: null }, 1, 2);
@@ -95,7 +96,7 @@ test('同一天拖曳到別的位置：被拖的項目清時間 (完整 -> 相�
     assert.deepStrictEqual(timesOf(tl[1]), { s: '08:30', e: undefined, d: undefined });
 });
 
-test('拖到別天：只有時間點變 0 分鐘；隔天的完整項目算出跨午夜的分鐘；原本只有 duration 不動', () => {
+await test('拖到別天：只有時間點變 0 分鐘；隔天的完整項目算出跨午夜的分鐘；原本只有 duration 不動', () => {
     const data = fresh();
     voyaEditor.handleDragStart({ dataTransfer: { setData() {} }, currentTarget: null }, 1, 2); // point
     voyaEditor.handleItemDropOnItem({ preventDefault() {}, stopPropagation() {}, currentTarget: null }, 2, 0);
@@ -110,7 +111,7 @@ test('拖到別天：只有時間點變 0 分鐘；隔天的完整項目算出�
     assert.deepStrictEqual(timesOf(data.days[1].timeline.find(i => i.title === 'other')), { s: '12:00', e: '13:00', d: undefined });
 });
 
-test('新增項目：還沒排時間，duration 預設 60，沒有 time 欄位', () => {
+await test('新增項目：還沒排時間，duration 預設 60，沒有 time 欄位', () => {
     const data = fresh();
     voyaEditor.addItem(2);
     const item = data.days[1].timeline[data.days[1].timeline.length - 1];
@@ -119,7 +120,7 @@ test('新增項目：還沒排時間，duration 預設 60，沒有 time 欄位',
     assert.ok(!('start_time' in item) && !('time' in item));
 });
 
-test('新增、刪除、調換天：項目時間不動，日期由順序算出 (沒有 day_number、date_label)', () => {
+await test('新增、刪除、調換天：項目時間不動，日期由順序算出 (沒有 day_number、date_label)', () => {
     const data = fresh();
     voyaEditor.addDay();
     assert.strictEqual(data.days.length, 3);
@@ -132,7 +133,8 @@ test('新增、刪除、調換天：項目時間不動，日期由順序算出 (
     assert.ok(data.days.every(d => !('day_number' in d) && !('date_label' in d)));
 });
 
-test('存檔寫入最後更新日期，且有存到 Drive', () => {
+await test('存檔寫入最後更新日期，且有存到 Drive', async () => {
+    await flush();
     const data = fresh();
     const before = saved;
     voyaEditor.moveItem(1, 0, 1);
@@ -140,7 +142,7 @@ test('存檔寫入最後更新日期，且有存到 Drive', () => {
     assert.ok(saved > before);
 });
 
-test('編輯視窗存時間：有開始時間不留 duration；沒有開始時間只留 duration；其他欄位不動', () => {
+await test('編輯視窗存時間：有開始時間不留 duration；沒有開始時間只留 duration；其他欄位不動', () => {
     const item = { type: 'activity', title: 'x', duration: 90, cost: 5 };
     applyTimeFields(item, { start: '10:00', end: '11:30', duration: '90' });
     assert.deepStrictEqual(item, { type: 'activity', title: 'x', cost: 5, start_time: '10:00', end_time: '11:30' });

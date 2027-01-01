@@ -8,10 +8,12 @@ import { voyaSession } from '../services/store.js';
 import { voyaAuth } from '../services/auth.js';
 import { voyaSafe } from '../ui/html.js';
 import { isValidDriveId } from '../data/validate.js';
+import { displayTitleOf } from '../data/filename.js';
 import { voyaRender } from './trip/trip.js';
 import { voyaYaml } from '../data/yaml.js';
 import { exportItineraryToPdf } from './trip/print.js';
 import { bindActions } from '../ui/actions.js';
+import { registerUiHooks } from '../services/ui-hooks.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {
@@ -258,7 +260,7 @@ export async function renderDashboard() {
                             <i class="fa-solid ${v.btnIcon}"></i><span>${v.btnText}</span>
                         </button>`;
             const modifiedDate = new Date(file.modifiedTime).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
-            const displayName = esc(String(file.name || '').replace(/\.(json|yaml|yml)$/i, ''));
+            const displayName = esc(displayTitleOf(file));
 
             return `
                 <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
@@ -555,3 +557,6 @@ bindActions(document, {
     },
 });
 // END actions
+
+// 服務層 (services/drive.js) 要重畫行程庫、更新勾選計數時，透過 ui-hooks 呼叫這裡
+registerUiHooks({ renderDashboard, onCheckboxChange });

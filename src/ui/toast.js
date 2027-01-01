@@ -1,3 +1,4 @@
+import { registerUiHooks } from '../services/ui-hooks.js';
 /**
  * 提示訊息。原本在 src/drive.js。
  */
@@ -35,3 +36,6 @@ export function showToast(message, type = 'info', duration = 3000) {
     }
     return toast;
 }
+
+// 服務層 (services) 要顯示提示時，透過 ui-hooks 呼叫這裡
+registerUiHooks({ showToast });

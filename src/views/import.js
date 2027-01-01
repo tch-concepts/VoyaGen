@@ -52,7 +52,7 @@ export async function uploadLocalJsonFile(fileInput) {
             const data = voyaYaml.parseYamlOrJson(text);
             const invalidMsg = validateItineraryData(data);
             if (invalidMsg) throw new Error(invalidMsg);
-            await saveItineraryToDrive(fileName, data);
+            await saveItineraryToDrive(data);
             successCount++;
         } catch (err) {
             console.error(`上傳 ${fileName} 失敗:`, err);

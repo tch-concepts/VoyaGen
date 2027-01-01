@@ -89,10 +89,10 @@ console.log('測試點哪裡開哪個...\n');
 
 let passed = 0;
 let failed = 0;
-function test(name, fn) {
+async function test(name, fn) {
     try {
         closeAll();
-        fn();
+        await fn();
         console.log(`✅ [PASS] ${name}`);
         passed++;
     } catch (e) {
@@ -111,14 +111,14 @@ const cardIcon = node('i', {}, cardButton);
 const cardLink = node('a', {}, card);
 const cardDelete = node('button', { 'data-action': 'delete-item', 'data-day': '1', 'data-index': '0' }, card);
 
-test('非編輯模式：點標題區、當日標題、項目卡片都不開視窗', () => {
+await test('非編輯模式：點標題區、當日標題、項目卡片都不開視窗', () => {
     fresh();
     voyaEditor.toggleEditMode(false, false);
     click(h1Inner); click(h2); click(cardText);
     assert.ok(!isOpen('info-edit-modal') && !isOpen('day-edit-modal') && !isOpen('item-edit-modal'));
 });
 
-test('編輯模式：點頂部標題區 (含裡面的文字) 開行程資訊視窗', () => {
+await test('編輯模式：點頂部標題區 (含裡面的文字) 開行程資訊視窗', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     click(h1Inner);
@@ -126,7 +126,7 @@ test('編輯模式：點頂部標題區 (含裡面的文字) 開行程資訊視�
     assert.ok(!isOpen('day-edit-modal') && !isOpen('item-edit-modal'));
 });
 
-test('編輯模式：點當日標題開當日視窗，標題用日期寫法，欄位帶入標題', () => {
+await test('編輯模式：點當日標題開當日視窗，標題用日期寫法，欄位帶入標題', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     click(h2);
@@ -135,14 +135,14 @@ test('編輯模式：點當日標題開當日視窗，標題用日期寫法，�
     assert.strictEqual(els['modal-day-title'].value, 'D2');
 });
 
-test('沒有出發日：當日視窗標題只有 Day N', () => {
+await test('沒有出發日：當日視窗標題只有 Day N', () => {
     fresh(false);
     voyaEditor.toggleEditMode(true, false);
     click(h2);
     assert.strictEqual(els['modal-day-heading'].textContent, 'Day 2');
 });
 
-test('編輯模式：點項目卡片 (文字處) 開項目編輯視窗', () => {
+await test('編輯模式：點項目卡片 (文字處) 開項目編輯視窗', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     click(cardText);
@@ -150,7 +150,7 @@ test('編輯模式：點項目卡片 (文字處) 開項目編輯視窗', () => {
     assert.strictEqual(els['modal-edit-title'].value, 'A');
 });
 
-test('點卡片內的按鈕：只做按鈕自己的事，卡片不另外開視窗 (刪除按鈕不開)', () => {
+await test('點卡片內的按鈕：只做按鈕自己的事，卡片不另外開視窗 (刪除按鈕不開)', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     const realConfirm = globalThis.confirm;
@@ -162,7 +162,7 @@ test('點卡片內的按鈕：只做按鈕自己的事，卡片不另外開視�
     assert.strictEqual(getItineraryData().days[0].timeline.length, 1);
 });
 
-test('點「編輯」按鈕：開項目視窗一次 (按鈕圖示也一樣)，不會和卡片重複處理', () => {
+await test('點「編輯」按鈕：開項目視窗一次 (按鈕圖示也一樣)，不會和卡片重複處理', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     let opened = 0;
@@ -174,7 +174,7 @@ test('點「編輯」按鈕：開項目視窗一次 (按鈕圖示也一樣)，�
     assert.strictEqual(opened, 1);
 });
 
-test('拖曳中不開項目視窗', () => {
+await test('拖曳中不開項目視窗', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
     voyaEditor.handleDragStart({ dataTransfer: { setData() {} }, currentTarget: null }, 1, 0);
@@ -185,7 +185,7 @@ test('拖曳中不開項目視窗', () => {
     assert.ok(isOpen('item-edit-modal'));
 });
 
-test('當日視窗：儲存標題 (trim) 寫回，關窗，多一步復原', () => {
+await test('當日視窗：儲存標題 (trim) 寫回，關窗，多一步復原', () => {
     const data = fresh();
     voyaEditor.toggleEditMode(true, false);
     click(h2);
@@ -200,7 +200,7 @@ test('當日視窗：儲存標題 (trim) 寫回，關窗，多一步復原', () 
     assert.strictEqual(undoHistory.popPrevious(), null);
 });
 
-test('當日視窗：標題空白不關窗、不改資料', () => {
+await test('當日視窗：標題空白不關窗、不改資料', () => {
     const data = fresh();
     voyaEditor.toggleEditMode(true, false);
     click(h2);
@@ -210,7 +210,7 @@ test('當日視窗：標題空白不關窗、不改資料', () => {
     assert.strictEqual(data.days[1].day_title, 'D2');
 });
 
-test('當日視窗：取消不改資料', () => {
+await test('當日視窗：取消不改資料', () => {
     const data = fresh();
     voyaEditor.toggleEditMode(true, false);
     click(h2);
@@ -220,7 +220,7 @@ test('當日視窗：取消不改資料', () => {
     assert.strictEqual(data.days[1].day_title, 'D2');
 });
 
-test('唯讀行程 (沒有可寫檔案)：編輯模式關著，點了也不開', () => {
+await test('唯讀行程 (沒有可寫檔案)：編輯模式關著，點了也不開', () => {
     fresh();
     voyaEditor.toggleEditMode(false, false);
     setWritableFileId(null);

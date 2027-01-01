@@ -62,6 +62,7 @@ export function saveDayModal() {
     day.day_title = newTitle;
     closeDayModal();
     recordStateAndSave(data); // 一次儲存 = 一步復原
+    showToast('標題已更新。', 'success');
 }
 
 // BEGIN actions
