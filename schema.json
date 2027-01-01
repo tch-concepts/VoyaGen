@@ -15,7 +15,7 @@
         "theme": { "type": "string", "enum": ["forest", "island", "city", "heritage", "food", "classic"] },
         "last_updated": { "type": "string" }
       },
-      "required": ["title", "start_date"]
+      "required": ["title"]
     },
     "days": {
       "type": "array",

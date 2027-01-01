@@ -45,7 +45,8 @@ export function validateItineraryData(data) {
     if (err) return err;
     err = textErr(data.meta, ['subtitle', 'route', 'last_updated'], 'meta');
     if (err) return err;
-    if (!isRealDate(data.meta.start_date)) return fail('meta.start_date', '必須是 YYYY-MM-DD 格式的有效日期');
+    // start_date 選填：沒寫就不顯示日期；有寫必須是真實日期
+    if (data.meta.start_date !== undefined && !isRealDate(data.meta.start_date)) return fail('meta.start_date', '必須是 YYYY-MM-DD 格式的有效日期');
     if (data.meta.theme !== undefined && !THEME_NAMES.includes(data.meta.theme)) {
         return fail('meta.theme', `必須是 ${THEME_NAMES.join('、')} 其中之一`);
     }

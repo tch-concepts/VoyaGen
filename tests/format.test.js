@@ -152,12 +152,21 @@ test('時間不合格：互斥、缺少、格式、範圍', () => {
     }
 });
 
-test('start_date：必填且要是真實日期', () => {
-    for (const bad of [undefined, '', '2027-02-30', '2027-3-20', '3/20', 20270320]) {
-        const t = okTrip();
-        if (bad === undefined) delete t.meta.start_date; else t.meta.start_date = bad;
+test('start_date：選填；有寫要是真實日期', () => {
+    const none = okTrip(); delete none.meta.start_date;
+    assert.strictEqual(validateItineraryData(none), '');
+    for (const bad of ['', '2027-02-30', '2027-3-20', '3/20', 20270320, null]) {
+        const t = okTrip(); t.meta.start_date = bad;
         assert.ok(validateItineraryData(t).includes('meta.start_date'), String(bad));
     }
+});
+
+test('沒有 start_date：每天只顯示 Day N，起訖日期是空字串', () => {
+    assert.strictEqual(D.formatDayLabel(undefined, 0), 'Day 1');
+    assert.strictEqual(D.formatDayLabel(undefined, 4), 'Day 5');
+    assert.strictEqual(D.formatMonthDay(undefined, 0), '');
+    assert.strictEqual(D.formatDateRange(undefined, 5), '');
+    assert.strictEqual(D.dayDateText(undefined, 1), '');
 });
 
 test('theme：只收六個名稱，沒填可以', () => {
@@ -205,7 +214,7 @@ test('schema.json 與 validate.js：欄位與型別的判斷一致', () => {
     const cases = [
         ['合格', okTrip(), true],
         ['少 version', (() => { const t = okTrip(); delete t.version; return t; })(), false],
-        ['少 start_date', (() => { const t = okTrip(); delete t.meta.start_date; return t; })(), false],
+        ['少 start_date (選填)', (() => { const t = okTrip(); delete t.meta.start_date; return t; })(), true],
         ['theme 不是名稱', (() => { const t = okTrip(); t.meta.theme = 'rose'; return t; })(), false],
         ['theme 是物件', (() => { const t = okTrip(); t.meta.theme = { primary: 'city' }; return t; })(), false],
         ['type 是 milestone', withItem({ type: 'milestone' }), false],
