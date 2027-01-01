@@ -53,7 +53,7 @@ function fillThemeOptions(select, selectedKey) {
 
 export function openCreateModal() {
     if (!voyaAuth.isLoggedIn()) {
-        voyaAuth.toastLoginNeeded('請先登入 Google 帳號才能儲存至雲端硬碟', 'info', 5000);
+        voyaAuth.toastLoginNeeded('請先登入 Google 帳號才能儲存至雲端硬碟。', 'info', 5000);
         return;
     }
     $('modal-create-title').value = '';

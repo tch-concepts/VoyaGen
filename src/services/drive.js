@@ -295,7 +295,7 @@ async function readShareState(fileId, ctx) {
 }
 
 // 複製連結：成功回傳 true。瀏覽器不讓寫剪貼簿時，把連結顯示出來讓人手動複製，回傳 false
-export async function copyShareLink(fileId, okMsg = '連結已複製。', failPrefix = '請手動複製連結：') {
+export async function copyShareLink(fileId, okMsg = '已複製連結', failPrefix = '請手動複製連結：') {
     const url = itineraryShareUrl(fileId);
     try {
         await navigator.clipboard.writeText(url);
@@ -371,7 +371,7 @@ export async function unshareItinerary(fileId) {
         return true;
     }
     if (state.shared !== false) throw new Error('無法確認分享狀態，請稍後再試。');
-    hookToast('已停止分享。', 'success', 8000);
+    hookToast('已停止分享', 'success', 8000);
     return true;
 }
 
@@ -466,7 +466,7 @@ export async function saveItineraryToDrive(itineraryData, existingFileId = null)
     // 記下這次存檔開始時的登入狀態；等待之後換了就停止，不再寫入也不設公開
     const ctx = voyaSession.capture();
     const token = ctx.login;
-    if (!token) throw new Error(voyaAuth.loginMsg('請先登入 Google 帳號才能儲存至雲端硬碟'));
+    if (!token) throw new Error(voyaAuth.loginMsg('請先登入 Google 帳號才能儲存至雲端硬碟。'));
 
     const isUpdate = existingFileId !== null && existingFileId !== undefined;
     if (isUpdate) {

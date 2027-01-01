@@ -294,7 +294,7 @@ async function copyCurrentItineraryToMyDrive() {
     if (!isLogged) {
         const dataParam = getQueryParam('data');
         pendingCopyIntent = (itineraryData && dataParam) ? { dataParam, at: Date.now() } : null;
-        voyaAuth.toastLoginNeeded('請先登入以複製至雲端硬碟。', 'info');
+        voyaAuth.toastLoginNeeded('請先登入以複製至雲端硬碟', 'info');
         // 登入沒有真的開始 (登入元件還沒就緒、沒有 Client ID、Client ID 存不進去、取消輸入)：複製要求當場作廢
         let started = false;
         try { started = voyaAuth.login() === true; } catch (e) { started = false; }
@@ -323,7 +323,7 @@ async function copyItineraryNow(run) {
             voyaAuth.toastLoginNeeded('登入狀態已變更，請重新載入頁面。', 'info', 6000);
             return;
         }
-        showToast('已複製至您的雲端硬碟。', 'success');
+        showToast('已複製至您的雲端硬碟', 'success');
 
         // 打開新建立的副本檔案
         openSavedItinerary(result.directUrl);

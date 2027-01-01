@@ -161,7 +161,7 @@ async function onCardAction(action, el) {
             await deleteItineraryFromDrive(file.id);
         } catch (err) {
             console.error('移至垃圾桶失敗:', err);
-            showToast(`移至垃圾桶失敗: ${err.message}`, 'error', 5000);
+            showToast(voyaSafe.endSentence(`移至垃圾桶失敗：${err.message}`), 'error', 5000);
         }
     }
 }
@@ -453,7 +453,7 @@ async function downloadJsonFromDashboard(fileId, fileName) {
     } catch (err) {
         toast.remove();
         console.error(err);
-        showToast(`下載失敗: ${err.message}`, 'error');
+        showToast(voyaSafe.endSentence(`下載失敗：${err.message}`), 'error');
     }
 }
 
@@ -467,7 +467,7 @@ async function exportPdfFromDashboard(fileId) {
     } catch (err) {
         toast.remove();
         console.error(err);
-        showToast(`PDF 匯出失敗: ${err.message}`, 'error');
+        showToast(voyaSafe.endSentence(`PDF 匯出失敗：${err.message}`), 'error');
     }
 }
 
@@ -496,7 +496,7 @@ export async function downloadSelectedJson() {
             await new Promise(r => setTimeout(r, 300));
         } catch (err) {
             console.error(`下載 ${name} 失敗:`, err);
-            showToast(`下載 ${name} 失敗: ${err.message}`, 'error', 4000);
+            showToast(voyaSafe.endSentence(`下載 ${name} 失敗：${err.message}`), 'error', 4000);
         }
     }
 
@@ -528,13 +528,13 @@ export async function exportSelectedPdf() {
             itineraries.push(await fetchItineraryFromDrive(fileId));
         } catch (err) {
             console.error(`載入 ${rawName} 失敗:`, err);
-            showToast(`載入 ${rawName} 失敗: ${err.message}`, 'error', 4000);
+            showToast(voyaSafe.endSentence(`載入 ${rawName} 失敗：${err.message}`), 'error', 4000);
         }
     }
     if (progressToast) progressToast.remove();
 
     if (itineraries.length === 0) {
-        showToast('沒有成功載入任何行程，無法列印', 'error');
+        showToast('沒有成功載入任何行程，無法列印。', 'error');
         return;
     }
 
