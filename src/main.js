@@ -5,6 +5,7 @@ import './services/auth.js';
 import './ui/account-menu.js';
 import './services/drive.js';
 import './views/library.js';
+import './views/create.js';
 import './views/import.js';
 import './views/trip/editor.js';
 import './views/trip/trip.js';

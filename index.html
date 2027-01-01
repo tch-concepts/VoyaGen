@@ -37,10 +37,6 @@
                     <i class="fa-solid fa-compass"></i>
                     <span class="hidden sm:inline">我的行程庫</span>
                 </button>
-                <button data-action="navigate" data-target="generator" data-route="generator" class="hidden nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
-                    <i class="fa-solid fa-route text-slate-700"></i>
-                    <span class="hidden sm:inline">AI 旅遊規劃師</span>
-                </button>
                 <button data-action="navigate" data-target="about" data-route="about" class="nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
                     <i class="fa-solid fa-circle-info"></i>
                     <span class="hidden sm:inline">關於本程式</span>
@@ -87,10 +83,10 @@
                 <div class="flex items-center gap-2">
                     <!-- 隱藏的檔案選擇器 -->
                     <input type="file" id="local-file-input" accept=".yaml,.yml,.json" multiple class="hidden" data-action="import-files">
-                    <button id="dashboard-import-btn" data-action="import-pick-file" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
-                        <i class="fa-solid fa-file-import text-sky-600"></i> 匯入 YAML 行程
+                    <button id="dashboard-import-btn" data-action="open-import-modal" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
+                        <i class="fa-solid fa-file-import text-sky-600"></i> 匯入
                     </button>
-                    <button data-action="navigate" data-target="generator" class="hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
+                    <button id="dashboard-create-btn" data-action="open-create-modal" class="hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
                         <i class="fa-solid fa-plus"></i> 新增行程
                     </button>
                 </div>
@@ -233,11 +229,8 @@
                     </div>
                     
                     <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                        <button data-action="navigate" data-target="generator" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-md">
-                            <i class="fa-solid fa-route"></i> 開始 AI 行程規劃
-                        </button>
                         <button data-action="navigate" data-target="dashboard" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-6 py-3 rounded-xl transition-all text-xs flex items-center justify-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-compass"></i> 前往我的行程庫
+                            <i class="fa-solid fa-compass"></i> 前往行程庫
                         </button>
                     </div>
 
@@ -467,6 +460,87 @@
         </div>
     </div>
 
+    <!-- 新增行程 Modal (Create Trip Modal) -->
+    <div id="create-trip-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-plus text-sky-400"></i>
+                    新增行程
+                </h3>
+                <button data-action="close-create-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-xs">
+                <div>
+                    <label for="modal-create-title" class="block font-bold text-slate-700 mb-1">標題</label>
+                    <input type="text" id="modal-create-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label for="modal-create-start-date" class="block font-bold text-slate-700 mb-1">出發日期</label>
+                    <input type="date" id="modal-create-start-date" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label for="modal-create-days" class="block font-bold text-slate-700 mb-1">天數</label>
+                    <input type="number" min="1" max="30" step="1" id="modal-create-days" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label for="modal-create-theme" class="block font-bold text-slate-700 mb-1">主題</label>
+                    <div class="flex items-center gap-2">
+                        <span id="modal-create-theme-swatch" class="hidden w-5 h-5 rounded-full border border-slate-200 shrink-0"></span>
+                        <select id="modal-create-theme" data-action="create-theme-change" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button data-action="close-create-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
+                    取消
+                </button>
+                <button id="btn-create-trip-submit" data-action="save-create-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md disabled:opacity-60">
+                    建立
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 匯入行程 Modal (Import Modal) -->
+    <div id="import-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-file-import text-sky-400"></i>
+                    匯入行程
+                </h3>
+                <button data-action="close-import-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-xs">
+                <p class="text-slate-600">請將說明複製給 AI，並附上您的行程文字，再將 AI 回覆的內容貼到下方。</p>
+                <button type="button" data-action="copy-ai-prompt" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2 text-xs shadow-sm">
+                    <i class="fa-regular fa-copy"></i> 複製給 AI 的說明
+                </button>
+                <textarea id="modal-import-text" rows="8" placeholder="貼上行程內容" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                <p class="text-center text-slate-400">或</p>
+                <button type="button" data-action="import-pick-file" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2 text-xs shadow-sm">
+                    <i class="fa-solid fa-upload text-sky-600"></i> 上傳檔案
+                </button>
+            </div>
+
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button data-action="close-import-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
+                    取消
+                </button>
+                <button id="btn-import-submit" data-action="save-import-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md disabled:opacity-60">
+                    建立
+                </button>
+            </div>
+        </div>
+    </div>
     <!-- 當日標題 Modal (Day Title Modal) -->
     <div id="day-edit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">

@@ -14,7 +14,11 @@ const routes = {
     'viewer': 'view-viewer'
 };
 
+// 舊的 #generator 路由 (AI 規劃頁) 已經沒有了：導向行程庫
+const ROUTE_ALIASES = { generator: 'dashboard' };
+
 export function navigateTo(routeName) {
+    routeName = ROUTE_ALIASES[routeName] || routeName;
     const targetRoute = routes[routeName] ? routeName : 'about';
     
     // 更新 URL Hash (若非預設或有 data 參數時適度處理)
@@ -79,7 +83,7 @@ export function navigateTo(routeName) {
 
 function handleHashChange() {
     const rawHash = window.location.hash.replace('#', '').trim();
-    const cleanRoute = rawHash.split('?')[0];
+    const cleanRoute = ROUTE_ALIASES[rawHash.split('?')[0]] || rawHash.split('?')[0];
     const urlParams = new URLSearchParams(window.location.search);
 
     if (cleanRoute && routes[cleanRoute]) {

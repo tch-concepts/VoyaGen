@@ -129,7 +129,11 @@ function showDetachedItinerary(data) {
 /**
  * 存檔成功後打開那個新檔：網址的 ?data= 指向新檔，然後從 Drive 讀回內容並重新確認可否編輯。
  */
-function openSavedItinerary(directUrl) {
+// 新建的行程打開後直接進入編輯模式：openSavedItinerary 設旗標，init 讀檔成功後用掉
+let openInEditMode = false;
+
+function openSavedItinerary(directUrl, options = {}) {
+    openInEditMode = options.edit === true;
     bumpLoadSeq();
     setDetachedActive(false);
     window.history.pushState(null, '', `${window.location.pathname}?data=${encodeURIComponent(directUrl)}#viewer`);
@@ -563,8 +567,15 @@ export async function init(forceReload = false) {
         const startDay = (savedDay >= 1 && savedDay <= itineraryData.days.length) ? savedDay : 1;
         switchDay(startDay);
 
+        // 新建的行程：只有這個檔確定可以編輯才進入編輯模式
+        if (openInEditMode) {
+            openInEditMode = false;
+            if (getWritableFileId() && voyaAuth.isLoggedIn()) voyaEditor.toggleEditMode(true);
+        }
+
     } catch (error) {
         if (isStale()) return;
+        openInEditMode = false;
         console.error("載入行程失敗:", error);
         // 讀取失敗：清掉上一個行程的資料、標題和所有操作入口，只留錯誤訊息和重試
         clearLoadedItinerary();

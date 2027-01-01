@@ -166,6 +166,14 @@ async function onCardAction(action, el) {
     }
 }
 
+// 「匯入」與「新增行程」按鈕：沒登入時不顯示
+export function updateDashboardButtons(loggedIn) {
+    for (const id of ['dashboard-import-btn', 'dashboard-create-btn']) {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.toggle('hidden', !loggedIn);
+    }
+}
+
 export async function renderDashboard() {
     const container = document.getElementById('dashboard-list');
     if (!container) return;
@@ -179,8 +187,7 @@ export async function renderDashboard() {
     const batchBar = document.getElementById('dashboard-batch-bar');
     const loggedIn = voyaAuth.isLoggedIn();
     if (batchBar) batchBar.classList.toggle('hidden', !loggedIn);
-    const importBtn = document.getElementById('dashboard-import-btn');
-    if (importBtn) importBtn.classList.toggle('hidden', !loggedIn);
+    updateDashboardButtons(loggedIn);
 
     if (!loggedIn) {
         container.innerHTML = `
@@ -232,10 +239,7 @@ export async function renderDashboard() {
                         <i class="fa-solid fa-folder-open"></i>
                     </div>
                     <h3 class="font-bold text-slate-800 text-base mb-1">雲端資料夾空空如也</h3>
-                    <p class="text-xs text-slate-500 max-w-md mx-auto mb-4">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
-                    <button data-action="navigate" data-target="generator" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all inline-flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> 建立第一個行程
-                    </button>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
                 </div>
             `;
             bindPrivateNotice(container);
