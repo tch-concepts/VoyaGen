@@ -32,7 +32,7 @@ const els = {
     'save-status': fakeEl(true),
     'btn-undo-toolbar': fakeEl(),
     'btn-redo-toolbar': fakeEl(),
-    'btn-trip-info-toolbar': fakeEl(),
+    'btn-add-item-toolbar': fakeEl(),
     'item-edit-modal': fakeEl(),
     'info-edit-modal': fakeEl()
 };
@@ -76,7 +76,7 @@ function test(name, fn) {
     }
 }
 
-const editIds = ['btn-toggle-edit-mode', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-trip-info-toolbar'];
+const editIds = ['btn-toggle-edit-mode', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-add-item-toolbar'];
 const visible = () => editIds.filter(id => !els[id].classList.contains('hidden'));
 
 // 可寫、已登入 (編輯模式要有可寫的檔案才能開)
@@ -102,7 +102,7 @@ const plain = { closest: () => null };
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const tagOf = id => html.match(new RegExp('<[a-z]+ [^>]*id="' + id + '"[^>]*>'))[0];
 const barStart = html.indexOf('id="viewer-bar"');
-const bar = html.slice(barStart, html.indexOf('<!-- Main Container -->'));
+const bar = html.slice(barStart, html.indexOf('<div id="day-content-area"'));
 
 test('頂部工具列：在導覽列下方固定 (sticky top-16)，列印隱藏，比導覽列低一層', () => {
     const tag = tagOf('viewer-bar');
@@ -110,8 +110,8 @@ test('頂部工具列：在導覽列下方固定 (sticky top-16)，列印隱藏�
     assert.ok(html.includes('sticky top-0 z-50')); // 導覽列
 });
 
-test('頂部工具列：下載、匯出 PDF、分享、複製、顯示交通、編輯開關、復原、重做、行程資訊、存檔狀態都在同一排', () => {
-    for (const id of ['transfer-toggle', 'btn-toggle-edit-mode', 'edit-mode-toggle', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-trip-info-toolbar', 'save-status',
+test('頂部工具列：下載、匯出 PDF、分享、複製、顯示交通、編輯開關、復原、重做、新增項目、存檔狀態都在同一排', () => {
+    for (const id of ['transfer-toggle', 'btn-toggle-edit-mode', 'edit-mode-toggle', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-add-item-toolbar', 'save-status',
         'btn-download-yaml-toolbar', 'btn-export-pdf-toolbar', 'btn-share-toolbar', 'btn-copy-to-drive-toolbar']) assert.ok(bar.includes(`id="${id}"`), id);
     assert.ok(!/ (onclick|onchange)=/.test(bar));
 });
@@ -125,14 +125,23 @@ test('編輯開關：左右滑動開關 (同「顯示交通」的樣式)，文�
     assert.ok(edit.includes('toggle-slider') && edit.includes('>編輯</span>'));
 });
 
-test('復原、重做、行程資訊：圖示按鈕，只有圖示沒有文字', () => {
-    for (const id of ['btn-undo-toolbar', 'btn-redo-toolbar', 'btn-trip-info-toolbar']) {
+test('復原、重做、新增項目：圖示按鈕，只有圖示沒有文字', () => {
+    for (const id of ['btn-undo-toolbar', 'btn-redo-toolbar', 'btn-add-item-toolbar']) {
         const m = bar.match(new RegExp('<button id="' + id + '"[^>]*>([\\s\\S]*?)</button>'));
         assert.ok(m, id);
         assert.strictEqual(m[1].replace(/<i [^>]*><\/i>/g, '').trim(), '', id);
     }
     assert.ok(bar.includes('data-tooltip="重做 (Redo)"') && bar.includes('fa-rotate-right'));
     assert.ok(/id="btn-undo-toolbar" data-action="undo" disabled/.test(bar) && /id="btn-redo-toolbar" data-action="redo" disabled/.test(bar));
+});
+
+test('工具列在當天內容那一欄裡 (行程項目那欄的最上方)，不再橫跨整頁；新增項目按鈕提示「新增項目」，動作是 add-item-current-day', () => {
+    const col = html.indexOf('<div class="md:w-3/4 min-w-0">');
+    assert.ok(col > 0 && col < barStart && barStart < html.indexOf('id="day-content-area"'));
+    assert.ok(!html.includes('max-w-5xl mx-auto px-4 py-2 flex'));
+    const tag = tagOf('btn-add-item-toolbar');
+    assert.ok(tag.includes('data-action="add-item-current-day"') && tag.includes('data-tooltip="新增項目"') && tag.includes('hidden'));
+    assert.ok(!html.includes('btn-trip-info-toolbar'));
 });
 
 test('右側浮動側欄與圓形把手已移除 (HTML、CSS、程式都沒有)', () => {
@@ -171,7 +180,7 @@ test('不是編輯模式：Ctrl+Z / Ctrl+Y 不作用、不攔截', () => {
     assert.deepStrictEqual(calls, []);
 });
 
-test('進入編輯模式：同一排多出復原、重做、行程資訊，提示為「離開編輯模式」，開關打開', () => {
+test('進入編輯模式：同一排多出復原、重做、新增項目，提示為「離開編輯模式」，開關打開', () => {
     voyaEditor.toggleEditMode(true, false);
     assert.deepStrictEqual(visible(), editIds);
     assert.strictEqual(els['btn-toggle-edit-mode'].getAttribute('data-tooltip'), '離開編輯模式');
@@ -223,7 +232,7 @@ test('keydown 監聽器有註冊在 document 上', () => {
     assert.ok((listeners.keydown || []).includes(handleEditShortcut));
 });
 
-test('離開編輯模式：復原、重做、行程資訊收起，提示回「進入編輯模式」，快捷鍵不作用', () => {
+test('離開編輯模式：復原、重做、新增項目收起，提示回「進入編輯模式」，快捷鍵不作用', () => {
     voyaEditor.toggleEditMode(false, false);
     assert.deepStrictEqual(visible(), ['btn-toggle-edit-mode']);
     assert.strictEqual(els['edit-mode-toggle'].checked, false);

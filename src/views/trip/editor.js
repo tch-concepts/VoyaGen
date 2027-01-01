@@ -59,8 +59,8 @@ function toggleEditMode(forceState = null, rerender = true) {
     }
     editModeActive = nextState;
 
-    const infoBtn = document.getElementById('btn-trip-info-toolbar');
-    if (infoBtn) infoBtn.classList.toggle('hidden', !editModeActive);
+    const addBtn = document.getElementById('btn-add-item-toolbar');
+    if (addBtn) addBtn.classList.toggle('hidden', !editModeActive);
     const undoBtn = document.getElementById('btn-undo-toolbar');
     if (undoBtn) undoBtn.classList.toggle('hidden', !editModeActive);
     const redoBtn = document.getElementById('btn-redo-toolbar');
@@ -551,7 +551,6 @@ bindActions(document, {
     click: {
         'undo': () => voyaUndoStack.undo(),
         'redo': () => voyaUndoStack.redo(),
-        'open-info-modal': () => voyaEditor.openInfoModal(),
         'edit-header': () => voyaEditor.handleHeaderClick(),
         'edit-day-title': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.handleDayTitleClick(day); },
         'close-item-modal': () => voyaEditor.closeItemEditModal(),
@@ -561,6 +560,8 @@ bindActions(document, {
         'move-item': (el) => { const p = itemParams(el); const d = directionParam(el, 'direction'); if (p && d !== null) voyaEditor.moveItem(p.day, p.index, d); },
         'delete-item': (el) => { const p = itemParams(el); if (p) voyaEditor.deleteItem(p.day, p.index); },
         'add-item': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.addItem(day); },
+        // 工具列的「新增項目」：加在目前顯示的那一天 (天數記在 localStorage.selectedDay，切換天數時寫入)
+        'add-item-current-day': () => { const day = parsePositiveInt(localStorage.getItem('selectedDay')) || 1; voyaEditor.addItem(day); },
         'add-day': () => voyaEditor.addDay(),
         'move-day': (el, event) => { const day = positiveIntParam(el, 'day'); const d = directionParam(el, 'direction'); if (day !== null && d !== null) voyaEditor.moveDay(day, d, event); },
         'delete-day': (el, event) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.deleteDay(day, event); },

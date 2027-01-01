@@ -82,7 +82,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     const isEdit = (voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
     // 編輯模式：第一行文字右邊留給右上角的按鈕
     const timeClass = isEdit ? 'text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono pr-32' : 'text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono';
-    const titleClass = isEdit ? 'text-lg font-bold text-slate-800 mb-1 leading-snug pr-32' : 'text-lg font-bold text-slate-800 mb-1 leading-snug';
+    const titleClass = isEdit ? 'text-lg font-bold text-slate-800 mb-1 leading-snug pr-32 flex items-baseline' : 'text-lg font-bold text-slate-800 mb-1 leading-snug';
 
     // 時間三種狀態：完整 / 只有時間點 / 時間待定 (沙漏圖示 + 分鐘 + 小標籤；0 分鐘只有小標籤)
     let timeHtml;
@@ -105,7 +105,6 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         const iconBtn = `${iconBase} hover:text-slate-800`;
 
         editControlsHtml = `
-            <span class="absolute left-1 top-3 text-slate-300 cursor-grab text-xs" title="拖曳"><i class="fa-solid fa-grip-vertical"></i></span>
             <div class="absolute top-2 right-2 flex items-center gap-1 opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn}" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
                 <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn}" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
@@ -123,6 +122,8 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     const baseClass = (colorTheme && colorTheme !== 'amber') ? '' : 'timeline-item';
     // 編輯模式：整張卡片可以點 (開編輯視窗)，滑過時顯示手形游標與淡淡的外框
     const editCardClass = isEdit ? 'relative cursor-pointer hover:ring-2 hover:ring-amber-300' : '';
+    // 拖曳符號：編輯模式下放在標題文字前面，和標題同一行
+    const gripHtml = isEdit ? '<span class="text-slate-300 cursor-grab text-xs mr-2 shrink-0" title="拖曳"><i class="fa-solid fa-grip-vertical"></i></span>' : '';
     const dragAttrs = isEdit ? `draggable="true"${voyaSafe.actionAttrs('timeline-item', { day: dayNum, index: itemIdx })}` : '';
 
     return `
@@ -131,8 +132,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
             <div class="${dotClass}"></div>
             ${timeHtml}
             <h3 class="${titleClass}">
-                ${esc(item.title)}
-                ${mapHtml}
+                ${gripHtml}<span>${esc(item.title)}${mapHtml}</span>
             </h3>
             ${descHtml}
             ${bulletHtml}
@@ -177,7 +177,7 @@ export function switchDay(dayNum) {
     if (voyaEditor.isEditMode()) {
         timelineHtml += `
             <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
-                <button ${voyaSafe.actionAttrs('add-item', { day: dayNum })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
+                <button ${voyaSafe.actionAttrs('add-item', { day: dayNum })} class="btn-theme-soft px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
                     <i class="fa-solid fa-plus text-xs"></i>
                     新增項目
                 </button>

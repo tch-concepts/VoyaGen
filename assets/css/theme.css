@@ -601,3 +601,14 @@ details summary::-webkit-details-marker { display: none; }
 #viewer-bar [data-tooltip]:hover::before {
     transform: translateX(-50%) translateY(0);
 }
+
+/* 跟主題色的淺色按鈕 (每天最下方的「新增項目」) */
+.btn-theme-soft {
+    background-color: var(--color-accent-bg);
+    color: var(--color-accent-primary);
+    border: 1px solid var(--color-accent-light);
+}
+.btn-theme-soft:hover {
+    background-color: var(--color-accent-light);
+    color: var(--color-primary-dark);
+}
