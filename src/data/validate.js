@@ -21,9 +21,9 @@ export function toPositiveInt(value) {
  * 檢查行程檔的結構。回傳錯誤訊息 (指出是哪個欄位)；沒問題回傳 ''。
  * 開檔、匯入、列印、取代目前資料之前都要先呼叫。
  */
-export function validateItineraryData(data) {
+export function validateItineraryData(data, onPath = () => {}) {
     const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-    const fail = (field, why) => `行程檔的 ${field} ${why}，無法使用這個行程檔。`;
+    const fail = (field, why) => { onPath(field); return `行程檔的 ${field} ${why}，無法使用這個行程檔。`; };
     // 選填的文字欄位：可以沒有；有的話必須是文字
     const textErr = (obj, keys, path) => {
         for (const key of keys) {
@@ -37,7 +37,7 @@ export function validateItineraryData(data) {
 
     // 版本先查：比較新的格式欄位可能不同，不用其他規則判斷
     if (toPositiveInt(data.version) === null) return fail('version', '必須是正整數');
-    if (data.version > CURRENT_VERSION) return VERSION_TOO_NEW_MSG;
+    if (data.version > CURRENT_VERSION) { onPath('version'); return VERSION_TOO_NEW_MSG; }
 
     if (!isObj(data.meta)) return fail('meta', '必須是物件');
     let err = requiredText(data.meta, 'title', 'meta');
@@ -114,6 +114,16 @@ export function validateItineraryData(data) {
         if (itemsErr) return itemsErr;
     }
     return '';
+}
+
+/**
+ * 同 validateItineraryData，但一併回傳出問題的欄位路徑 (例如 days[0].timeline[1].start_time)。沒問題回傳 null。
+ * 不是物件這類整份檔案的問題，path 是空字串。
+ */
+export function findDataProblem(data) {
+    let path = '';
+    const message = validateItineraryData(data, (p) => { path = p; });
+    return message ? { message, path } : null;
 }
 
 // Google Drive 檔案 ID：只含英數、底線、連字號

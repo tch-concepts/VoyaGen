@@ -22,12 +22,15 @@
     "test:savequeue": "node tests/save-queue.test.js",
     "test:drivename": "node tests/drive-name.test.js",
     "test:logout": "node tests/logout-confirm.test.js",
+    "test:importtext": "node tests/import-text.test.js",
+    "test:newtrip": "node tests/new-trip.test.js",
+    "test:aiprompt": "node tests/ai-prompt.test.js",
     "test:order": "node tests/editor-order.test.js",
     "test:shortcuts": "node tests/edit-shortcuts.test.js",
     "check:handlers": "node scripts/check-inline-handlers.js",
     "check:modules": "node scripts/check-modules.js",
     "check:tailwind": "node scripts/check-tailwind-classes.js",
-    "test": "npm run test:date && npm run test:format && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:filename && npm run test:savequeue && npm run test:drivename && npm run test:logout && npm run test:order && npm run test:click && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
+    "test": "npm run test:date && npm run test:format && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:filename && npm run test:savequeue && npm run test:drivename && npm run test:logout && npm run test:importtext && npm run test:newtrip && npm run test:aiprompt && npm run test:order && npm run test:click && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
   },
   "keywords": [
     "travel",
