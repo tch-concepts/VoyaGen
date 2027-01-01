@@ -119,3 +119,24 @@ export function linkTimes(state, changed) {
     }
     return next;
 }
+
+/**
+ * 把編輯視窗的三個時間欄位 { start, end, duration } (字串) 寫回項目。
+ * 有開始時間 -> 存 start_time (有結束時間再加 end_time)，不存 duration；
+ * 沒有開始時間 -> 只存 duration (欄位不合格就沿用原本的行程時間，再沒有就用預設值)。
+ * 直接修改傳入的項目，其他欄位不動。
+ */
+export function applyTimeFields(item, fields) {
+    const previous = itemDuration(item);
+    delete item.start_time;
+    delete item.end_time;
+    delete item.duration;
+    if (isHM(fields.start)) {
+        item.start_time = fields.start;
+        if (isHM(fields.end)) item.end_time = fields.end;
+    } else {
+        const d = /^\d+$/.test(fields.duration) ? Number(fields.duration) : 0;
+        item.duration = d > 0 ? d : (previous || DEFAULT_DURATION);
+    }
+    return item;
+}

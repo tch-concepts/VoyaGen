@@ -9,7 +9,7 @@ import { THEME_PALETTES, THEME_LABELS, THEME_ALIASES } from '../../data/themes.j
 
 let editingInfo = null; // { fileId, ctx, initialTheme }
 
-// meta.theme 可以是文字或物件；primary 若是六種之一或舊色名，回傳對應的鍵，否則回傳 ''
+// meta.theme 是六種名稱之一的文字；回傳對應的鍵，沒有或不認得回傳 ''
 function themeKeyOf(theme) {
     const primary = typeof theme === 'string' ? theme : (theme && typeof theme === 'object' ? theme.primary : '');
     const name = typeof primary === 'string' ? primary.trim().toLowerCase() : '';
@@ -58,7 +58,9 @@ export function openInfoModal() {
     const title = document.getElementById('modal-info-title');
     const subtitle = document.getElementById('modal-info-subtitle');
     const route = document.getElementById('modal-info-route');
+    const startDate = document.getElementById('modal-info-start-date');
     const theme = document.getElementById('modal-info-theme');
+    if (startDate) startDate.value = meta.start_date || '';
     if (title) title.value = meta.title || '';
     if (subtitle) subtitle.value = meta.subtitle || '';
     if (route) route.value = meta.route || '';
@@ -72,7 +74,7 @@ export function closeInfoModal() {
     const modal = document.getElementById('info-edit-modal');
     if (modal) modal.classList.add('hidden');
     editingInfo = null;
-    ['modal-info-title', 'modal-info-subtitle', 'modal-info-route'].forEach(id => {
+    ['modal-info-title', 'modal-info-subtitle', 'modal-info-route', 'modal-info-start-date'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -95,6 +97,7 @@ export function saveInfoModal() {
     const title = document.getElementById('modal-info-title');
     const subtitle = document.getElementById('modal-info-subtitle');
     const route = document.getElementById('modal-info-route');
+    const startDate = document.getElementById('modal-info-start-date');
     const theme = document.getElementById('modal-info-theme');
 
     const newTitle = title ? title.value.trim() : '';
@@ -110,9 +113,13 @@ export function saveInfoModal() {
         if (value) data.meta[field] = value;
         else delete data.meta[field];
     }
-    // 主題沒有換就不動原本的 meta.theme (保留舊色名與自訂色碼)；換了才整個取代
+    // 出發日期選填：空白就刪掉 meta.start_date (每天只顯示第幾天)；有填就存 YYYY-MM-DD 文字
+    const startValue = startDate ? startDate.value.trim() : '';
+    if (startValue) data.meta.start_date = startValue;
+    else delete data.meta.start_date;
+    // 主題沒有換就不動原本的 meta.theme；換了才取代
     if (theme && theme.value && theme.value !== editingInfo.initialTheme && Object.prototype.hasOwnProperty.call(THEME_PALETTES, theme.value)) {
-        data.meta.theme = { primary: theme.value };
+        data.meta.theme = theme.value;
     }
 
     closeInfoModal();

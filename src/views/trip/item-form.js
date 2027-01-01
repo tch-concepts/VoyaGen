@@ -6,8 +6,29 @@ import { getItineraryData, getWritableFileId, voyaSession } from '../../services
 import { voyaSafe } from '../../ui/html.js';
 import { showToast } from '../../ui/toast.js';
 import { bindActions } from '../../ui/actions.js';
+import { applyTimeFields, itemDuration, linkTimes, timeState } from '../../data/time.js';
 
 let editingTarget = null; // { dayNumber, itemIndex }
+
+const TIME_FIELD_IDS = { start: 'modal-edit-start', end: 'modal-edit-end', duration: 'modal-edit-duration' };
+
+function getTimeFields() {
+    const read = (key) => { const el = document.getElementById(TIME_FIELD_IDS[key]); return el ? String(el.value || '').trim() : ''; };
+    return { start: read('start'), end: read('end'), duration: read('duration') };
+}
+
+function setTimeFields(fields) {
+    for (const key of Object.keys(TIME_FIELD_IDS)) {
+        const el = document.getElementById(TIME_FIELD_IDS[key]);
+        if (el) el.value = fields[key];
+    }
+}
+
+// 改了其中一個時間欄位：其他兩個跟著連動 (規則在 data/time.js)
+function onTimeFieldChange(el) {
+    const changed = el.getAttribute('data-field');
+    setTimeFields(linkTimes(getTimeFields(), changed));
+}
 
 /**
  * 開啟項目編輯 Modal
@@ -24,15 +45,22 @@ export function openItemEditModal(dayNumber, itemIndex) {
     const item = day.timeline[itemIndex];
 
     // 填入 modal 欄位
-    const inputTime = document.getElementById('modal-edit-time');
     const inputTitle = document.getElementById('modal-edit-title');
     const inputType = document.getElementById('modal-edit-type');
+    const inputHighlight = document.getElementById('modal-edit-highlight');
     const inputDesc = document.getElementById('modal-edit-desc');
     const inputMapLink = document.getElementById('modal-edit-maplink');
     const bulletsContainer = document.getElementById('modal-edit-bullets-container');
     const notesContainer = document.getElementById('modal-edit-notes-container');
 
-    if (inputTime) inputTime.value = item.time || '';
+    // 時間：完整 (開始+結束+行程時間)、只有時間點 (只有開始)、還沒排時間 (只有行程時間)
+    const state = timeState(item);
+    setTimeFields({
+        start: state === 'pending' ? '' : (item.start_time || ''),
+        end: state === 'full' ? item.end_time : '',
+        duration: itemDuration(item) ? String(itemDuration(item)) : ''
+    });
+    if (inputHighlight) inputHighlight.checked = item.highlight === true;
     if (inputTitle) inputTitle.value = item.title || '';
     if (inputType) inputType.value = item.type || 'activity';
     if (inputDesc) inputDesc.value = item.description || '';
@@ -119,13 +147,17 @@ export function saveItemModal() {
 
     const item = day.timeline[editingTarget.itemIndex];
 
-    const inputTime = document.getElementById('modal-edit-time');
     const inputTitle = document.getElementById('modal-edit-title');
     const inputType = document.getElementById('modal-edit-type');
+    const inputHighlight = document.getElementById('modal-edit-highlight');
     const inputDesc = document.getElementById('modal-edit-desc');
     const inputMapLink = document.getElementById('modal-edit-maplink');
 
-    if (inputTime) item.time = inputTime.value.trim();
+    applyTimeFields(item, getTimeFields());
+    if (inputHighlight) {
+        if (inputHighlight.checked) item.highlight = true;
+        else delete item.highlight;
+    }
     if (inputTitle) item.title = inputTitle.value.trim();
     if (inputType) item.type = inputType.value;
     if (inputDesc) item.description = inputDesc.value.trim();
@@ -171,8 +203,10 @@ export function closeItemEditModal() {
     const modal = document.getElementById('item-edit-modal');
     if (modal) modal.classList.add('hidden');
     editingTarget = null;
+    const hl = document.getElementById('modal-edit-highlight');
+    if (hl) hl.checked = false;
     // 清空欄位，不留上一個行程的內容
-    ['modal-edit-time', 'modal-edit-title', 'modal-edit-desc', 'modal-edit-maplink'].forEach(id => {
+    ['modal-edit-start', 'modal-edit-end', 'modal-edit-duration', 'modal-edit-title', 'modal-edit-desc', 'modal-edit-maplink'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -188,6 +222,9 @@ bindActions(document, {
     click: {
         'remove-bullet-row': (el) => el.parentElement.remove(),
         'remove-note-row': (el) => el.closest('.note-row').remove(),
+    },
+    change: {
+        'item-time-change': (el) => onTimeFieldChange(el),
     },
 });
 // END actions
