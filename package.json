@@ -18,12 +18,13 @@
     "test:themes": "node tests/themes.test.js",
     "test:undo": "node tests/undo-redo.test.js",
     "test:click": "node tests/click-open.test.js",
+    "test:filename": "node tests/filename.test.js",
     "test:order": "node tests/editor-order.test.js",
     "test:shortcuts": "node tests/edit-shortcuts.test.js",
     "check:handlers": "node scripts/check-inline-handlers.js",
     "check:modules": "node scripts/check-modules.js",
     "check:tailwind": "node scripts/check-tailwind-classes.js",
-    "test": "npm run test:date && npm run test:format && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:order && npm run test:click && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
+    "test": "npm run test:date && npm run test:format && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:filename && npm run test:order && npm run test:click && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
   },
   "keywords": [
     "travel",
