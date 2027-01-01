@@ -107,8 +107,8 @@ export function addBulletInputRow(container, value = '') {
 
 // 備註圖示：一排常用圖示按鈕 (點選即選中)，另有「其他圖示」輸入欄可填任意 Font Awesome 類別 (存檔時仍經 safeIconClass 檢查)
 export const NOTE_ICONS = [
-    'fa-solid fa-ticket', 'fa-solid fa-clock', 'fa-solid fa-triangle-exclamation', 'fa-solid fa-utensils', 'fa-solid fa-train',
-    'fa-solid fa-lightbulb', 'fa-solid fa-hotel', 'fa-solid fa-yen-sign', 'fa-solid fa-camera', 'fa-solid fa-plane'
+    'fa-solid fa-lightbulb', 'fa-solid fa-ticket', 'fa-solid fa-clock', 'fa-solid fa-triangle-exclamation', 'fa-solid fa-utensils',
+    'fa-solid fa-train', 'fa-solid fa-bed', 'fa-solid fa-wallet', 'fa-solid fa-bag-shopping', 'fa-solid fa-umbrella'
 ];
 export const DEFAULT_NOTE_ICON = 'fa-solid fa-lightbulb';
 const ICON_SELECTED = ['bg-indigo-100', 'text-indigo-700', 'border-indigo-400'];

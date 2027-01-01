@@ -70,7 +70,7 @@ function test(name, fn) {
 
 test('常用圖示清單：指定的六個都在，另外加的都是旅行用圖示，不重複', () => {
     for (const c of ['ticket', 'clock', 'triangle-exclamation', 'utensils', 'train', 'lightbulb']) assert.ok(form.NOTE_ICONS.includes(`fa-solid fa-${c}`), c);
-    for (const c of ['hotel', 'yen-sign', 'camera']) assert.ok(form.NOTE_ICONS.includes(`fa-solid fa-${c}`), c);
+    for (const c of ['bed', 'wallet', 'bag-shopping', 'umbrella']) assert.ok(form.NOTE_ICONS.includes(`fa-solid fa-${c}`), c);
     assert.strictEqual(new Set(form.NOTE_ICONS).size, form.NOTE_ICONS.length);
     assert.ok(form.NOTE_ICONS.length >= 9 && form.NOTE_ICONS.length <= 10);
 });
