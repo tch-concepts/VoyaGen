@@ -73,6 +73,10 @@ test('隱私權政策第 4 節：外部資源那句', () => {
     lacks(privacy, '自外部網址載入資源'); lacks(privacy, 'Tailwind CSS 的 CDN'); lacks(privacy, 'cdnjs');
 });
 
+test('隱私權政策：偏好設定儲存在瀏覽器的說明 (擁有者確認的字句)', () => {
+    has(privacy, '您的偏好設定，例如上次檢視的天數與是否顯示交通，亦儲存於您的瀏覽器中。');
+});
+
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);
     process.exit(1);
