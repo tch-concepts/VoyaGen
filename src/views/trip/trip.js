@@ -678,7 +678,7 @@ export const renderItineraryData = (data) => {
                         <i class="fa-solid fa-chevron-right md:hidden"></i>
                         <i class="fa-solid fa-chevron-down hidden md:inline"></i>
                     </span>
-                    <span ${voyaSafe.actionAttrs('delete-day', { day: dayNo })} class="px-1.5 py-0.5 text-rose-400 hover:text-rose-600 hover:bg-rose-100/80 rounded transition-colors text-[10px]" title="刪除整天"><i class="fa-solid fa-trash-can"></i></span>
+                    <span ${voyaSafe.actionAttrs('delete-day', { day: dayNo })} class="px-1.5 py-0.5 text-slate-500 hover:text-rose-600 hover:bg-rose-100/80 rounded transition-colors text-[10px]" title="刪除整天"><i class="fa-solid fa-trash-can"></i></span>
                 </div>
             ` : '';
 
