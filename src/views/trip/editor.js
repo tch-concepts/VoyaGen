@@ -80,7 +80,7 @@ function toggleEditMode(forceState = null, rerender = true) {
         if (icon) icon.className = editModeActive ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
         if (editModeActive) {
             btn.setAttribute('data-tooltip', '離開編輯模式');
-            showToast('✏ 已開啟手動編輯模式！點擊景點卡片上方按鈕即可編輯', 'info');
+            showToast('✏ 已開啟編輯模式', 'info');
         } else {
             btn.setAttribute('data-tooltip', '手動編輯模式');
         }
@@ -188,7 +188,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
     toDay.timeline.push(movedItem);
 
     recordStateAndSave(data);
-    showToast(`🚚 已將景點移至 Day ${toDayNumber}`, 'success');
+    showToast(`🚚 已移至 Day ${toDayNumber}`, 'success');
 }
 
 /**
@@ -208,7 +208,7 @@ function deleteItem(dayNumber, itemIndex) {
 
     day.timeline.splice(itemIndex, 1);
     recordStateAndSave(data);
-    showToast('🗑️ 景點已刪除 (可點擊工具列「復原」復原)', 'info');
+    showToast('🗑 已刪除項目', 'info');
 }
 
 /**
@@ -317,7 +317,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         unscheduleItem(moved);
 
         recordStateAndSave(data);
-        showToast('↕️ 已調整景點卡片順序', 'info');
+        showToast('↕ 已調整順序', 'info');
     } else {
         // 跨天拖曳並插入至指定位置 (Cross day insert to specific position)
         const fromDayObj = data.days[fromDay - 1];
@@ -331,7 +331,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         unscheduleItem(moved);
 
         recordStateAndSave(data);
-        showToast(`🚚 已將景點移至 Day ${targetDayNumber}`, 'success');
+        showToast(`🚚 已移至 Day ${targetDayNumber}`, 'success');
     }
 }
 
@@ -358,7 +358,7 @@ function addDay() {
     // 異步切換至新天數視圖
     switchDay(newDayNum);
 
-    showToast(`✨ 已新增 Day ${newDayNum}！`, 'success');
+    showToast(`✨ 已新增 Day ${newDayNum}`, 'success');
 }
 
 /**
@@ -399,7 +399,7 @@ function deleteDay(dayNumber, event = null) {
     if (!data || !data.days) return;
 
     if (data.days.length <= 1) {
-        showToast('⚠️ 最少需保留 1 天行程，無法再刪除', 'warning');
+        showToast('⚠ 行程至少須保留 1 天', 'warning');
         return;
     }
 
@@ -420,7 +420,7 @@ function deleteDay(dayNumber, event = null) {
     const nextDayNum = Math.min(Math.max(currentIdx + 1, 1), data.days.length);
     switchDay(nextDayNum);
 
-    showToast(`🗑️ 已刪除天數 (全天數已自動重新編號)`, 'info');
+    showToast('🗑 已刪除該日', 'info');
 }
 
 /**
@@ -516,7 +516,7 @@ export const voyaUndoStack = {
         if (!previousState) return;
         renderItineraryData(previousState);
         undoHistory.updateButtonState();
-        showToast('已復原上一次修改。', 'info');
+        showToast('已復原上一次修改', 'info');
         saveRestoredState(previousState, '復原');
     },
     // 重做：檢查、重畫、存檔都和復原相同
@@ -526,7 +526,7 @@ export const voyaUndoStack = {
         if (!nextState) return;
         renderItineraryData(nextState);
         undoHistory.updateButtonState();
-        showToast('已重做上一次修改。', 'info');
+        showToast('已重做上一次修改', 'info');
         saveRestoredState(nextState, '重做');
     }
 };

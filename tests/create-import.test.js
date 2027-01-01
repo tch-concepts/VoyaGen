@@ -116,23 +116,23 @@ await test('新增行程視窗：預設值 (標題空、3 天、經典)；六種
     assert.strictEqual(els['btn-create-trip-submit'].textContent, '建立');
 });
 
-await test('新增行程：標題空白顯示「請輸入標題。」，不建立、不關窗', async () => {
+await test('新增行程：標題空白顯示「請輸入標題」，不建立、不關窗', async () => {
     create.openCreateModal();
     els['modal-create-title'].value = '   ';
     await create.saveCreateModal();
-    assert.deepStrictEqual(toasts(), ['請輸入標題。']);
+    assert.deepStrictEqual(toasts(), ['請輸入標題']);
     assert.strictEqual(saved.length, 0);
     assert.ok(isOpen('create-trip-modal'));
 });
 
-await test('新增行程：天數不合 (0、31、空白、小數) 顯示「天數須介於 1 至 30 天。」', async () => {
+await test('新增行程：天數不合 (0、31、空白、小數) 顯示「天數須介於 1 至 30 天」', async () => {
     for (const bad of ['0', '31', '', '2.5', 'abc']) {
         clearToasts();
         create.openCreateModal();
         els['modal-create-title'].value = '東京';
         els['modal-create-days'].value = bad;
         await create.saveCreateModal();
-        assert.deepStrictEqual(toasts(), ['天數須介於 1 至 30 天。'], bad);
+        assert.deepStrictEqual(toasts(), ['天數須介於 1 至 30 天'], bad);
     }
     assert.strictEqual(saved.length, 0);
 });
@@ -194,18 +194,27 @@ await test('新增行程：建立失敗顯示錯誤，視窗不關，按鈕恢�
 
 const GOOD = 'version: 1\nmeta:\n  title: "貼上的行程"\ndays:\n  - day_title: "第一天"\n    timeline:\n      - type: activity\n        title: "A"\n        duration: 60';
 
-await test('匯入：複製給 AI 的說明，內容是全文，提示「已複製。」', async () => {
+await test('匯入：複製給 AI 的說明，內容是全文，提示「已複製」', async () => {
     let written = null;
     setGlobal('navigator', { clipboard: { writeText: async (t) => { written = t; } } });
     assert.strictEqual(await imp.copyAiPrompt(), true);
     assert.strictEqual(written, AI_PROMPT);
-    assert.deepStrictEqual(toasts(), ['已複製。']);
+    assert.deepStrictEqual(toasts(), ['已複製']);
 });
 
 await test('匯入：剪貼簿不能用時改用備用方式複製', async () => {
     setGlobal('navigator', { clipboard: { writeText: async () => { throw new Error('denied'); } } });
     assert.strictEqual(await imp.copyAiPrompt(), true);
-    assert.deepStrictEqual(toasts(), ['已複製。']);
+    assert.deepStrictEqual(toasts(), ['已複製']);
+});
+
+await test('匯入：兩種複製方式都失敗：顯示「無法複製，請再試一次。」', async () => {
+    setGlobal('navigator', { clipboard: { writeText: async () => { throw new Error('denied'); } } });
+    const realExec = document.execCommand;
+    document.execCommand = () => false;
+    assert.strictEqual(await imp.copyAiPrompt(), false);
+    document.execCommand = realExec;
+    assert.deepStrictEqual(toasts(), ['無法複製，請再試一次。']);
 });
 
 await test('匯入：貼上前後有說明文字與 ``` 的內容，建立新檔並打開 (編輯模式)', async () => {

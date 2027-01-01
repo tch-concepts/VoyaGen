@@ -57,8 +57,8 @@ export async function copyAiPrompt() {
             ok = false;
         }
     }
-    if (ok) showToast('已複製。', 'success', 3000);
-    else console.warn('無法寫入剪貼簿');
+    if (ok) showToast('已複製', 'success', 3000);
+    else { console.warn('無法寫入剪貼簿'); showToast('無法複製，請再試一次。', 'error', 5000); }
     return ok;
 }
 
@@ -140,7 +140,7 @@ export async function uploadLocalJsonFile(fileInput) {
     if (progressToast) progressToast.remove();
 
     if (successCount > 0 && !openedSingle) {
-        showToast(`🎉 成功完成 ${successCount}/${total} 個行程上傳！`, 'success', 3500);
+        showToast(`🎉 已上傳 ${successCount}/${total} 個行程`, 'success', 3500);
         await renderDashboard();
     }
 

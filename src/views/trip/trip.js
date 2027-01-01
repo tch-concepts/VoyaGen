@@ -354,7 +354,7 @@ function downloadCurrentYaml() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    showToast('🎉 YAML 行程檔案下載成功！', 'success');
+    showToast('🎉 已下載行程檔', 'success');
 }
 
 // 從 URL 載入資料並初始化網頁 (支援 JSON 與 YAML 自動相容)

@@ -193,7 +193,7 @@ export function saveItemModal() {
 
     // 紀錄 State 並存檔
     recordStateAndSave(data);
-    showToast('✅ 景點內容已更新', 'success');
+    showToast('✅ 已更新項目', 'success');
 }
 
 /**

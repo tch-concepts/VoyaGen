@@ -102,7 +102,7 @@ export function saveInfoModal() {
 
     const newTitle = title ? title.value.trim() : '';
     if (!newTitle) {
-        showToast('請輸入標題。', 'error');
+        showToast('請輸入標題', 'error');
         return;
     }
 
@@ -124,7 +124,7 @@ export function saveInfoModal() {
 
     closeInfoModal();
     recordStateAndSave(data);
-    showToast('行程資訊已更新。', 'success');
+    showToast('已更新行程資訊', 'success');
 }
 
 // BEGIN actions

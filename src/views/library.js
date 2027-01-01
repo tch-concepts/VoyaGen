@@ -238,7 +238,6 @@ export async function renderDashboard() {
                     <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3 text-lg">
                         <i class="fa-solid fa-folder-open"></i>
                     </div>
-                    <h3 class="font-bold text-slate-800 text-base mb-1">雲端資料夾空空如也</h3>
                     <p class="text-xs text-slate-500 max-w-md mx-auto">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
                 </div>
             `;
@@ -450,7 +449,7 @@ async function downloadJsonFromDashboard(fileId, fileName) {
         const data = await fetchItineraryFromDrive(fileId);
         triggerYamlDownload(data, fileName);
         toast.remove();
-        showToast('🎉 行程 YAML 檔案下載成功！', 'success');
+        showToast('🎉 已下載行程檔', 'success');
     } catch (err) {
         toast.remove();
         console.error(err);

@@ -55,14 +55,14 @@ export function saveDayModal() {
     const input = document.getElementById('modal-day-title');
     const newTitle = input ? input.value.trim() : '';
     if (!newTitle) {
-        showToast('請輸入標題。', 'error');
+        showToast('請輸入標題', 'error');
         return;
     }
 
     day.day_title = newTitle;
     closeDayModal();
     recordStateAndSave(data); // 一次儲存 = 一步復原
-    showToast('標題已更新。', 'success');
+    showToast('已更新標題', 'success');
 }
 
 // BEGIN actions

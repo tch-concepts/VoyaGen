@@ -82,12 +82,12 @@ export async function saveCreateModal() {
     if (busy) return;
     const title = $('modal-create-title').value.trim();
     if (!title) {
-        showToast('請輸入標題。', 'error');
+        showToast('請輸入標題', 'error');
         return;
     }
     const days = parseDays($('modal-create-days').value);
     if (days === null) {
-        showToast('天數須介於 1 至 30 天。', 'error');
+        showToast('天數須介於 1 至 30 天', 'error');
         return;
     }
     const data = buildNewTrip({
