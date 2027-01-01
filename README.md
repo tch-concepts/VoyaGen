@@ -1,131 +1,182 @@
-# VoyaGen - 旅遊行程 AI 產生器 (Travel Itinerary Generator)
+# 🧭 VoyaGen
 
-一個結合 AI 行程生成、Google Drive 雲端儲存與零伺服器費用的網頁旅遊行程展示 App。透過 JSON 資料檔描述行程，部署至 GitHub Pages 搭配存放在 Google Drive 的個人行程資料，產出精美的分享連結。
+VoyaGen 是旅遊行程的網頁 App。您可在電腦上建立與編輯行程，旅途中用手機查看，並以連結分享給同行的人。
 
-## ✨ 功能特色
+行程檔存放在您自己的 Google 雲端硬碟（資料夾 `VoyaGen_Itineraries`）。App 沒有自己的伺服器，也不儲存您的行程。App 內沒有 AI 功能。
 
-- **資料與展示完全分離**：行程 JSON 存於 Google Drive，展示器部署於 GitHub Pages，互不相依
-- **AI 生成行程**：行程 JSON 可由 AI（如 ChatGPT、Gemini）依照範本格式自動產出
-- **主題色系自訂**：每份行程可獨立設定配色，從 Hero 橫幅到時間軸顏色全面客製
-- **交通顯示開關**：右上角切換開關，可隱藏/顯示所有交通移動區段
-- **多人分流支援**：`split` 類型支援行程分岔（如：A 去逛街、B 去爬山），並提供集合說明
+👉 **開始使用：<https://tch-concepts.github.io/VoyaGen/>**
 
-## 🚀 快速開始
+## ✨ 使用方式
 
-### 本地預覽
+1. **登入**：以 Google 帳號登入，App 會在您的雲端硬碟建立資料夾 `VoyaGen_Itineraries`。
+2. **新增行程**：在行程庫按「新增行程」，填寫標題、出發日期（選填）、天數（1 至 30 天）與主題，建立後直接進入編輯。
+3. **編輯**：在編輯模式中，點選標題、當日標題或項目，會開啟對應的視窗。項目可拖曳調整順序，並可復原與重做。修改會自動存回雲端硬碟。
+4. **匯入**：按「匯入」，上傳行程檔，或貼上文字。App 會檢查格式，並指出有問題的行與欄位。
+5. **用自己的 AI 轉換文字行程**：在匯入視窗按「複製給 AI 的說明」，將說明連同您的行程文字交給您自己的 ChatGPT 或 Gemini，再把回覆貼回匯入視窗。
+6. **分享**：行程預設為私人。按「分享」後，任何取得連結的人都能查看；按「停止分享」即可收回。
+7. **查看分享連結**：對方不必登入 Google 即可開啟。未登入時，App 透過 Google Apps Script 代理讀取公開的行程檔。
 
-使用任意 HTTP Server 在專案根目錄啟動：
+## 📄 行程檔格式（version 1）
+
+行程檔為 YAML。最上層有 `version`、`meta`、`days`。
+
+| 欄位 | 說明 |
+|------|------|
+| `version` | 固定為 `1` |
+| `meta.title` | 行程標題 |
+| `meta.subtitle` | 副標題 |
+| `meta.route` | 路線 |
+| `meta.start_date` | 出發日期，`YYYY-MM-DD`，選填。每天的日期由此推算 |
+| `meta.theme` | 主題，可填 `forest`、`island`、`city`、`heritage`、`food`、`classic`，預設 `classic` |
+| `meta.last_updated` | 由 App 自動更新 |
+| `days[].day_title` | 當日標題 |
+| `days[].timeline[]` | 當天的項目 |
+
+每個項目的欄位：
+
+| 欄位 | 說明 |
+|------|------|
+| `type` | `activity`（活動）或 `transfer`（交通） |
+| `highlight` | 選填，`true` 表示「重點項目」 |
+| `start_time`、`end_time` | `HH:MM`。結束早於開始，視為隔天 |
+| `duration` | 行程時間，單位為分鐘，整數 |
+| `title` | 項目標題 |
+| `description` | 說明文字 |
+| `bullets` | 條列清單 |
+| `map_link` | 地圖連結 |
+| `notes` | 提示框，每則含 `icon`（Font Awesome 類別）、`title`、`content` |
+
+項目的時間有三種狀態：
+
+- **完整**：有 `start_time` 與 `end_time`。
+- **只有時間點**：只有 `start_time`。
+- **時間待定**：只有 `duration`。
+
+範例（節錄自 [`public/templates/itinerary.yaml`](public/templates/itinerary.yaml)）：
+
+```yaml
+version: 1
+
+meta:
+  title: "2026 日本京都大阪 5天4夜深度之旅"
+  subtitle: "古都千年風華與現代都會的完美交響"
+  route: "桃園 ✈ 關西空港 🚃 京都 🚃 大阪"
+  start_date: "2026-03-20"
+  theme: "heritage"
+
+days:
+  - day_title: "啟程！關西空港入境，直衝京都古城"
+    timeline:
+      - type: "activity"
+        highlight: true
+        start_time: "08:00"
+        end_time: "09:00"
+        title: "機場接駁出發 🛫"
+        description: "預約機場接駁，建議提前 2.5 小時抵達辦理登機手續"
+
+      - type: "transfer"
+        start_time: "15:00"
+        end_time: "16:15"
+        title: "關西空港 ➔ 京都駅"
+        notes:
+          - icon: "fa-solid fa-ticket"
+            title: "票務提醒："
+            content: "建議事先購買 ICOCA + HARUKA 套票"
+        map_link: "https://www.google.com/maps/search/?api=1&query=關西國際機場"
+```
+
+JSON Schema 見 [`schema.json`](schema.json)。
+
+## 🛠 本機開發
+
+需要 [Node.js](https://nodejs.org/) 22。
 
 ```bash
-# 方法一：VS Code Live Server 擴充套件（推薦，開啟後預設為 5500）
-
-# 方法二：Python
-python -m http.server 5500
-
-# 方法三：Node.js
-npx serve . -p 5500
+npm install
+npm run dev
 ```
 
-開啟瀏覽器至 `http://localhost:5500`，預設會載入 `templates/itinerary.json` 範本。
+開啟 <http://localhost:5500/VoyaGen/>。
 
-### 載入指定行程
-
-在網址後加上 `?data=` 參數指定 JSON 路徑：
-
-```
-# 本地測試
-http://localhost:5500/index.html?data=templates/itinerary.json
-
-# 指定 Google Drive 公開連結
-https://tch-concepts.github.io/VoyaGen/?data=https://YOUR_GOOGLE_DRIVE_DIRECT_LINK
+```bash
+npm test          # 執行所有測試與檢查
+npm run build     # 建置至 dist
 ```
 
 ## 📁 專案結構
 
 ```
 VoyaGen/
-├── index.html              # 主頁面與 SPA 視圖容器
-├── schema.json             # JSON Schema 定義（供格式驗證使用）
-├── package.json            # 專案套件與 script 配置
-├── assets/
-│   └── css/
-│       └── theme.css       # 主題樣式（時間軸、里程碑、提示框等）
-├── src/
-│   ├── auth.js             # Google OAuth 2.0 登入授權與 Token 管理
-│   ├── router.js           # 前端 SPA Hash 路由器 (Dashboard, Generator, Login, Viewer)
-│   ├── url-parser.js       # Google Drive / GitHub Raw 網址自動解析轉換
-│   ├── render.js           # 核心渲染邏輯（資料載入、主題套用、Timeline 渲染）
-│   └── templates.js        # HTML 片段產生器
-├── tests/
-│   └── url-parser.test.js  # URL 解析單元測試
-└── templates/
-    └── itinerary.json      # 📖 行程範本說明書（含完整欄位說明與範例）
+├── index.html               主頁面
+├── package.json             套件與指令
+├── LICENSE                  授權全文
+├── privacy.html             隱私權政策
+├── terms.html               服務條款
+├── schema.json              行程檔的 JSON Schema
+├── vite.config.js           Vite 設定
+├── tailwind.config.js       Tailwind 設定
+├── postcss.config.js        PostCSS 設定
+├── .github/workflows/       GitHub Pages 部署流程
+├── assets/css/theme.css     主題樣式
+├── public/templates/        行程範本（YAML、JSON）
+├── scripts/                 格式與程式碼檢查腳本
+├── tests/                   測試
+└── src/
+    ├── main.js              程式進入點
+    ├── router.js            頁面路由
+    ├── config.js            專案設定
+    ├── policy.js            政策頁與條款頁的共用程式
+    ├── data/                資料與規則（不碰畫面、不連網路）
+    │   ├── itinerary.js     行程資料的整理與運算
+    │   ├── validate.js      行程檔格式檢查
+    │   ├── yaml.js          YAML 讀寫
+    │   ├── time.js          時間與行程時間計算
+    │   ├── themes.js        六個主題
+    │   ├── new-trip.js      新增行程的預設值與規則
+    │   ├── import-text.js   從貼上的文字找出 YAML
+    │   ├── ai-prompt.js     「複製給 AI 的說明」全文
+    │   ├── filename.js      雲端硬碟檔名規則
+    │   ├── save-queue.js    存檔排隊
+    │   └── url.js           網址解析
+    ├── services/            與外部與全域狀態的連接
+    │   ├── auth.js          Google 登入
+    │   ├── drive.js         Google 雲端硬碟讀寫與分享
+    │   ├── saver.js         自動存檔
+    │   ├── store.js         登入與目前行程的狀態
+    │   └── ui-hooks.js      服務與畫面之間的掛鉤
+    ├── ui/                  共用畫面元件
+    │   ├── account-menu.js  帳號選單
+    │   ├── actions.js       按鈕動作分派
+    │   ├── html.js          HTML 跳脫與組字
+    │   ├── theme.js         主題套用
+    │   └── toast.js         提示訊息
+    ├── views/               各個頁面
+    │   ├── library.js       行程庫
+    │   ├── create.js        新增行程視窗
+    │   ├── import.js        匯入視窗
+    │   └── trip/            行程頁
+    │       ├── trip.js          行程頁主體
+    │       ├── timeline.js      時間軸
+    │       ├── editor.js        編輯模式與側欄
+    │       ├── info-form.js     行程資訊視窗
+    │       ├── day-form.js      當日視窗
+    │       ├── item-form.js     項目視窗
+    │       ├── save-status.js   存檔狀態
+    │       └── print.js         列印
+    └── styles/              樣式
 ```
 
-## 📝 行程 JSON 格式說明
+## 🔒 隱私與條款
 
-請參考 [`templates/itinerary.json`](templates/itinerary.json)，其中包含：
+- [隱私權政策](https://tch-concepts.github.io/VoyaGen/privacy.html)
+- [服務條款](https://tch-concepts.github.io/VoyaGen/terms.html)
 
-- 完整的欄位說明（以 `_comment` 標注）
-- 覆蓋所有 `type` 的示範行程（`milestone`、`activity`、`transfer`、`split`）
-- 主題色系填寫範例
-- 底部 `_field_reference` 快速查閱表
+## 📬 聯絡
 
-### Timeline 項目類型
+<tch-concepts@googlegroups.com>
 
-| type | 說明 | 顯示方式 |
-|------|------|----------|
-| `milestone` | 重要里程碑（出發、抵達） | 特殊強調框，帶色彩邊框 |
-| `activity` | 一般活動 | 標準時間軸條目 |
-| `transfer` | 交通移動 | 縮排顯示，可被右上角開關隱藏 |
-| `split` | 行程分流 | 多欄並排，支援 2 條以上路線 |
-
-### Notes 提示框 icon
-
-`icon` 欄位填入 FontAwesome class 名稱，提示框顏色會自動跟隨 `meta.theme` 主題色（或 split track 色系）：
-
-```json
-{ "icon": "fa-solid fa-lightbulb", "title": "提示：", "content": "..." }
-{ "icon": "fa-solid fa-triangle-exclamation", "title": "注意：", "content": "..." }
-{ "icon": "fa-solid fa-circle-check", "title": "確認：", "content": "..." }
-```
-
-## 🌐 部署至 GitHub Pages
-
-1. 將此專案推送至 GitHub Repository (`tch-concepts/VoyaGen`)
-2. 至 Repository 設定 → Pages → Branch 選 `main`，儲存
-3. 等待約 1 分鐘，取得網址：`https://tch-concepts.github.io/VoyaGen/`
-
-## 📤 Google Drive 分享流程
-
-1. 使用 AI 依照 `templates/itinerary.json` 格式生成你的行程 JSON
-2. 將 JSON 上傳至 Google Drive，右鍵 → 共用 → 設為「知道連結的人都能查看」
-3. 取得直接下載連結（需將 `drive.google.com/file/d/FILE_ID/view` 轉換為 `drive.google.com/uc?export=download&id=FILE_ID`）
-4. 組合分享網址（`?data=` 後面的整條下載連結要先編碼）：
-
-```
-https://tch-concepts.github.io/VoyaGen/?data=https%3A%2F%2Fdrive.google.com%2Fuc%3Fexport%3Ddownload%26id%3DYOUR_FILE_ID
-```
-
-用 App 的「分享」按鈕複製連結最簡單，它會自動組好這個網址。
-
-## 🛠 給 AI 的生成提示詞
-
-生成行程 JSON 時，可將以下提示詞交給 AI：
-
-```
-請依照以下 JSON 範本格式，為我生成一份 [目的地] [天數] 的旅遊行程。
-格式範本請參考：[貼上 templates/itinerary.json 的內容]
-
-注意事項：
-1. 保留 _comment 欄位但可修改說明內容，或直接刪除 _comment
-2. meta.theme 請依旅遊目的地的氛圍選擇合適的主題色
-3. timeline 中請善用 notes 欄位補充實用的旅遊資訊（票價、注意事項等）
-4. 若有多人分頭行動的情境，請使用 split 類型
-```
-
-## License
+## 📜 授權
 
 Copyright (C) 2026 TCH Concepts
 
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License version 3 as published by the Free Software Foundation. This program is distributed WITHOUT ANY WARRANTY. See [LICENSE](LICENSE) for details.
+本專案採用 [GPL-3.0-only](LICENSE) 授權。

@@ -8,12 +8,12 @@ html {
 }
 
 :root {
-    /* 預設海洋天空藍色系變數，會由 JS 根據主題動態更換 */
-    --color-primary-dark: #0f172a;
-    --color-primary-mid: #1e3a8a;
-    --color-accent-primary: #0284c7;
-    --color-accent-light: #38bdf8;
-    --color-accent-bg: #f0f9ff;
+    /* 預設用中性的「經典」配色 (src/data/themes.js 的 classic)，讀到行程後由 JS 換成行程的主題 */
+    --color-primary-dark: #0b1120;
+    --color-primary-mid: #1e293b;
+    --color-accent-primary: #334155;
+    --color-accent-light: #94a3b8;
+    --color-accent-bg: #f8fafc;
     --color-emerald-success: #0d9488;
     
     --color-bg-main: #f8fafc;
@@ -21,26 +21,26 @@ html {
     --color-text-muted: #64748b;
     
     /* 參數化動態主題配置 */
-    --color-accent-shadow: rgba(2, 132, 199, 0.6);
-    --color-timeline-border: #bae6fd;
+    --color-accent-shadow: rgba(51, 65, 85, 0.35);
+    --color-timeline-border: #cbd5e1;
     
-    --color-btn-gradient-from: #1e3a8a;
-    --color-btn-gradient-to: #0284c7;
-    --color-btn-border: #1e3a8a;
-    --color-btn-shadow: rgba(2, 132, 199, 0.3);
+    --color-btn-gradient-from: #1e293b;
+    --color-btn-gradient-to: #334155;
+    --color-btn-border: #1e293b;
+    --color-btn-shadow: rgba(51, 65, 85, 0.25);
     
-    --color-milestone-bg-from: #f0f9ff;
-    --color-milestone-bg-to: #e0f2fe;
-    --color-milestone-border: #bae6fd;
-    --color-milestone-shadow: rgba(2, 132, 199, 0.1);
+    --color-milestone-bg-from: #f8fafc;
+    --color-milestone-bg-to: #f1f5f9;
+    --color-milestone-border: #cbd5e1;
+    --color-milestone-shadow: rgba(51, 65, 85, 0.08);
     
-    --color-flight-text: #0284c7;
-    --color-map-hover: #0369a1;
-    --color-date-text: #0284c7;
+    --color-flight-text: #334155;
+    --color-map-hover: #1e293b;
+    --color-date-text: #334155;
     
-    --color-hero-gradient-from: #0f172a;
-    --color-hero-gradient-via: #1e3a8a;
-    --color-hero-gradient-to: #0c4a6e;
+    --color-hero-gradient-from: #0b1120;
+    --color-hero-gradient-via: #1e293b;
+    --color-hero-gradient-to: #111827;
 }
 
 body {
@@ -95,6 +95,13 @@ input[type="number"] {
 /* 交通時間軸 (虛線) */
 .timeline-item-transfer { position: relative; padding-left: 2rem; padding-bottom: 1.5rem; border-left: 2px dashed #cbd5e1; }
 .timeline-item-transfer:last-child { border-left: 2px dashed transparent; padding-bottom: 0; }
+/* 交通項目的文字 (時間、標題、說明、條列、備註) 全部用灰色；重點的交通項目不套用 */
+.transfer-muted h3,
+.transfer-muted p,
+.transfer-muted li,
+.transfer-muted .note-box,
+.transfer-muted .note-box *,
+.transfer-muted .text-amber-600 { color: #64748b !important; }
 .timeline-dot-transfer { 
     position: absolute; left: -0.32rem; top: 0.35rem; width: 0.6rem; height: 0.6rem; 
     border-radius: 50%; background-color: #94a3b8; 
@@ -177,8 +184,8 @@ input[type="number"] {
 /* 子彈筆記樣式 */
 .bullet-list li { position: relative; padding-left: 1.25rem; margin-bottom: 0.25rem; list-style-type: none; }
 .bullet-list li::before { 
-    content: "✦"; position: absolute; left: 0; 
-    color: var(--color-accent-primary); font-size: 0.8em; top: 0.25rem; 
+    content: "•"; position: absolute; left: 0.25rem; 
+    color: var(--color-accent-primary); font-size: 1em; top: 0; 
 }
 
 .timeline-item-rose .bullet-list li::before { color: #f43f5e; }
@@ -238,6 +245,25 @@ input[type="number"] {
 .note-box-indigo i { color: #6366f1 !important; }
 
 
+/* 一般與交通卡片的上方內距和重點卡片 (p-4 = 1rem) 一致。
+   負的上邊界把多出的 1rem 抵掉，文字位置與卡片間距維持原樣；圓點跟著下移 1rem。 */
+.timeline-item:not(.milestone-highlight),
+.timeline-item-theme:not(.milestone-highlight),
+.timeline-item-rose:not(.milestone-highlight),
+.timeline-item-emerald:not(.milestone-highlight),
+.timeline-item-sky:not(.milestone-highlight),
+.timeline-item-indigo:not(.milestone-highlight),
+.timeline-item-amber:not(.milestone-highlight),
+.timeline-item-transfer:not(.milestone-highlight) { padding-top: 1rem; margin-top: -1rem; }
+.timeline-item:not(.milestone-highlight) .timeline-dot,
+.timeline-item-theme:not(.milestone-highlight) .timeline-dot,
+.timeline-item-rose:not(.milestone-highlight) .timeline-dot,
+.timeline-item-emerald:not(.milestone-highlight) .timeline-dot,
+.timeline-item-sky:not(.milestone-highlight) .timeline-dot,
+.timeline-item-indigo:not(.milestone-highlight) .timeline-dot,
+.timeline-item-amber:not(.milestone-highlight) .timeline-dot { top: 1.25rem; }
+.timeline-item-transfer:not(.milestone-highlight) .timeline-dot-transfer { top: 1.35rem; }
+
 /* 起終點里程碑高亮樣式 */
 .milestone-highlight { 
     background: linear-gradient(to right, var(--color-milestone-bg-from), var(--color-milestone-bg-to)) !important; 
@@ -246,7 +272,8 @@ input[type="number"] {
 }
 
 /* 自訂 Toggle 開關主題色 */
-#transfer-toggle:checked + .toggle-slider {
+#transfer-toggle:checked + .toggle-slider,
+#edit-mode-toggle:checked + .toggle-slider {
     background-color: var(--color-accent-primary) !important;
 }
 
@@ -308,34 +335,6 @@ details summary::-webkit-details-marker { display: none; }
     color: var(--color-subtitle-text) !important;
     text-shadow: 0 0 12px rgba(255, 255, 255, 0.35) !important;
 }
-
-/* ==========================================================================
-   Split Track Badge 標籤顏色
-   ========================================================================== */
-
-/* 主線 (跟隨 meta.theme 主題色) */
-.split-badge-theme {
-    background-color: var(--color-accent-bg);
-    border-color: var(--color-accent-light);
-    color: var(--color-primary-mid);
-}
-.split-badge-theme i { color: var(--color-accent-primary); }
-
-/* Emerald 綠 */
-.split-badge-emerald { background-color: #f0fdf4; border-color: #86efac; color: #166534; }
-.split-badge-emerald i { color: #10b981; }
-
-/* Sky 藍 */
-.split-badge-sky { background-color: #f0f9ff; border-color: #7dd3fc; color: #0369a1; }
-.split-badge-sky i { color: #0ea5e9; }
-
-/* Indigo 靛藍 */
-.split-badge-indigo { background-color: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
-.split-badge-indigo i { color: #6366f1; }
-
-/* Rose 玫瑰紅 */
-.split-badge-rose { background-color: #fff1f2; border-color: #fda4af; color: #9f1239; }
-.split-badge-rose i { color: #f43f5e; }
 
 /* ==========================================================================
    Sky / Indigo 分流時間軸 (補充 emerald/rose 以外的顏色)
@@ -416,7 +415,6 @@ details summary::-webkit-details-marker { display: none; }
     /* 隱藏網頁原本的 wrapper 與內容，避免重疊 */
     #view-viewer, 
     #view-dashboard, 
-    #view-generator,
     .container {
         display: none !important;
     }
@@ -603,3 +601,37 @@ details summary::-webkit-details-marker { display: none; }
     opacity: 1;
     transform: translateY(-50%) translateX(0);
 }
+
+/* 行程頁頂部固定工具列：緊貼導覽列下方，提示改為向下彈出 (向上會被導覽列蓋住；data-tooltip 由 JS 動態更新，故以容器範圍覆寫) */
+#viewer-bar [data-tooltip]::before {
+    bottom: auto;
+    top: 100%;
+    transform: translateX(-50%) translateY(2px);
+    border-color: transparent transparent rgba(15, 23, 42, 0.92) transparent;
+}
+
+#viewer-bar [data-tooltip]::after {
+    bottom: auto;
+    top: calc(100% + 7px);
+    transform: translateX(-50%) translateY(-4px);
+}
+
+#viewer-bar [data-tooltip]:hover::after,
+#viewer-bar [data-tooltip]:hover::before {
+    transform: translateX(-50%) translateY(0);
+}
+
+/* 跟主題色的淺色按鈕 (每天最下方的「新增項目」) */
+.btn-theme-soft {
+    background-color: var(--color-accent-bg);
+    color: var(--color-accent-primary);
+    border: 1px solid var(--color-accent-light);
+}
+.btn-theme-soft:hover {
+    background-color: var(--color-accent-light);
+    color: var(--color-primary-dark);
+}
+
+/* 編輯模式：滑過項目卡片時顯示主題色外框 (outline 不影響卡片大小與版面)；卡片 (已是 relative) 浮到最上層，外框才不會被下一張卡片蓋住 */
+.edit-card:hover { outline: 2px solid var(--color-accent-primary); outline-offset: -2px; border-radius: 0.5rem; z-index: 10; }
+#transfer-toggle:disabled ~ * { cursor: not-allowed; }

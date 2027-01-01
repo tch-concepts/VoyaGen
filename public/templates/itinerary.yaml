@@ -1,0 +1,92 @@
+# 這是 VoyaGen 旅遊行程 YAML 範本說明書。
+# 請依照本格式生成您的行程資料，AI 產出後存至 Google Drive 並取得公開連結，再以 ?data=YOUR_URL 方式開啟行程展示頁。
+
+version: 1
+
+meta:
+  title: "2026 日本京都大阪 5天4夜深度之旅"
+  subtitle: "古都千年風華與現代都會的完美交響"
+  route: "桃園 ✈️ 關西空港 🚃 京都 🚃 大阪"
+  start_date: "2026-03-20"
+  theme: "heritage"
+  last_updated: "2026-01-01"
+
+days:
+  - day_title: "啟程！關西空港入境，直衝京都古城"
+    timeline:
+      - type: "activity"
+        highlight: true
+        start_time: "08:00"
+        end_time: "09:00"
+        title: "機場接駁出發 🛫"
+        description: "預約機場接駁，建議提前 2.5 小時抵達辦理登機手續"
+
+      - type: "activity"
+        start_time: "11:30"
+        end_time: "14:30"
+        title: "桃園 TPE ✈️ 關西空港 KIX"
+        bullets:
+          - "搭乘長榮航空 BR106，飛行時間約 3 小時"
+          - "抵達關西空港後辦理入境，領取預購網卡"
+
+      - type: "transfer"
+        start_time: "15:00"
+        end_time: "16:15"
+        title: "關西空港 ➔ 京都駅"
+        description: "搭乘 HARUKA 特急列車直達京都，車程約 75 分鐘"
+        notes:
+          - icon: "fa-solid fa-ticket"
+            title: "票務提醒："
+            content: "建議事先購買 ICOCA + HARUKA 套票，含來回 HARUKA 特急券與 ICOCA 儲值卡"
+          - icon: "fa-solid fa-triangle-exclamation"
+            title: "注意："
+            content: "旺季（3月下旬賞櫻期間）班次可能客滿，請事先網路訂位"
+        map_link: "https://www.google.com/maps/search/?api=1&query=關西國際機場"
+
+      - type: "activity"
+        start_time: "16:15"
+        end_time: "17:00"
+        title: "抵達飯店 Check-in 🏨"
+        bullets:
+          - "飯店：京都四條烏丸附近（行程自訂）"
+          - "放置行李、稍作休息"
+        map_link: "https://www.google.com/maps/search/?api=1&query=京都四条烏丸"
+
+      - type: "activity"
+        start_time: "18:00"
+        end_time: "20:00"
+        title: "錦市場漫步與晚餐 🍜"
+        bullets:
+          - "漫步「京都廚房」錦市場，品嚐湯葉、醃漬物等在地小食"
+          - "在四條周邊找一家居酒屋享用正式晚餐"
+        notes:
+          - icon: "fa-solid fa-clock"
+            title: "貼心提示："
+            content: "錦市場攤商通常 18:00 前陸續打烊，請提早前往"
+        map_link: "https://www.google.com/maps/search/?api=1&query=錦市場+京都"
+
+  - day_title: "嵐山竹林與金閣寺：京都精華一日遊"
+    timeline:
+      - type: "activity"
+        highlight: true
+        start_time: "08:30"
+        title: "早餐後出發，今日重點：嵐山 🎋"
+        description: "搭嵐電前往嵐山站，全日走訪京都西側的自然與文化精華"
+
+      - type: "activity"
+        start_time: "09:30"
+        end_time: "11:00"
+        title: "嵐山竹林小徑與天龍寺"
+        bullets:
+          - "穿越著名的翠綠竹林小徑，清晨人潮較少，最適合拍照"
+          - "天龍寺：世界文化遺產，以枯山水庭園聞名"
+        map_link: "https://www.google.com/maps/search/?api=1&query=嵐山竹林+京都"
+
+      - type: "activity"
+        start_time: "17:30"
+        end_time: "19:30"
+        title: "祇園花見小路夜間漫步 🏮"
+        bullets:
+          - "漫步充滿古都風情的石板小徑，黃昏燈籠點亮後氛圍絕佳"
+          - "運氣好可能巧遇藝妓出行"
+        map_link: "https://www.google.com/maps/search/?api=1&query=花見小路+京都"

@@ -1,0 +1,6 @@
+/* 首頁的樣式，順序和原本相同：Font Awesome、theme.css 在前，Tailwind 在最後 (原本 CDN 版的樣式插在 head 最後)。 */
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+@import '../../assets/css/theme.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

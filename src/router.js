@@ -1,3 +1,9 @@
+import { renderDashboard } from './views/library.js';
+import { applyTheme } from './ui/theme.js';
+import { init as initItineraryView } from './views/trip/trip.js';
+import { bindActions } from './ui/actions.js';
+import { confirmLeaveIfUnsaved } from './services/saver.js';
+
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)
  * 管理 About, Dashboard, Generator, Viewer 視圖切換
@@ -6,12 +12,24 @@
 const routes = {
     'about': 'view-about',
     'dashboard': 'view-dashboard',
-    'generator': 'view-generator',
     'viewer': 'view-viewer'
 };
 
-function navigateTo(routeName) {
+// 舊的 #generator 路由 (AI 規劃頁) 已經沒有了：導向行程庫
+const ROUTE_ALIASES = { generator: 'dashboard' };
+
+let currentRoute = null;
+
+export function navigateTo(routeName) {
+    routeName = ROUTE_ALIASES[routeName] || routeName;
     const targetRoute = routes[routeName] ? routeName : 'about';
+
+    // 離開行程頁時還有修改沒存好：先詢問；取消就留在行程頁 (網址已經換了的話換回來)
+    if (currentRoute === 'viewer' && targetRoute !== 'viewer' && !confirmLeaveIfUnsaved()) {
+        if (window.location.hash !== '#viewer') window.location.hash = 'viewer';
+        return;
+    }
+    currentRoute = targetRoute;
     
     // 更新 URL Hash (若非預設或有 data 參數時適度處理)
     if (window.location.hash !== `#${targetRoute}`) {
@@ -34,43 +52,31 @@ function navigateTo(routeName) {
     // 更新網頁標題
     if (targetRoute === 'dashboard') {
         document.title = "VoyaGen - 我的行程庫";
-    } else if (targetRoute === 'generator') {
-        document.title = "VoyaGen - AI 旅遊規劃師";
     } else if (targetRoute === 'about') {
         document.title = "VoyaGen";
     }
 
-    // 若非行程檢視頁，關閉 AI 對話助理側邊欄並重置主題
+    // 若非行程檢視頁，重置主題
     if (targetRoute !== 'viewer') {
-        if (typeof window.toggleAiDrawer === 'function') {
-            window.toggleAiDrawer(false);
-        }
-        if (typeof window.applyTheme === 'function') {
-            window.applyTheme({
-                accent_primary: '#0284c7',
-                accent_gradient_from: '#0284c7',
-                accent_gradient_to: '#06b6d4',
-                banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
-                banner_position: 'center',
-                banner_overlay: 'rgba(15, 23, 42, 0.45)',
-                theme_card_border: 'rgba(241, 245, 249, 0.9)'
-            });
-        }
+        applyTheme({
+            accent_primary: '#0284c7',
+            accent_gradient_from: '#0284c7',
+            accent_gradient_to: '#06b6d4',
+            banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
+            banner_position: 'center',
+            banner_overlay: 'rgba(15, 23, 42, 0.45)',
+            theme_card_border: 'rgba(241, 245, 249, 0.9)'
+        });
     }
 
     // 若切換至 dashboard，觸發 Dashboard 讀取
-    if (targetRoute === 'dashboard' && typeof window.voyaDrive !== 'undefined' && typeof window.voyaDrive.renderDashboard === 'function') {
-        window.voyaDrive.renderDashboard();
-    }
-
-    // 若切換至 generator，初始化 AI 生成器
-    if (targetRoute === 'generator' && typeof window.voyaGenerator !== 'undefined' && typeof window.voyaGenerator.initGeneratorView === 'function') {
-        window.voyaGenerator.initGeneratorView();
+    if (targetRoute === 'dashboard') {
+        renderDashboard();
     }
 
     // 若切換至 viewer，觸發 行程載入
-    if (targetRoute === 'viewer' && typeof window.initItineraryView === 'function') {
-        window.initItineraryView();
+    if (targetRoute === 'viewer') {
+        initItineraryView();
     }
 
     // 更新導覽列 Active 狀態
@@ -87,7 +93,7 @@ function navigateTo(routeName) {
 
 function handleHashChange() {
     const rawHash = window.location.hash.replace('#', '').trim();
-    const cleanRoute = rawHash.split('?')[0];
+    const cleanRoute = ROUTE_ALIASES[rawHash.split('?')[0]] || rawHash.split('?')[0];
     const urlParams = new URLSearchParams(window.location.search);
 
     if (cleanRoute && routes[cleanRoute]) {
@@ -99,11 +105,18 @@ function handleHashChange() {
     }
 }
 
+// 導覽按鈕 (data-target 是路由名稱，navigateTo 對不認得的名稱回到 about)
+// BEGIN actions
+bindActions(document, {
+    click: {
+        'navigate': (el) => { const target = el.getAttribute('data-target'); if (/^[a-z]{1,20}$/.test(target || '')) navigateTo(target); },
+    },
+});
+// END actions
+
 // 初始化路由器
-function initRouter() {
+export function initRouter() {
     window.addEventListener('hashchange', handleHashChange);
     handleHashChange();
 }
 
-document.addEventListener('DOMContentLoaded', initRouter);
-window.navigateTo = navigateTo;

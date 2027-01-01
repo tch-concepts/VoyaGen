@@ -4,12 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VoyaGen - 服務條款</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body {
             font-family: 'Noto Sans TC', sans-serif;
@@ -28,6 +25,8 @@
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18) !important;
         }
     </style>
+    <!-- Tailwind 放在 head 最後，和原本 CDN 版的位置相同 -->
+    <link rel="stylesheet" href="/src/styles/policy.css">
 </head>
 <body class="bg-slate-50 text-slate-700 min-h-screen flex flex-col justify-between">
 
@@ -44,7 +43,7 @@
 
             <!-- Single Close Action Button -->
             <div>
-                <a href="index.html" onclick="if(window.opener) { window.close(); return false; }" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition-all">
+                <a href="index.html" data-action="close-policy-page" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition-all">
                     <i class="fa-solid fa-xmark text-sm"></i>
                     <span>關閉此頁</span>
                 </a>
@@ -57,7 +56,7 @@
         <div class="bg-white rounded-3xl border border-slate-100 shadow-xl p-8 md:p-10 space-y-8">
             <div>
                 <h1 class="text-3xl font-black text-slate-900 mb-3 tracking-tight">服務條款</h1>
-                <p class="text-xs text-slate-400">最後更新日期：2026 年 12 月 6 日</p>
+                <p class="text-xs text-slate-400">最後更新日期：2027 年 1 月 1 日</p>
             </div>
 
             <p class="text-sm leading-relaxed text-slate-600">
@@ -91,30 +90,19 @@
             <!-- Section 3 -->
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-triangle-exclamation text-indigo-600 text-base"></i>
-                    <span>3. 免責聲明</span>
-                </h3>
-                <p class="text-sm leading-relaxed text-slate-500">
-                    本服務透過人工智慧 (Google Gemini API) 自動規劃旅遊行程。AI 生成的所有建議內容（包括但不限於景點開放時間、交通指南、地理位置、推薦路線等）僅供參考。實際出行時，請務必自行核對最新的官方資訊。對於因參考本服務生成之行程而導致的任何行程延誤、損失或糾紛，本服務不承擔任何明示或默示之保證或責任。
-                </p>
-            </div>
-
-            <!-- Section 4 -->
-            <div class="space-y-3">
-                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-code text-indigo-600 text-base"></i>
-                    <span>4. 智慧財產權與開源授權</span>
+                    <span>3. 智慧財產權與開源授權</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
                     VoyaGen 的原始碼完全公開於 GitHub，並依循開源授權協議發布。您可以自由修改、散佈或使用該程式碼，但必須遵守對應的開源條款。
                 </p>
             </div>
 
-            <!-- Section 5 -->
+            <!-- Section 4 -->
             <div class="space-y-3">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-envelope text-indigo-600 text-base"></i>
-                    <span>5. 聯絡資訊</span>
+                    <span>4. 聯絡資訊</span>
                 </h3>
                 <p class="text-sm leading-relaxed text-slate-500">
                     如果您對本服務條款有任何疑問，請透過以下信箱與我們聯絡：
@@ -140,5 +128,6 @@
         </div>
     </footer>
 
+    <script type="module" src="/src/policy.js"></script>
 </body>
 </html>
