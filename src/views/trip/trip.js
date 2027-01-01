@@ -49,13 +49,13 @@ function getQueryParam(name) {
 }
 
 /**
- * 關掉所有寫入：可寫的檔案 ID、編輯模式、復原紀錄、AI 抽屜。
+ * 關掉所有寫入：可寫的檔案 ID、編輯模式、復原紀錄。
  * 換檔、換帳號、讀檔失敗、登出時呼叫。
  */
 function resetWriteState() {
     setWritableFileId(null);
     setCurrentShareInfo(null);
-    // 之前開始的動作 (編輯視窗、AI 聊天、開檔) 都因此作廢
+    // 之前開始的動作 (編輯視窗、開檔) 都因此作廢
     voyaSession.bumpView();
     undoHistory.clear();
     saver.clear(); // 排隊中的存檔與存檔狀態一起清空 (不同行程或帳號不補寫)
@@ -100,7 +100,7 @@ function resetViewerState() {
 }
 
 /**
- * 登入到期時由 auth.js 呼叫：畫面上的行程留著，只關掉寫入入口 (編輯模式、AI、復原、分享)。
+ * 登入到期時由 auth.js 呼叫：畫面上的行程留著，只關掉寫入入口 (編輯模式、復原、分享)。
  * 可寫的檔案 ID 綁在舊權杖上 (services/store.js)，權杖清掉後本來就讀不到；編輯視窗不關，按儲存會提示登入已過期。
  */
 function dropWriteAccess() {
@@ -112,7 +112,7 @@ function dropWriteAccess() {
 }
 
 /**
- * 顯示一份還沒對應到「已確認可寫的檔案」的行程 (例如 AI 剛產生的)：唯讀，不會寫回原本打開的檔案。
+ * 顯示一份還沒對應到「已確認可寫的檔案」的行程 (沒有對應雲端檔案的行程)：唯讀，不會寫回原本打開的檔案。
  */
 function showDetachedItinerary(data) {
     bumpLoadSeq();
@@ -141,7 +141,7 @@ function openSavedItinerary(directUrl, options = {}) {
 }
 
 /**
- * 檢查與控制 Viewer 工具列權限按鈕 (AI 修改 / Undo / 複製至雲端硬碟)
+ * 檢查與控制 Viewer 工具列權限按鈕 (編輯 / Undo / 複製至雲端硬碟)
  */
 function checkPermissionsAndToggleUI() {
     const isLogged = voyaAuth.isLoggedIn();
@@ -161,7 +161,7 @@ function checkPermissionsAndToggleUI() {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', !hasData);
     });
-    // 沒有對應檔案的行程 (AI 產生但存檔失敗) 沒有可以分享的網址
+    // 沒有對應檔案的行程沒有可以分享的網址
     // 分享按鈕：只有能改這個檔分享設定的人看得到 (沒有對應檔案、唯讀打開別人的行程時都藏起來)
     const shareBtn = document.getElementById('btn-share-toolbar');
     const share = (hasData && !detachedActive && currentShareInfo && currentShareInfo.fileId === getWritableFileId()) ? currentShareInfo : null;
@@ -182,11 +182,11 @@ function checkPermissionsAndToggleUI() {
     }
 
     if (getWritableFileId() && isLogged) {
-        // 使用者有登入且載入了自己的 Drive 檔案 -> 顯示 編輯、AI 與 Undo，隱藏複製
+        // 使用者有登入且載入了自己的 Drive 檔案 -> 顯示 編輯與 Undo，隱藏複製
         if (btnEdit) btnEdit.classList.remove('hidden');
         if (btnCopy) btnCopy.classList.add('hidden');
     } else {
-        // 外部公開連結、預設範本或未登入 -> 隱藏 編輯、AI 與 Undo，顯示副本複製引導
+        // 外部公開連結、預設範本或未登入 -> 隱藏 編輯與 Undo，顯示副本複製引導
         // 唯讀：若上一個檔案留著編輯模式，一併關掉 (不重畫，呼叫端接著會重畫)
         if (voyaEditor.isEditMode()) {
             voyaEditor.toggleEditMode(false, false);
@@ -367,7 +367,7 @@ export async function init(forceReload = false) {
     const tokenNow = voyaAuth.getAccessToken();
     const loadKey = `${dataUrl}|${tokenNow || ''}`;
 
-    // 畫面上是沒有對應檔案的行程 (AI 產生但未存檔)，而且網址沒有指向其他檔案：保留它
+    // 畫面上是沒有對應檔案的行程 (沒有對應雲端檔案)，而且網址沒有指向其他檔案：保留它
     if (!forceReload && detachedActive && itineraryData && !getQueryParam('data')) {
         bumpLoadSeq(); // 讓更早送出的開檔請求作廢
         checkPermissionsAndToggleUI();
@@ -384,7 +384,7 @@ export async function init(forceReload = false) {
     // 同時有多個開檔請求時，只採用最後一個的結果
     const mySeq = bumpLoadSeq();
 
-    // 換檔或換帳號：先清掉上一個行程 (資料、標題、可寫狀態、復原、編輯視窗、聊天)，
+    // 換檔或換帳號：先清掉上一個行程 (資料、標題、可寫狀態、復原、編輯視窗)，
     // 載入期間畫面上沒有舊內容可以複製、下載或編輯
     if (currentLoadedKey !== loadKey || detachedActive) {
         clearLoadedItinerary();
@@ -461,7 +461,7 @@ export async function init(forceReload = false) {
         const invalidMsg = validateItineraryData(parsed);
         if (invalidMsg) throw new Error(invalidMsg);
 
-        // 只有 Drive 明確回報可以編輯，才開啟編輯、AI、復原與存檔
+        // 只有 Drive 明確回報可以編輯，才開啟編輯、復原與存檔
         // 用 GAS 代理讀到的是別人分享的檔：唯讀，不給可寫的 ID
         let writableId = null;
         let shareInfo = null;
@@ -603,7 +603,7 @@ export async function init(forceReload = false) {
 
 export const renderItineraryData = (data) => {
     if (!data) return;
-    // 重畫的資料可能來自編輯、復原、AI：結構不合格就不畫
+    // 重畫的資料可能來自編輯、復原：結構不合格就不畫
     const invalidMsg = validateItineraryData(data);
     if (invalidMsg) {
         console.error('拒絕顯示行程:', invalidMsg);

@@ -17,7 +17,7 @@ export function showToast(message, type = 'info', duration = 3000) {
         : 'fa-circle-info text-indigo-400';
 
     toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-xl backdrop-blur-md flex items-center gap-3 text-sm font-bold animate-fade-in transition-all z-50`;
-    // 訊息可能含行程檔、Drive 或 AI 回傳的文字，不能當 HTML。
+    // 訊息可能含行程檔、Drive 回傳的文字，不能當 HTML。
     // 保留 <span>：上傳和批次匯出會用 progressToast.querySelector('span') 更新進度文字。
     const iconEl = document.createElement('i');
     iconEl.className = `fa-solid ${icon}`;

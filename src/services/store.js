@@ -1,7 +1,7 @@
 /**
  * VoyaGen 登入狀態與畫面狀態的共用核對機制
  *
- * 規則：每個會等待的動作 (開檔、找資料夾、AI 產生、AI 聊天、存檔) 開始時呼叫 capture() 記下
+ * 規則：每個會等待的動作 (開檔、找資料夾、存檔) 開始時呼叫 capture() 記下
  * 「登入狀態」和「畫面序號」；結果回來時用 isCurrent() / isSameLogin() 核對，不一樣就整個丟掉。
  *
  * 可寫的檔案 ID 綁在「確認可以編輯時的登入狀態」上：getWritableFileId() 讀取時，
@@ -69,7 +69,7 @@ export function setWritableFileId(fileId) {
 export let itineraryData = null;
 export let currentLoadedKey = null; // 開檔暫存的鍵：`${資料網址}|${登入權杖}`
 export let loadSeq = 0;             // 開檔請求的序號，只採用最後一個
-export let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (例如 AI 產生但存檔失敗)
+export let detachedActive = false;  // 畫面上是一份沒有對應檔案的行程 (沒有對應雲端檔案)
 
 // UndoStack (復原歷史紀錄佇列) - 限制最多 20 步以控管記憶體
 const MAX_UNDO_STEPS = 20;

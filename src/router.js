@@ -46,7 +46,7 @@ export function navigateTo(routeName) {
         document.title = "VoyaGen";
     }
 
-    // 若非行程檢視頁，關閉 AI 對話助理側邊欄並重置主題
+    // 若非行程檢視頁，重置主題
     if (targetRoute !== 'viewer') {
         applyTheme({
             accent_primary: '#0284c7',

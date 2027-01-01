@@ -203,7 +203,7 @@ function login() {
 }
 
 // 登入狀態換了 (登入、登出、另一個分頁換帳號) 時清掉跟帳號綁在一起的一切：
-// 資料夾 ID、目前的行程、可寫的檔案 ID、復原紀錄、編輯視窗、聊天紀錄與草稿、AI 產生表單
+// 資料夾 ID、目前的行程、可寫的檔案 ID、復原紀錄、編輯視窗
 function resetSessionState() {
     voyaDrive.resetDriveSession();
     hookViewer.resetViewerState();

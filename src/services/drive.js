@@ -458,7 +458,7 @@ async function getFileInfo(fileId, token, ctx) {
  * 3. 將行程存到 Google Drive。
  * - 有 existingFileId：修改既有行程。只會更新這個 ID，而且它必須就是目前打開、Drive 已確認可編輯的檔案。
  *   只有出發日期、路線 (沒有路線時是標題) 改了才改檔名，其他存檔不送 name。
- * - 沒有 existingFileId：新建、匯入、複製、AI 產生。一律開新檔，不用檔名去找舊檔覆蓋。
+ * - 沒有 existingFileId：新建、匯入、複製。一律開新檔，不用檔名去找舊檔覆蓋。
  * 檔名規則在 data/filename.js：日期 + 空格 + 名稱 + .yaml，同資料夾有同名就加 (2)、(3)。
  * 標題另存在 appProperties.title (行程庫卡片顯示用)。
  */
