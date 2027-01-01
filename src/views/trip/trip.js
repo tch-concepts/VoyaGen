@@ -7,7 +7,7 @@ import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
 import { endSentence, isValidDriveId, validateItineraryData } from '../../data/validate.js';
 import { voyaYaml } from '../../data/yaml.js';
-import { formatDateRange } from '../../data/itinerary.js';
+import { formatDateRange, unwrapItinerary } from '../../data/itinerary.js';
 import { normalizeDataUrl, voyaUrl } from '../../data/url.js';
 import { voyaSafe } from '../../ui/html.js';
 import { applyTheme } from '../../ui/theme.js';
@@ -455,11 +455,7 @@ export async function init(forceReload = false) {
         }
 
         // 相容性拆包
-        if (parsed && !parsed.days && parsed.itinerary?.days) {
-            parsed = parsed.itinerary;
-        } else if (parsed && !parsed.days && parsed.data?.days) {
-            parsed = parsed.data;
-        }
+        parsed = unwrapItinerary(parsed); // 外層其他欄位併到最上層保留
 
         // 開檔前先檢查結構，不合格就拒絕 (通過才會取代目前顯示的行程)
         const invalidMsg = validateItineraryData(parsed);

@@ -26,6 +26,8 @@ const { voyaAuth } = await import('../src/services/auth.js');
 const { voyaDrive } = await import('../src/services/drive.js');
 const { setItineraryData, setWritableFileId, getItineraryData } = await import('../src/services/store.js');
 const { applyTimeFields } = await import('../src/data/time.js');
+const { collectNotes, unwrapItinerary } = await import('../src/data/itinerary.js');
+const { undoHistory } = await import('../src/services/store.js');
 
 voyaAuth.isLoggedIn = () => true;
 voyaAuth.getAccessToken = () => 'token';
@@ -158,6 +160,47 @@ await test('編輯視窗存時間：有開始時間不留 duration；沒有開�
     assert.deepStrictEqual(item, { type: 'activity', title: 'x', cost: 5, start_time: '10:00' });
 });
 
+await test('拖曳清掉時間後復原：時間回到拖曳前，重做又清掉', () => {
+    const data = fresh();
+    undoHistory.clear();
+    undoHistory.setBaseline(data);
+    voyaEditor.moveItem(1, 0, 1); // full 下移：清時間，留 duration 120
+    const restored = undoHistory.popPrevious();
+    const full = restored.days[0].timeline.find(i => i.title === 'full');
+    assert.deepStrictEqual(timesOf(full), { s: '09:00', e: '11:00', d: undefined });
+    assert.strictEqual(restored.days[0].timeline[0].title, 'full');
+    const redone = undoHistory.popNext();
+    assert.deepStrictEqual(timesOf(redone.days[0].timeline.find(i => i.title === 'full')), { s: undefined, e: undefined, d: 120 });
+    undoHistory.clear();
+});
+
+await test('編輯備註：每則不認得的欄位保留，刪除與調換順序後仍對得上原本那則，新增的沒有多餘欄位', () => {
+    const old = [{ title: 'a', icon: 'i1', content: 'c1', extra: { k: 1 } }, { title: 'b', icon: 'i2', content: 'c2', tag: 'x' }];
+    const out = collectNotes([
+        { index: 1, title: 'b2', icon: 'i2', content: 'c2' },
+        { index: -1, title: 'new', icon: 'i3', content: 'c3' },
+        { index: 0, title: 'a', icon: 'i1', content: 'c1 改' }
+    ], old);
+    assert.deepStrictEqual(out, [
+        { title: 'b2', icon: 'i2', content: 'c2', tag: 'x' },
+        { title: 'new', icon: 'i3', content: 'c3' },
+        { title: 'a', icon: 'i1', content: 'c1 改', extra: { k: 1 } }
+    ]);
+    assert.deepStrictEqual(collectNotes([{ index: 0, title: 't', icon: 'i', content: 'c' }], undefined), [{ title: 't', icon: 'i', content: 'c' }]);
+});
+
+await test('開檔拆包：外層不認得的欄位併到最上層保留；裡面同名的以裡面為準；一般檔案不動', () => {
+    const inner = { version: 1, meta: { title: 'T' }, days: [{}], shared_tag: 'in' };
+    const a = unwrapItinerary({ itinerary: inner, owner: 'me', shared_tag: 'out' });
+    assert.deepStrictEqual(a, { owner: 'me', version: 1, meta: { title: 'T' }, days: [{}], shared_tag: 'in' });
+    assert.ok(!('itinerary' in a));
+    const b = unwrapItinerary({ data: inner, extra: [1] });
+    assert.deepStrictEqual(b.extra, [1]);
+    assert.strictEqual(b.days, inner.days);
+    const plain = { version: 1, days: [{}], data: { days: [1] } };
+    assert.strictEqual(unwrapItinerary(plain), plain);
+    assert.strictEqual(unwrapItinerary(null), null);
+});
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);
     process.exit(1);

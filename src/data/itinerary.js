@@ -86,3 +86,27 @@ export function formatDateRange(startDate, dayCount) {
 export function todayText(now = new Date()) {
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
+
+// 舊格式外面多包一層 ({ itinerary: {...} } 或 { data: {...} })：取出裡面的行程，
+// 外層其他欄位 (不認得的也一樣) 併到最上層保留，存檔時不丟；同名時以裡面的為準
+export function unwrapItinerary(parsed) {
+    if (!parsed || typeof parsed !== 'object' || parsed.days) return parsed;
+    for (const key of ['itinerary', 'data']) {
+        const inner = parsed[key];
+        if (inner && inner.days) {
+            const { [key]: _wrapper, ...rest } = parsed;
+            return { ...rest, ...inner };
+        }
+    }
+    return parsed;
+}
+
+// 編輯視窗收集備註：rows 是畫面上每一列 { index: 原本在 item.notes 的位置 (新增的列為 -1), title, icon, content }；
+// 有原本的備註就保留它不認得的欄位，只換 title、icon、content
+export function collectNotes(rows, oldNotes) {
+    const old = Array.isArray(oldNotes) ? oldNotes : [];
+    return rows.map(({ index, title, icon, content }) => {
+        const orig = (Number.isInteger(index) && old[index] && typeof old[index] === 'object') ? old[index] : {};
+        return { ...orig, title, icon, content };
+    });
+}

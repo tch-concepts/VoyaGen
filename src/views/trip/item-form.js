@@ -6,6 +6,7 @@ import { getItineraryData, getWritableFileId, voyaSession } from '../../services
 import { voyaSafe } from '../../ui/html.js';
 import { showToast } from '../../ui/toast.js';
 import { bindActions } from '../../ui/actions.js';
+import { collectNotes } from '../../data/itinerary.js';
 import { applyTimeFields, itemDuration, linkTimes, timeState } from '../../data/time.js';
 
 let editingTarget = null; // { dayNumber, itemIndex }
@@ -79,8 +80,8 @@ export function openItemEditModal(dayNumber, itemIndex) {
     if (notesContainer) {
         notesContainer.innerHTML = '';
         const notes = item.notes || [];
-        notes.forEach((note) => {
-            addNoteInputRow(notesContainer, note.title || '', note.content || '', note.icon || 'fa-solid fa-lightbulb');
+        notes.forEach((note, noteIndex) => {
+            addNoteInputRow(notesContainer, note.title || '', note.content || '', note.icon || 'fa-solid fa-lightbulb', noteIndex);
         });
     }
 
@@ -107,9 +108,10 @@ export function addBulletInputRow(container, value = '') {
 /**
  * 新增 Note 輸入列
  */
-export function addNoteInputRow(container, title = '', content = '', icon = 'fa-solid fa-lightbulb') {
+export function addNoteInputRow(container, title = '', content = '', icon = 'fa-solid fa-lightbulb', index = -1) {
     const div = document.createElement('div');
     div.className = 'bg-slate-50 p-3 rounded-lg border border-slate-200 mb-2.5 note-row';
+    div.dataset.noteIndex = String(index); // 原本在 item.notes 的位置 (新增的列是 -1)
     div.innerHTML = `
         <div class="flex items-center gap-2 mb-1.5">
             <input type="text" class="note-title-input w-1/3 px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
@@ -173,19 +175,21 @@ export function saveItemModal() {
 
     // 收集 Notes
     const noteRows = document.querySelectorAll('.note-row');
-    const notes = [];
+    const rows = [];
     noteRows.forEach(row => {
         const titleInp = row.querySelector('.note-title-input');
         const iconInp = row.querySelector('.note-icon-input');
         const contentInp = row.querySelector('.note-content-input');
         if (titleInp && contentInp && (titleInp.value.trim() || contentInp.value.trim())) {
-            notes.push({
+            rows.push({
+                index: Number(row.dataset.noteIndex),
                 title: titleInp.value.trim(),
                 icon: (iconInp && iconInp.value.trim()) ? iconInp.value.trim() : 'fa-solid fa-lightbulb',
                 content: contentInp.value.trim()
             });
         }
     });
+    const notes = collectNotes(rows, item.notes);
     item.notes = notes;
 
     // 關閉 Modal
