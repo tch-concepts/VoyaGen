@@ -6,6 +6,14 @@ import { bindActions } from './actions.js';
 import { voyaSafe } from './html.js';
 import { renderDashboard } from '../views/library.js';
 import { registerUiHooks } from '../services/ui-hooks.js';
+import { saver } from '../services/saver.js';
+
+// 按「登出」：還有修改沒存好 (排隊中、儲存中或失敗) 才詢問；取消就不登出。沒有未存的修改直接登出
+export function handleLogoutClick(ask = (msg) => confirm(msg)) {
+    if (saver.hasUnsaved() && !ask('還有修改尚未儲存，確定要登出嗎？')) return false;
+    voyaAuth.logout();
+    return true;
+}
 
 // 處理頂欄使用者圓形圖示點擊事件
 export function handleUserButtonClick() {
@@ -98,7 +106,7 @@ bindActions(document, {
     click: {
         'user-menu-toggle': () => handleUserButtonClick(),
         'auth-login': () => voyaAuth.login(),
-        'auth-logout': () => voyaAuth.logout(),
+        'auth-logout': () => handleLogoutClick(),
     },
 });
 // END actions
