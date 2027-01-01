@@ -23,7 +23,7 @@ function fakeEl(id, hidden = false) {
 const els = {};
 ['create-trip-modal', 'import-modal'].forEach(id => { els[id] = fakeEl(id, true); });
 ['modal-create-title', 'modal-create-start-date', 'modal-create-days', 'modal-create-theme', 'modal-create-theme-swatch',
-    'btn-create-trip-submit', 'modal-import-text', 'btn-import-submit', 'toast-container', 'local-file-input'].forEach(id => { els[id] = fakeEl(id); });
+    'btn-create-trip-submit', 'modal-import-text', 'btn-import-submit', 'toast-container', 'local-file-input', 'modal-import-file-names', 'btn-import-clear-file'].forEach(id => { els[id] = fakeEl(id); });
 els['dashboard-import-btn'] = fakeEl('dashboard-import-btn', true);
 els['dashboard-create-btn'] = fakeEl('dashboard-create-btn', true);
 els['modal-create-theme'].appendChild = function (child) { this.children.push(child); return child; };
@@ -94,7 +94,7 @@ await test('index.html：沒有 AI 旅遊規劃師、沒有 generator 按鈕；�
     assert.ok(!lib.includes('建立第一個行程') && !lib.includes('data-target="generator"'));
     assert.ok(lib.includes('您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。'));
     assert.ok(html.includes('前往行程庫') && !html.includes('前往我的行程庫</button>') && !html.includes('匯入 YAML 行程'));
-    for (const s of ['新增行程', '匯入行程', '複製給 AI 的說明', 'placeholder="貼上行程內容"', '上傳檔案',
+    for (const s of ['新增行程', '匯入行程', '複製給 AI 的說明', 'placeholder="將 AI 回覆的內容貼在這裡"', '貼上行程內容或', '上傳檔案',
         '請將說明複製給 AI，並附上您的行程文字，再將 AI 回覆的內容貼到下方。']) assert.ok(html.includes(s), s);
     assert.ok(/id="dashboard-create-btn" data-action="open-create-modal"/.test(html));
     assert.ok(/id="dashboard-import-btn" data-action="open-import-modal"/.test(html));
@@ -236,6 +236,65 @@ await test('匯入：格式不正確顯示「內容格式不正確：第 N 行�
     assert.deepStrictEqual(toasts(), ['內容格式不正確：第 9 行，欄位 days[0].timeline[0].duration。']);
     assert.strictEqual(saved.length, 0);
     assert.ok(isOpen('import-modal'));
+});
+
+// 假的檔案欄位：value 設成空字串就清掉選好的檔案 (和真的瀏覽器一樣)
+const pick = (files) => {
+    const input = els['local-file-input'];
+    input.files = files;
+    Object.defineProperty(input, 'value', { get: () => (input.files.length ? 'C:\\fakepath\\x' : ''), set: (v) => { if (v === '') input.files = []; }, configurable: true });
+    return input;
+};
+const shown = (id) => !els[id].classList.contains('hidden');
+
+await test('匯入視窗版面：說明 -> 複製給 AI 的說明 -> 「貼上行程內容或」+ 上傳檔案 -> 文字框 -> 取消、建立；沒有單獨一行的「或」', () => {
+    const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    const m = html.slice(html.indexOf('id="import-modal"'), html.indexOf('id="day-edit-modal"'));
+    const order = ['請將說明複製給 AI', 'copy-ai-prompt', '貼上行程內容或', 'import-pick-file', 'modal-import-file-names', 'import-clear-file', 'modal-import-text', 'close-import-modal" class="px-4', 'btn-import-submit'].map(s => m.indexOf(s));
+    assert.ok(order.every(i => i >= 0), order.join());
+    assert.strictEqual(order.join(), [...order].sort((a, b) => a - b).join());
+    assert.ok(!m.includes('>或</p>'));
+});
+
+await test('匯入：選好檔案後顯示檔名 (多個用「、」分開) 與 ✕，文字框停用；按 ✕ 取消選擇並恢復文字框', () => {
+    imp.openImportModal();
+    assert.ok(!shown('modal-import-file-names') && !shown('btn-import-clear-file') && els['modal-import-text'].disabled === false);
+    pick([{ name: 'a.yaml' }, { name: 'b.json' }]);
+    imp.refreshImportFiles();
+    assert.strictEqual(els['modal-import-file-names'].textContent, 'a.yaml、b.json');
+    assert.ok(shown('modal-import-file-names') && shown('btn-import-clear-file'));
+    assert.strictEqual(els['modal-import-text'].disabled, true);
+    imp.clearImportFiles();
+    assert.ok(!shown('modal-import-file-names') && !shown('btn-import-clear-file'));
+    assert.strictEqual(els['modal-import-text'].disabled, false);
+    assert.strictEqual(els['local-file-input'].files.length, 0);
+});
+
+await test('匯入：按「建立」時有檔案就用檔案 (不看文字框)，建立後打開；沒有檔案就用文字框', async () => {
+    imp.openImportModal();
+    els['modal-import-text'].value = GOOD.replace('貼上的行程', '文字框的行程');
+    pick([{ name: 'a.yaml', text: async () => GOOD }]);
+    imp.refreshImportFiles();
+    await imp.submitImport();
+    assert.deepStrictEqual(saved.map(d => d.meta.title), ['貼上的行程']);
+    assert.strictEqual(els['local-file-input'].files.length, 0);
+    assert.strictEqual(els['modal-import-text'].disabled, false);
+    saved = [];
+    imp.openImportModal();
+    els['modal-import-text'].value = GOOD.replace('貼上的行程', '文字框的行程');
+    await imp.submitImport();
+    assert.deepStrictEqual(saved.map(d => d.meta.title), ['文字框的行程']);
+});
+
+await test('匯入：多檔按「建立」：各建一個，錯的跳過，完成後回行程庫 (不逐一打開)', async () => {
+    imp.openImportModal();
+    const files = [{ name: 'a.yaml', text: async () => GOOD }, { name: 'bad.yaml', text: async () => 'meta:\n  title: T' }, { name: 'c.yaml', text: async () => GOOD.replace('貼上的行程', 'C') }];
+    pick(files);
+    imp.refreshImportFiles();
+    await imp.submitImport();
+    assert.deepStrictEqual(saved.map(d => d.meta.title), ['貼上的行程', 'C']);
+    assert.strictEqual(opened.length, 0);
+    assert.ok(toasts().some(t => t.startsWith('無法匯入 bad.yaml')), toasts().join('|'));
 });
 
 await test('匯入：上傳單一檔案走同一套檢查，建立後打開', async () => {

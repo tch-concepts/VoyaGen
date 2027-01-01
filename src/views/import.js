@@ -14,9 +14,29 @@ import { bindActions } from '../ui/actions.js';
 
 const $ = (id) => document.getElementById(id);
 
+// 目前選好的檔案 (存在隱藏的檔案欄位裡)：按鈕後面顯示檔名 (多個用「、」分開) 與 ✕；有檔案時文字框停用
+export function refreshImportFiles() {
+    const input = $('local-file-input');
+    const files = (input && input.files) ? Array.from(input.files) : [];
+    const has = files.length > 0;
+    const names = $('modal-import-file-names');
+    if (names) { names.textContent = files.map(f => f.name).join('、'); names.classList.toggle('hidden', !has); }
+    const clear = $('btn-import-clear-file');
+    if (clear) { clear.classList.toggle('hidden', !has); clear.classList.toggle('flex', has); }
+    const text = $('modal-import-text');
+    if (text) text.disabled = has;
+}
+
+export function clearImportFiles() {
+    const input = $('local-file-input');
+    if (input) input.value = '';
+    refreshImportFiles();
+}
+
 export function openImportModal() {
     const text = $('modal-import-text');
     if (text) text.value = '';
+    clearImportFiles();
     setBusy(false);
     const modal = $('import-modal');
     if (modal) modal.classList.remove('hidden');
@@ -60,6 +80,14 @@ export async function copyAiPrompt() {
     if (ok) showToast('已複製', 'success', 3000);
     else { console.warn('無法寫入剪貼簿'); showToast('無法複製，請再試一次。', 'error', 5000); }
     return ok;
+}
+
+// 按「建立」：有選檔案就用檔案 (多檔各建一個)，沒有就用文字框
+export async function submitImport() {
+    if (busy) return;
+    const input = $('local-file-input');
+    if (input && input.files && input.files.length > 0) await uploadLocalJsonFile(input);
+    else await submitPastedText();
 }
 
 // 按「建立」：貼上的文字 -> 找出 YAML、檢查 -> 建立新檔並打開。不過就顯示「內容格式不正確：…」，視窗不關
@@ -145,20 +173,22 @@ export async function uploadLocalJsonFile(fileInput) {
     }
 
     fileInput.value = ''; // 清空 input 方便重複選擇
+    refreshImportFiles();
 }
 
-// 匯入視窗的按鈕 (「上傳檔案」代按隱藏的檔案欄位，選好檔案後上傳)
+// 匯入視窗的按鈕 (「上傳檔案」代按隱藏的檔案欄位，選好檔案後只顯示檔名，按「建立」才上傳)
 // BEGIN actions
 bindActions(document, {
     click: {
         'open-import-modal': () => openImportModal(),
         'close-import-modal': () => closeImportModal(),
-        'save-import-modal': () => submitPastedText(),
+        'save-import-modal': () => submitImport(),
+        'import-clear-file': () => clearImportFiles(),
         'copy-ai-prompt': () => copyAiPrompt(),
         'import-pick-file': () => document.getElementById('local-file-input').click(),
     },
     change: {
-        'import-files': (el) => uploadLocalJsonFile(el),
+        'import-files': () => refreshImportFiles(),
     },
 });
 // END actions
