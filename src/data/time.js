@@ -140,3 +140,30 @@ export function applyTimeFields(item, fields) {
     }
     return item;
 }
+
+/**
+ * 時間文字欄 (24 小時制) 離開欄位時的正規化。
+ * 空白 -> { value: '', valid: true }；'930'、'0930'、'9:30'、'09:30' -> '09:30'；'9' 或 '09' -> '09:00'。
+ * 其他 (例如 '25:00'、'abc'、'93') -> { value: 原文字去頭尾空白, valid: false }。
+ */
+export function normalizeTimeInput(raw) {
+    const text = String(raw == null ? '' : raw).trim();
+    if (text === '') return { value: '', valid: true };
+    let h;
+    let m;
+    const colon = /^(\d{1,2}):(\d{2})$/.exec(text);
+    if (colon) {
+        h = Number(colon[1]);
+        m = Number(colon[2]);
+    } else if (/^\d{1,2}$/.test(text)) {
+        h = Number(text);
+        m = 0;
+    } else if (/^\d{3,4}$/.test(text)) {
+        h = Number(text.slice(0, -2));
+        m = Number(text.slice(-2));
+    } else {
+        return { value: text, valid: false };
+    }
+    if (h > 23 || m > 59) return { value: text, valid: false };
+    return { value: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, valid: true };
+}

@@ -7,7 +7,7 @@ import { voyaSafe } from '../../ui/html.js';
 import { showToast } from '../../ui/toast.js';
 import { bindActions } from '../../ui/actions.js';
 import { collectNotes } from '../../data/itinerary.js';
-import { applyTimeFields, itemDuration, linkTimes, timeState } from '../../data/time.js';
+import { applyTimeFields, itemDuration, linkTimes, normalizeTimeInput, timeState } from '../../data/time.js';
 
 let editingTarget = null; // { dayNumber, itemIndex }
 
@@ -25,10 +25,37 @@ function setTimeFields(fields) {
     }
 }
 
-// 改了其中一個時間欄位：其他兩個跟著連動 (規則在 data/time.js)
+// 開始、結束是文字欄：離開欄位時正規化，不合法就在欄位下顯示錯誤。回傳這兩欄是否都合法
+function checkTimeText() {
+    let ok = true;
+    for (const key of ['start', 'end']) {
+        const el = document.getElementById(TIME_FIELD_IDS[key]);
+        if (!el) continue;
+        const r = normalizeTimeInput(el.value);
+        if (r.valid) el.value = r.value;
+        else ok = false;
+        const err = document.getElementById(TIME_FIELD_IDS[key] + '-error');
+        if (err) err.classList.toggle('hidden', r.valid);
+    }
+    return ok;
+}
+
+// 改了其中一個時間欄位：其他兩個跟著連動 (規則在 data/time.js)。文字欄不合法時先不連動
 function onTimeFieldChange(el) {
-    const changed = el.getAttribute('data-field');
-    setTimeFields(linkTimes(getTimeFields(), changed));
+    if (!checkTimeText()) return;
+    setTimeFields(linkTimes(getTimeFields(), el.getAttribute('data-field')));
+}
+
+// 類型：兩顆按鈕，一次只選一個；值放在隱藏欄位 modal-edit-type ('activity' / 'transfer')
+function setItemType(value) {
+    const type = value === 'transfer' ? 'transfer' : 'activity';
+    const input = document.getElementById('modal-edit-type');
+    if (input) input.value = type;
+    document.querySelectorAll('[data-action="pick-item-type"]').forEach(btn => {
+        const on = btn.getAttribute('data-type') === type;
+        ICON_SELECTED.forEach(c => btn.classList.toggle(c, on));
+        ICON_UNSELECTED.forEach(c => btn.classList.toggle(c, !on));
+    });
 }
 
 /**
@@ -63,7 +90,8 @@ export function openItemEditModal(dayNumber, itemIndex) {
     });
     if (inputHighlight) inputHighlight.checked = item.highlight === true;
     if (inputTitle) inputTitle.value = item.title || '';
-    if (inputType) inputType.value = item.type || 'activity';
+    setItemType(item.type);
+    checkTimeText();
     if (inputDesc) inputDesc.value = item.description || '';
     if (inputMapLink) inputMapLink.value = item.map_link || '';
 
@@ -208,6 +236,7 @@ export function saveItemModal() {
     const inputDesc = document.getElementById('modal-edit-desc');
     const inputMapLink = document.getElementById('modal-edit-maplink');
 
+    if (!checkTimeText()) return; // 時間格式不合法：欄位下已顯示錯誤，不儲存
     applyTimeFields(item, getTimeFields());
     if (inputHighlight) {
         if (inputHighlight.checked) item.highlight = true;
@@ -259,6 +288,7 @@ export function closeItemEditModal() {
     const modal = document.getElementById('item-edit-modal');
     if (modal) modal.classList.add('hidden');
     editingTarget = null;
+    setItemType('activity');
     const hl = document.getElementById('modal-edit-highlight');
     if (hl) hl.checked = false;
     // 清空欄位，不留上一個行程的內容
@@ -279,6 +309,7 @@ bindActions(document, {
         'remove-bullet-row': (el) => el.parentElement.remove(),
         'remove-note-row': (el) => el.closest('.note-row').remove(),
         'pick-note-icon': (el) => pickNoteIcon(el),
+        'pick-item-type': (el) => setItemType(el.getAttribute('data-type')),
     },
     input: {
         'note-icon-custom': (el) => { const row = el.closest('.note-row'); if (row) markSelectedIcon(row); },

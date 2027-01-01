@@ -79,7 +79,7 @@ test('隱私權政策：偏好設定儲存在瀏覽器的說明 (擁有者確認
 
 test('項目視窗字句：照擁有者核准的用語，不留舊字句', () => {
     const html = read('index.html');
-    for (const s of ['編輯項目', '>名稱</label>', 'placeholder="輸入名稱"', '>類型</label>', '>活動</option>', '>交通</option>', '>地圖連結</label>', 'placeholder="貼上 Google 地圖連結"', '>說明</label>', 'placeholder="輸入說明"', '新增條列', '>備註</label>', '新增備註', '顯示交通</span>']) has(html, s);
+    for (const s of ['編輯項目', '>名稱</label>', 'placeholder="輸入名稱"', '>類型</label>', '>活動</button>', '>交通</button>', '>地圖連結</label>', 'placeholder="貼上 Google 地圖連結"', '>說明</label>', 'placeholder="輸入說明"', '新增條列', '>備註</label>', '新增備註', '顯示交通</span>']) has(html, s);
     for (const old of ['編輯行程景點項目', '(Title)', '(Type)', '(Activity)', '(Transfer)', '(Map Link)', '(Description)', '(Notes)', '新增提醒', '新增卡片', '顯示交通與車程時間']) lacks(html, old);
     has(itemForm, 'placeholder="例如：建議提前預訂門票"'); has(itemForm, 'placeholder="標題"'); has(itemForm, 'placeholder="內容"');
     has(editor, "'此項目'}」嗎？"); has(editor, '及其中所有項目嗎？');
