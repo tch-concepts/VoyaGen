@@ -23,7 +23,7 @@ const DYNAMIC_ALLOWED = {
 const MARKER_ALLOWED = new Set([
     // 沒有任何樣式、只給程式 querySelector 或當動作名稱用的標記
     'app-view', 'nav-link', 'dashboard-checkbox', 'select-item', 'voya-share-menu',
-    'bullet-input', 'bullet-row', 'note-row', 'note-title-input', 'note-icon-input', 'note-content-input', 'edit-pencil',
+    'bullet-input', 'bullet-row', 'note-row', 'note-title-input', 'note-icon-input', 'note-icon-btn', 'note-icon-custom', 'note-content-input', 'edit-pencil',
     // 原本就沒有定義 (Tailwind 預設沒有，theme.css 也沒有)，CDN 版同樣沒有效果
     'animate-fade-in',
     // timeline.js 裡 colorTheme || 'theme' 的字面值，實際類別是 map-link-theme (由 DYNAMIC_ALLOWED 檢查)

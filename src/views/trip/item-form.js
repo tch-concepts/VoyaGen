@@ -81,7 +81,7 @@ export function openItemEditModal(dayNumber, itemIndex) {
         notesContainer.innerHTML = '';
         const notes = item.notes || [];
         notes.forEach((note, noteIndex) => {
-            addNoteInputRow(notesContainer, note.title || '', note.content || '', note.icon || 'fa-solid fa-lightbulb', noteIndex);
+            addNoteInputRow(notesContainer, note.title || '', note.content || '', note.icon || DEFAULT_NOTE_ICON, noteIndex);
         });
     }
 
@@ -105,17 +105,71 @@ export function addBulletInputRow(container, value = '') {
     container.appendChild(div);
 }
 
+// 備註圖示：一排常用圖示按鈕 (點選即選中)，另有「其他圖示」輸入欄可填任意 Font Awesome 類別 (存檔時仍經 safeIconClass 檢查)
+export const NOTE_ICONS = [
+    'fa-solid fa-ticket', 'fa-solid fa-clock', 'fa-solid fa-triangle-exclamation', 'fa-solid fa-utensils', 'fa-solid fa-train',
+    'fa-solid fa-lightbulb', 'fa-solid fa-hotel', 'fa-solid fa-yen-sign', 'fa-solid fa-camera', 'fa-solid fa-plane'
+];
+export const DEFAULT_NOTE_ICON = 'fa-solid fa-lightbulb';
+const ICON_SELECTED = ['bg-indigo-100', 'text-indigo-700', 'border-indigo-400'];
+const ICON_UNSELECTED = ['bg-white', 'text-slate-500', 'border-slate-200', 'hover:bg-slate-100'];
+
+const normalizeIcon = (value) => String(value || '').trim().split(/\s+/).filter(Boolean).join(' ');
+
+function noteIconPickerHtml(icon) {
+    const esc = voyaSafe.escapeHtml;
+    const current = normalizeIcon(icon) || DEFAULT_NOTE_ICON;
+    const isPreset = NOTE_ICONS.includes(current);
+    const buttons = NOTE_ICONS.map(c => `<button type="button" data-action="pick-note-icon" data-icon="${esc(c)}" aria-label="${esc(c.replace('fa-solid ', ''))}" class="note-icon-btn w-7 h-7 rounded-lg border flex items-center justify-center text-xs ${(c === current ? ICON_SELECTED : ICON_UNSELECTED).join(' ')}"><i class="${esc(c)}"></i></button>`).join('');
+    return `
+        <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+            <input type="hidden" class="note-icon-input" value="${esc(current)}">
+            ${buttons}
+            <input type="text" data-action="note-icon-custom" class="note-icon-custom w-28 px-2 py-1 text-xs rounded border border-slate-200 font-mono text-slate-500" value="${isPreset ? '' : esc(current)}" placeholder="其他圖示">
+        </div>`;
+}
+
+// 依目前的選擇畫出哪顆圖示按鈕是選中的：「其他圖示」欄有填就以它為主 (圖示按鈕都不亮)
+function markSelectedIcon(row) {
+    const hidden = row.querySelector('.note-icon-input');
+    const custom = row.querySelector('.note-icon-custom');
+    const chosen = (custom && custom.value.trim()) ? '' : normalizeIcon(hidden && hidden.value);
+    row.querySelectorAll('.note-icon-btn').forEach(btn => {
+        const on = btn.getAttribute('data-icon') === chosen;
+        ICON_SELECTED.forEach(c => btn.classList.toggle(c, on));
+        ICON_UNSELECTED.forEach(c => btn.classList.toggle(c, !on));
+    });
+}
+
+function pickNoteIcon(btn) {
+    const row = btn.closest('.note-row');
+    if (!row) return;
+    const hidden = row.querySelector('.note-icon-input');
+    const custom = row.querySelector('.note-icon-custom');
+    if (hidden) hidden.value = btn.getAttribute('data-icon') || DEFAULT_NOTE_ICON;
+    if (custom) custom.value = '';
+    markSelectedIcon(row);
+}
+
+// 這一列備註最後要存的圖示：「其他圖示」有填用它，否則用選的；一律過 safeIconClass (不合格用預設圖示)
+export function noteRowIcon(row) {
+    const custom = row.querySelector('.note-icon-custom');
+    const hidden = row.querySelector('.note-icon-input');
+    const raw = (custom && custom.value.trim()) || (hidden && hidden.value.trim()) || '';
+    return raw ? voyaSafe.safeIconClass(raw, DEFAULT_NOTE_ICON) : DEFAULT_NOTE_ICON;
+}
+
 /**
  * 新增 Note 輸入列
  */
-export function addNoteInputRow(container, title = '', content = '', icon = 'fa-solid fa-lightbulb', index = -1) {
+export function addNoteInputRow(container, title = '', content = '', icon = DEFAULT_NOTE_ICON, index = -1) {
     const div = document.createElement('div');
     div.className = 'bg-slate-50 p-3 rounded-lg border border-slate-200 mb-2.5 note-row';
     div.dataset.noteIndex = String(index); // 原本在 item.notes 的位置 (新增的列是 -1)
     div.innerHTML = `
+        ${noteIconPickerHtml(icon)}
         <div class="flex items-center gap-2 mb-1.5">
-            <input type="text" class="note-title-input w-1/3 px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
-            <input type="text" class="note-icon-input w-2/3 px-2.5 py-1 text-xs rounded border border-slate-200 font-mono text-slate-500" value="${voyaSafe.escapeHtml(icon)}" placeholder="FontAwesome Icon (如: fa-solid fa-taxi)">
+            <input type="text" class="note-title-input w-full px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
         </div>
         <div class="flex items-center gap-2">
             <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${voyaSafe.escapeHtml(content)}" placeholder="詳細提醒內容...">
@@ -126,7 +180,6 @@ export function addNoteInputRow(container, title = '', content = '', icon = 'fa-
     `;
     container.appendChild(div);
 }
-
 /**
  * 儲存 Modal 編輯變更
  */
@@ -178,13 +231,12 @@ export function saveItemModal() {
     const rows = [];
     noteRows.forEach(row => {
         const titleInp = row.querySelector('.note-title-input');
-        const iconInp = row.querySelector('.note-icon-input');
         const contentInp = row.querySelector('.note-content-input');
         if (titleInp && contentInp && (titleInp.value.trim() || contentInp.value.trim())) {
             rows.push({
                 index: Number(row.dataset.noteIndex),
                 title: titleInp.value.trim(),
-                icon: (iconInp && iconInp.value.trim()) ? iconInp.value.trim() : 'fa-solid fa-lightbulb',
+                icon: noteRowIcon(row),
                 content: contentInp.value.trim()
             });
         }
@@ -226,6 +278,10 @@ bindActions(document, {
     click: {
         'remove-bullet-row': (el) => el.parentElement.remove(),
         'remove-note-row': (el) => el.closest('.note-row').remove(),
+        'pick-note-icon': (el) => pickNoteIcon(el),
+    },
+    input: {
+        'note-icon-custom': (el) => { const row = el.closest('.note-row'); if (row) markSelectedIcon(row); },
     },
     change: {
         'item-time-change': (el) => onTimeFieldChange(el),
