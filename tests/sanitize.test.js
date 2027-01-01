@@ -202,9 +202,11 @@ test('renderItemHtml：時間三種狀態的顯示', () => {
     const nextDay = renderItemHtml({ type: 'activity', title: 't', start_time: '23:30', end_time: '06:00' });
     assert.ok(nextDay.includes('>23:30 - 06:00 +1<'), nextDay);
     const point = renderItemHtml({ type: 'activity', title: 't', start_time: '08:30' });
-    assert.ok(point.includes('>08:30<') && !point.includes('待排時間'), point);
+    assert.ok(point.includes('>08:30<') && !point.includes('時間待定'), point);
     const pending = renderItemHtml({ type: 'activity', title: 't', duration: 120 });
-    assert.ok(pending.includes('fa-solid fa-hourglass-half') && pending.includes('120 分鐘') && pending.includes('待排時間'), pending);
+    assert.ok(pending.includes('fa-solid fa-hourglass-half') && pending.includes('120 分鐘') && pending.includes('時間待定'), pending);
+    const zero = renderItemHtml({ type: 'activity', title: 't', duration: 0 });
+    assert.ok(zero.includes('時間待定') && !zero.includes('hourglass') && !zero.includes('分鐘'), zero);
     assert.ok(!/\d\d:\d\d/.test(pending), pending);
 });
 

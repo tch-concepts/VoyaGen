@@ -10,8 +10,7 @@ import { isHM } from './time.js';
 export const CURRENT_VERSION = 1;
 export const THEME_NAMES = ['forest', 'island', 'city', 'heritage', 'food', 'classic'];
 export const ITEM_TYPES = ['activity', 'transfer'];
-// shortcut: 版本太新的提示字句暫定，等擁有者確認
-export const VERSION_TOO_NEW_MSG = '這個行程檔的版本比目前的程式新，無法顯示或編輯。';
+export const VERSION_TOO_NEW_MSG = '此行程檔的版本較新，請更新後再開啟。';
 
 // 正整數 (數字型別或純數字字串都不接受字串)；不合格回傳 null
 export function toPositiveInt(value) {
@@ -59,8 +58,8 @@ export function validateItineraryData(data) {
             if (item[key] === undefined) continue;
             if (!isHM(item[key])) return fail(`${ip}.${key}`, '必須是 HH:MM 格式 (00:00 到 23:59)');
         }
-        if (item.duration !== undefined && toPositiveInt(item.duration) === null) {
-            return fail(`${ip}.duration`, '必須是大於 0 的整數 (分鐘)');
+        if (item.duration !== undefined && !(Number.isSafeInteger(item.duration) && item.duration >= 0)) {
+            return fail(`${ip}.duration`, '必須是 0 以上的整數 (分鐘)');
         }
         if (item.start_time !== undefined) {
             if (item.duration !== undefined) return fail(`${ip}.duration`, '有 start_time 時不能同時有 duration');

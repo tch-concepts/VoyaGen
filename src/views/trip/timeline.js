@@ -76,10 +76,12 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         }).join("");
     }
     
-    // 時間三種狀態：完整 / 只有時間點 / 還沒排時間 (沙漏圖示 + 分鐘 + 小標籤)
+    // 時間三種狀態：完整 / 只有時間點 / 時間待定 (沙漏圖示 + 分鐘 + 小標籤；0 分鐘只有小標籤)
     let timeHtml;
     if (timeState(item) === 'pending') {
-        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono"><i class="fa-solid fa-hourglass-half mr-1"></i>${esc(formatDurationText(item.duration))} <span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold tracking-normal">待排時間</span></div>`;
+        // 行程時間大於 0：沙漏 + 分鐘 + 標籤；等於 0：只顯示標籤
+        const durationHtml = item.duration > 0 ? `<i class="fa-solid fa-hourglass-half mr-1"></i>${esc(formatDurationText(item.duration))} ` : '';
+        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${durationHtml}<span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold tracking-normal">時間待定</span></div>`;
     } else {
         timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${esc(formatTimeText(item))}</div>`;
     }

@@ -95,12 +95,12 @@ test('同一天拖曳到別的位置：被拖的項目清時間 (完整 -> 相�
     assert.deepStrictEqual(timesOf(tl[1]), { s: '08:30', e: undefined, d: undefined });
 });
 
-test('拖到別天：只有時間點預設 60 分鐘；隔天的完整項目算出跨午夜的分鐘；原本只有 duration 不動', () => {
+test('拖到別天：只有時間點變 0 分鐘；隔天的完整項目算出跨午夜的分鐘；原本只有 duration 不動', () => {
     const data = fresh();
     voyaEditor.handleDragStart({ dataTransfer: { setData() {} }, currentTarget: null }, 1, 2); // point
     voyaEditor.handleItemDropOnItem({ preventDefault() {}, stopPropagation() {}, currentTarget: null }, 2, 0);
     assert.strictEqual(data.days[1].timeline[0].title, 'point');
-    assert.deepStrictEqual(timesOf(data.days[1].timeline[0]), { s: undefined, e: undefined, d: 60 });
+    assert.deepStrictEqual(timesOf(data.days[1].timeline[0]), { s: undefined, e: undefined, d: 0 });
     voyaEditor.moveItemToDay(1, 1, 2); // night
     const night = data.days[1].timeline.find(i => i.title === 'night');
     assert.deepStrictEqual(timesOf(night), { s: undefined, e: undefined, d: 390 });
@@ -150,6 +150,10 @@ test('編輯視窗存時間：有開始時間不留 duration；沒有開始時�
     assert.deepStrictEqual(item, { type: 'activity', title: 'x', cost: 5, duration: 75 });
     applyTimeFields(item, { start: '', end: '', duration: '' });
     assert.strictEqual(item.duration, 75);
+    applyTimeFields(item, { start: '', end: '', duration: '0' });
+    assert.strictEqual(item.duration, 0);
+    applyTimeFields(item, { start: '10:00', end: '10:00', duration: '0' });
+    assert.deepStrictEqual(item, { type: 'activity', title: 'x', cost: 5, start_time: '10:00' });
 });
 
 if (failed > 0) {

@@ -86,10 +86,11 @@ test('拖曳後清時間並算 duration：完整 (含隔天)', () => {
     assert.deepStrictEqual(b, { title: 'b', duration: 390 });
 });
 
-test('拖曳後：只有時間點預設 60 分鐘，本來只有 duration 不動', () => {
-    assert.deepStrictEqual(T.unscheduleItem({ start_time: '08:30' }), { duration: 60 });
+test('拖曳後：只有時間點 -> duration 0，開始等於結束 -> 0，本來只有 duration 不動', () => {
+    assert.deepStrictEqual(T.unscheduleItem({ start_time: '08:30' }), { duration: 0 });
     assert.deepStrictEqual(T.unscheduleItem({ duration: 45 }), { duration: 45 });
-    assert.deepStrictEqual(T.unscheduleItem({ start_time: '09:00', end_time: '09:00' }), { duration: 60 });
+    assert.deepStrictEqual(T.unscheduleItem({ start_time: '09:00', end_time: '09:00' }), { duration: 0 });
+    assert.deepStrictEqual(T.unscheduleItem({ duration: 0 }), { duration: 0 });
 });
 
 test('編輯視窗時間連動', () => {
@@ -106,6 +107,9 @@ test('編輯視窗時間連動', () => {
     assert.strictEqual(T.linkTimes({ start: '13:00', end: '11:00', duration: '60' }, 'start').end, '14:00');
     // 清掉結束：變成只有時間點
     assert.deepStrictEqual(T.linkTimes({ start: '09:00', end: '', duration: '60' }, 'end'), { start: '09:00', end: '', duration: '' });
+    // 行程時間 0：結束等於開始
+    assert.strictEqual(T.linkTimes({ start: '09:00', end: '', duration: '0' }, 'duration').end, '09:00');
+    assert.strictEqual(T.linkTimes({ start: '09:00', end: '09:00', duration: '60' }, 'end').duration, '0');
     // 沒有開始時間：只留 duration
     assert.deepStrictEqual(T.linkTimes({ start: '', end: '11:00', duration: '60' }, 'start'), { start: '', end: '', duration: '60' });
 });
@@ -127,6 +131,7 @@ test('三種合格的時間狀態', () => {
     assert.strictEqual(validateItineraryData(okTrip()), '');
     assert.strictEqual(validateItineraryData(withItem({}, ['end_time'])), '');
     assert.strictEqual(validateItineraryData(withItem({ duration: 45 }, ['start_time', 'end_time'])), '');
+    assert.strictEqual(validateItineraryData(withItem({ duration: 0 }, ['start_time', 'end_time'])), '');
     assert.strictEqual(validateItineraryData(withItem({ start_time: '23:30', end_time: '06:00' })), '');
     assert.strictEqual(validateItineraryData(withItem({ highlight: true, type: 'transfer' })), '');
 });
@@ -141,7 +146,7 @@ test('時間不合格：互斥、缺少、格式、範圍', () => {
         [withItem({ start_time: '09:60' }), 'start_time'],
         [withItem({ end_time: '25:00' }), 'end_time'],
         [withItem({ end_time: 1000 }), 'end_time'],
-        [withItem({ duration: 0 }, ['start_time', 'end_time']), 'duration'],
+        [withItem({ duration: 1.5 }, ['start_time', 'end_time']), 'duration'],
         [withItem({ duration: -5 }, ['start_time', 'end_time']), 'duration'],
         [withItem({ duration: 1.5 }, ['start_time', 'end_time']), 'duration'],
         [withItem({ duration: '60' }, ['start_time', 'end_time']), 'duration']
@@ -220,7 +225,8 @@ test('schema.json 與 validate.js：欄位與型別的判斷一致', () => {
         ['type 是 milestone', withItem({ type: 'milestone' }), false],
         ['highlight 不是布林', withItem({ highlight: 1 }), false],
         ['start_time 格式錯', withItem({ start_time: '9:00' }), false],
-        ['duration 是 0', withItem({ duration: 0 }, ['start_time', 'end_time']), false],
+        ['duration 是 -1', withItem({ duration: -1 }, ['start_time', 'end_time']), false],
+        ['duration 是 0', withItem({ duration: 0 }, ['start_time', 'end_time']), true],
         ['duration 是小數', withItem({ duration: 2.5 }, ['start_time', 'end_time']), false],
         ['days 是空清單', { ...okTrip(), days: [] }, false],
         ['少 day_title', (() => { const t = okTrip(); delete t.days[0].day_title; return t; })(), false],

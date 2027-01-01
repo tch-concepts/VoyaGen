@@ -317,7 +317,7 @@ function addDay() {
     const newDayNum = data.days.length + 1;
 
     const newDay = {
-        day_title: `DAY ${newDayNum} 行程規劃`,
+        day_title: '新的一天',
         timeline: []
     };
 

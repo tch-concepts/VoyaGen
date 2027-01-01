@@ -58,7 +58,7 @@ export function openItemEditModal(dayNumber, itemIndex) {
     setTimeFields({
         start: state === 'pending' ? '' : (item.start_time || ''),
         end: state === 'full' ? item.end_time : '',
-        duration: itemDuration(item) ? String(itemDuration(item)) : ''
+        duration: itemDuration(item) !== null ? String(itemDuration(item)) : ''
     });
     if (inputHighlight) inputHighlight.checked = item.highlight === true;
     if (inputTitle) inputTitle.value = item.title || '';
