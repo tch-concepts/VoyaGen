@@ -17,7 +17,7 @@ export function openItemEditModal(dayNumber, itemIndex) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const day = data.days.find(d => d.day_number === dayNumber);
+    const day = data.days[dayNumber - 1];
     if (!day || !day.timeline || !day.timeline[itemIndex]) return;
 
     editingTarget = { dayNumber, itemIndex, fileId: getWritableFileId(), ctx: voyaSession.capture() };
@@ -114,7 +114,7 @@ export function saveItemModal() {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const day = data.days.find(d => d.day_number === editingTarget.dayNumber);
+    const day = data.days[editingTarget.dayNumber - 1];
     if (!day || !day.timeline || !day.timeline[editingTarget.itemIndex]) return;
 
     const item = day.timeline[editingTarget.itemIndex];

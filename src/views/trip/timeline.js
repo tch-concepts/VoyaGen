@@ -1,5 +1,7 @@
 import { voyaSafe } from '../../ui/html.js';
 import { toPositiveInt } from '../../data/validate.js';
+import { formatDayLabel } from '../../data/itinerary.js';
+import { formatDurationText, formatTimeText, timeState } from '../../data/time.js';
 import { voyaEditor } from './editor.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
 import { bindActions, itemParams } from '../../ui/actions.js';
@@ -17,12 +19,13 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         ? `timeline-item-${colorTheme}`
         : 'timeline-item-theme';
     
-    if (item.type === "transfer") {
-        classes = "timeline-item-transfer";
-        dotClass = "timeline-dot-transfer";
-    } else if (item.type === "milestone") {
+    // highlight: true 一律用重點樣式，不論類型；重點的交通項目也不會被「顯示交通」開關和列印隱藏
+    if (item.highlight === true) {
         classes = `${itemClass} milestone-highlight rounded-xl p-4 mb-6 border-l-4 border-transparent shadow-sm`;
         dotClass = "timeline-dot";
+    } else if (item.type === "transfer") {
+        classes = "timeline-item-transfer";
+        dotClass = "timeline-dot-transfer";
     } else {
         classes = itemClass;
         dotClass = "timeline-dot";
@@ -73,12 +76,21 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         }).join("");
     }
     
+    // 時間三種狀態：完整 / 只有時間點 / 還沒排時間 (沙漏圖示 + 分鐘 + 小標籤)
+    let timeHtml;
+    if (timeState(item) === 'pending') {
+        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono"><i class="fa-solid fa-hourglass-half mr-1"></i>${esc(formatDurationText(item.duration))} <span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold tracking-normal">待排時間</span></div>`;
+    } else {
+        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${esc(formatTimeText(item))}</div>`;
+    }
+
     const isEdit = (voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
 
     let editBarHtml = "";
     if (isEdit) {
         const days = getItineraryData()?.days ? getItineraryData().days : [];
-        const dayOptions = days.filter(d => toPositiveInt(d.day_number) !== null).map(d => `<option value="${d.day_number}" ${d.day_number === dayNum ? 'disabled' : ''}>Day ${d.day_number}</option>`).join('');
+        // 第幾天就是順序 (從 1 起算)，檔案裡不存 day_number
+        const dayOptions = days.map((d, i) => `<option value="${i + 1}" ${i + 1 === dayNum ? 'disabled' : ''}>Day ${i + 1}</option>`).join('');
 
         editBarHtml = `
             <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between gap-4 text-xs shadow-sm">
@@ -106,7 +118,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         <div class="${[baseClass, classes].filter(Boolean).join(' ')}" ${dragAttrs}>
             ${editBarHtml}
             <div class="${dotClass}"></div>
-            <div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${esc(item.time)}</div>
+            ${timeHtml}
             <h3 class="text-lg font-bold text-slate-800 mb-1 leading-snug">
                 ${esc(item.title)}
                 ${mapHtml}
@@ -140,7 +152,7 @@ export function switchDay(dayNum) {
     if (!dayContentArea || !itineraryData) return;
 
     const days = itineraryData.days || [];
-    const dayData = days.find(d => d.day_number === dayNum);
+    const dayData = days[dayNum - 1];
     if (!dayData) {
         dayContentArea.innerHTML = `<div class="p-8 bg-rose-50 text-rose-600 rounded-xl font-bold text-center">找不到 Day ${dayNum} 行程內容</div>`;
         return;
@@ -165,7 +177,7 @@ export function switchDay(dayNum) {
     const dayHeaderHtml = `
         <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
             <div>
-                <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(dayData.date_label || `Day ${dayNum}`)}</div>
+                <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(formatDayLabel(itineraryData.meta && itineraryData.meta.start_date, dayNum - 1))}</div>
                 <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
             </div>
         </div>

@@ -82,5 +82,7 @@ export function formatDateRange(startDate, dayCount) {
     return `${first.getUTCMonth() + 1}/${first.getUTCDate()} - ${last.getUTCMonth() + 1}/${last.getUTCDate()}`;
 }
 
-// shortcut: 暫時保留給還沒改的 editor.js，下一個提交 (顯示與編輯) 移除
-export function reindexDays() {}
+// 今天的日期 YYYY-MM-DD (本機時區)，存檔時寫進 meta.last_updated
+export function todayText(now = new Date()) {
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}

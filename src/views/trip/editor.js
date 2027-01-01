@@ -11,7 +11,8 @@ import { endSentence } from '../../data/validate.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { closeInfoModal, openInfoModal, saveInfoModal } from './info-form.js';
 import { switchDay } from './timeline.js';
-import { reindexDays } from '../../data/itinerary.js';
+import { todayText } from '../../data/itinerary.js';
+import { unscheduleItem } from '../../data/time.js';
 import { bindActions, directionParam, itemParams, parsePositiveInt, positiveIntParam } from '../../ui/actions.js';
 
 let editModeActive = false;
@@ -91,6 +92,8 @@ function toggleEditMode(forceState = null, rerender = true) {
  */
 export function recordStateAndSave(data) {
     if (!isWritable()) return;
+    // 存檔時 App 自動寫最後更新日期
+    if (data.meta) data.meta.last_updated = todayText();
     undoHistory.push(data);
 
     // 即時重繪 UI
@@ -113,7 +116,7 @@ function moveItem(dayNumber, itemIndex, direction) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const day = data.days.find(d => d.day_number === dayNumber);
+    const day = data.days[dayNumber - 1];
     if (!day || !day.timeline) return;
 
     const targetIdx = itemIndex + direction;
@@ -123,6 +126,9 @@ function moveItem(dayNumber, itemIndex, direction) {
     const temp = day.timeline[itemIndex];
     day.timeline[itemIndex] = day.timeline[targetIdx];
     day.timeline[targetIdx] = temp;
+    // 順序改了：兩個被換位置的項目都清掉開始與結束時間，只留行程時間
+    unscheduleItem(day.timeline[itemIndex]);
+    unscheduleItem(day.timeline[targetIdx]);
 
     recordStateAndSave(data);
 }
@@ -138,13 +144,16 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const fromDay = data.days.find(d => d.day_number === fromDayNumber);
-    const toDay = data.days.find(d => d.day_number === toDayNumber);
+    const fromDay = data.days[fromDayNumber - 1];
+    const toDay = data.days[toDayNumber - 1];
     if (!fromDay || !toDay || !fromDay.timeline || !toDay.timeline) return;
 
     // 從原天數取出項目
     const [movedItem] = fromDay.timeline.splice(itemIndex, 1);
     if (!movedItem) return;
+
+    // 移到別天：清掉開始與結束時間，只留行程時間
+    unscheduleItem(movedItem);
 
     // 插入至目標天數末尾
     toDay.timeline.push(movedItem);
@@ -161,7 +170,7 @@ function deleteItem(dayNumber, itemIndex) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const day = data.days.find(d => d.day_number === dayNumber);
+    const day = data.days[dayNumber - 1];
     if (!day || !day.timeline || !day.timeline[itemIndex]) return;
 
     if (!confirm(`確定要刪除景點「${day.timeline[itemIndex].title || '此項目'}」嗎？`)) {
@@ -181,14 +190,14 @@ function addItem(dayNumber) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const day = data.days.find(d => d.day_number === dayNumber);
+    const day = data.days[dayNumber - 1];
     if (!day) return;
     if (!day.timeline) day.timeline = [];
 
     const newItem = {
-        time: '12:00',
-        title: '新行程景點',
         type: 'activity',
+        title: '新行程景點',
+        duration: 60,
         description: '請輸入景點簡介與活動內容...',
         bullets: [],
         notes: [],
@@ -268,7 +277,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
 
     if (fromDay === targetDayNumber) {
         // 同天單頁內拖曳重排 (Same day reorder)
-        const day = data.days.find(d => d.day_number === fromDay);
+        const day = data.days[fromDay - 1];
         if (!day || !day.timeline) return;
 
         if (fromIdx === targetItemIndex) return;
@@ -276,19 +285,21 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         // 移出原項目並插入至目標位置
         const [moved] = day.timeline.splice(fromIdx, 1);
         day.timeline.splice(targetItemIndex, 0, moved);
+        unscheduleItem(moved);
 
         recordStateAndSave(data);
         showToast('↕️ 已調整景點卡片順序', 'info');
     } else {
         // 跨天拖曳並插入至指定位置 (Cross day insert to specific position)
-        const fromDayObj = data.days.find(d => d.day_number === fromDay);
-        const toDayObj = data.days.find(d => d.day_number === targetDayNumber);
+        const fromDayObj = data.days[fromDay - 1];
+        const toDayObj = data.days[targetDayNumber - 1];
         if (!fromDayObj || !toDayObj || !fromDayObj.timeline || !toDayObj.timeline) return;
 
         const [moved] = fromDayObj.timeline.splice(fromIdx, 1);
         if (!moved) return;
 
         toDayObj.timeline.splice(targetItemIndex, 0, moved);
+        unscheduleItem(moved);
 
         recordStateAndSave(data);
         showToast(`🚚 已將景點移至 Day ${targetDayNumber}`, 'success');
@@ -307,14 +318,11 @@ function addDay() {
     const newDayNum = data.days.length + 1;
 
     const newDay = {
-        day_number: newDayNum,
-        date_label: `DAY ${newDayNum}`,
         day_title: `DAY ${newDayNum} 行程規劃`,
         timeline: []
     };
 
     data.days.push(newDay);
-    reindexDays(data);
 
     recordStateAndSave(data);
 
@@ -334,8 +342,8 @@ function moveDay(dayNumber, direction, event = null) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const currentIdx = data.days.findIndex(d => d.day_number === dayNumber);
-    if (currentIdx === -1) return;
+    const currentIdx = dayNumber - 1;
+    if (!data.days[currentIdx]) return;
 
     const targetIdx = currentIdx + direction;
     if (targetIdx < 0 || targetIdx >= data.days.length) return;
@@ -344,9 +352,6 @@ function moveDay(dayNumber, direction, event = null) {
     const temp = data.days[currentIdx];
     data.days[currentIdx] = data.days[targetIdx];
     data.days[targetIdx] = temp;
-
-    // 自動組裝重編號
-    reindexDays(data);
 
     recordStateAndSave(data);
 
@@ -369,20 +374,17 @@ function deleteDay(dayNumber, event = null) {
         return;
     }
 
-    const dayObj = data.days.find(d => d.day_number === dayNumber);
+    const dayObj = data.days[dayNumber - 1];
     const dayTitle = dayObj ? (dayObj.day_title || `Day ${dayNumber}`) : `Day ${dayNumber}`;
 
     if (!confirm(`確定要刪除「${dayTitle}」及其內的所有景點嗎？`)) {
         return;
     }
 
-    const currentIdx = data.days.findIndex(d => d.day_number === dayNumber);
-    if (currentIdx !== -1) {
+    const currentIdx = dayNumber - 1;
+    if (data.days[currentIdx]) {
         data.days.splice(currentIdx, 1);
     }
-
-    // 自動重編號
-    reindexDays(data);
 
     recordStateAndSave(data);
 
@@ -421,15 +423,14 @@ function handleDayTabDrop(event, targetDayNumber) {
     const data = getItineraryData();
     if (!data || !data.days) return;
 
-    const fromIdx = data.days.findIndex(d => d.day_number === draggedDayNumber);
-    const toIdx = data.days.findIndex(d => d.day_number === targetDayNumber);
+    const fromIdx = draggedDayNumber - 1;
+    const toIdx = targetDayNumber - 1;
 
-    if (fromIdx === -1 || toIdx === -1) return;
+    if (!data.days[fromIdx] || !data.days[toIdx]) return;
 
     const [movedDay] = data.days.splice(fromIdx, 1);
     data.days.splice(toIdx, 0, movedDay);
 
-    reindexDays(data);
     recordStateAndSave(data);
 
     const newTargetDayNum = toIdx + 1;

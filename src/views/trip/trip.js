@@ -4,8 +4,9 @@ import { voyaEditor } from './editor.js';
 import { navigateTo } from '../../router.js';
 import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
-import { endSentence, isValidDriveId, toPositiveInt, validateItineraryData } from '../../data/validate.js';
+import { endSentence, isValidDriveId, validateItineraryData } from '../../data/validate.js';
 import { voyaYaml } from '../../data/yaml.js';
+import { formatDateRange } from '../../data/itinerary.js';
 import { normalizeDataUrl, voyaUrl } from '../../data/url.js';
 import { voyaSafe } from '../../ui/html.js';
 import { applyTheme } from '../../ui/theme.js';
@@ -29,6 +30,14 @@ async function refreshCurrentShareInfo() {
     checkPermissionsAndToggleUI();
     const fresh = await voyaDrive.refreshShareState(info.fileId);
     updateShareInfo(info.fileId, fresh);
+}
+
+// 頂部起訖日期：由 start_date 和天數算出；沒有 start_date 就整塊隱藏 (不留空白)
+function showTripDate(el) {
+    if (!el) return;
+    const text = formatDateRange(itineraryData.meta.start_date, itineraryData.days.length);
+    el.innerText = text;
+    el.classList.toggle('hidden', !text);
 }
 
 // 取得網址參數
@@ -469,7 +478,7 @@ export async function init(forceReload = false) {
             }
         }
         document.getElementById('trip-subtitle').innerText = `✦ ${itineraryData.meta.subtitle || '旅遊行程'} ✦`;
-        document.getElementById('trip-date').innerText = itineraryData.meta.date_range || '';
+        showTripDate(document.getElementById('trip-date'));
 
         const routeEl = document.getElementById('trip-route');
         const dividerEl = document.getElementById('trip-divider');
@@ -486,16 +495,16 @@ export async function init(forceReload = false) {
 
         document.getElementById('trip-update').innerText = `最後更新：${itineraryData.meta.last_updated || '無'}`;
 
-        applyTheme(itineraryData.meta.theme || {});
+        applyTheme(itineraryData.meta.theme || 'classic');
 
         // 2. 初始化側邊欄
         const sidebar = document.getElementById('day-sidebar');
         if (sidebar) {
             const daysList = itineraryData.days || [];
-            // day_number 開檔時已確認是正整數；day_title 是純文字
-            sidebar.innerHTML = daysList.map(day => `
-                <button${voyaSafe.actionAttrs('day-tab', { day: toPositiveInt(day.day_number) })} id="btn-day${toPositiveInt(day.day_number)}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
-                    Day ${toPositiveInt(day.day_number)}
+            // 第幾天就是順序 (從 1 起算)；day_title 是純文字
+            sidebar.innerHTML = daysList.map((day, i) => `
+                <button${voyaSafe.actionAttrs('day-tab', { day: i + 1 })} id="btn-day${i + 1}" class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all">
+                    Day ${i + 1}
                     <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                 </button>
             `).join("");
@@ -529,7 +538,7 @@ export async function init(forceReload = false) {
 
         // 4. 載入預設 Day
         const savedDay = parseInt(localStorage.getItem('selectedDay')) || 1;
-        const startDay = itineraryData.days.some(d => d.day_number === savedDay) ? savedDay : itineraryData.days[0].day_number;
+        const startDay = (savedDay >= 1 && savedDay <= itineraryData.days.length) ? savedDay : 1;
         switchDay(startDay);
 
     } catch (error) {
@@ -565,7 +574,7 @@ export async function init(forceReload = false) {
 
 export const renderItineraryData = (data) => {
     if (!data) return;
-    // 重畫的資料可能來自編輯、復原、AI：day_number 不是正整數就不畫
+    // 重畫的資料可能來自編輯、復原、AI：結構不合格就不畫
     const invalidMsg = validateItineraryData(data);
     if (invalidMsg) {
         console.error('拒絕顯示行程:', invalidMsg);
@@ -587,7 +596,7 @@ export const renderItineraryData = (data) => {
     }
     const dateEl = document.getElementById('trip-date');
     if (dateEl) {
-        dateEl.innerText = itineraryData.meta.date_range || "";
+        showTripDate(dateEl);
     }
     const routeEl = document.getElementById('trip-route');
     const dividerEl = document.getElementById('trip-divider');
@@ -606,15 +615,15 @@ export const renderItineraryData = (data) => {
         updateEl.innerText = `最後更新：${itineraryData.meta.last_updated || '無'}`;
     }
 
-    applyTheme(itineraryData.meta.theme || {});
+    applyTheme(itineraryData.meta.theme || 'classic');
 
     const sidebar = document.getElementById('day-sidebar');
     if (sidebar) {
         const daysList = itineraryData.days || [];
         const isEdit = (voyaEditor.isEditMode());
 
-        let sidebarHtml = daysList.map(day => {
-            const dayNo = toPositiveInt(day.day_number);
+        let sidebarHtml = daysList.map((day, i) => {
+            const dayNo = i + 1;
             const dayControls = isEdit ? `
                 <div class="flex items-center gap-1 ml-2 shrink-0">
                     <span ${voyaSafe.actionAttrs('move-day', { day: dayNo, direction: -1 })} class="px-1.5 py-0.5 text-slate-400 hover:text-slate-800 hover:bg-slate-200/80 rounded transition-colors text-[10px]" title="前移天數">
@@ -660,9 +669,7 @@ export const renderItineraryData = (data) => {
 
     // 重畫後留在原本選的那一天；那一天已不存在 (例如被刪掉) 才回到第一天
     const savedDay = parseInt(localStorage.getItem('selectedDay')) || 1;
-    const startDay = itineraryData.days.some(d => d.day_number === savedDay)
-        ? savedDay
-        : (itineraryData.days.length > 0 ? itineraryData.days[0].day_number : 1);
+    const startDay = (savedDay >= 1 && savedDay <= itineraryData.days.length) ? savedDay : 1;
     switchDay(startDay);
 };
 

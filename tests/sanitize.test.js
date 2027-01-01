@@ -34,7 +34,7 @@ const { renderItemHtml } = await import('../src/views/trip/timeline.js');
 const { voyaEditor } = await import('../src/views/trip/editor.js');
 const { renderItineraryData } = await import('../src/views/trip/trip.js');
 voyaEditor.isEditMode = () => true;
-renderItineraryData({ meta: { title: 'T' }, days: [1, 2].map(n => ({ day_number: n, day_title: 'D' + n, timeline: [] })) });
+renderItineraryData({ version: 1, meta: { title: 'T', start_date: '2027-03-20' }, days: [1, 2].map(n => ({ day_title: 'D' + n, timeline: [] })) });
 
 console.log('🔍 測試 sanitize.js 與 templates.js 的顯示安全...\n');
 
@@ -183,7 +183,8 @@ test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
 test('renderItemHtml：所有文字欄位都不會變成標籤', () => {
     const html = renderItemHtml({
         type: 'activity',
-        time: XSS,
+        start_time: XSS,
+        end_time: XSS,
         title: XSS,
         description: XSS,
         bullets: [XSS, '<script>alert(1)</script>'],
@@ -195,6 +196,28 @@ test('renderItemHtml：所有文字欄位都不會變成標籤', () => {
     assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
 });
 
+test('renderItemHtml：時間三種狀態的顯示', () => {
+    const full = renderItemHtml({ type: 'activity', title: 't', start_time: '09:00', end_time: '11:00' });
+    assert.ok(full.includes('>09:00 - 11:00<'), full);
+    const nextDay = renderItemHtml({ type: 'activity', title: 't', start_time: '23:30', end_time: '06:00' });
+    assert.ok(nextDay.includes('>23:30 - 06:00 +1<'), nextDay);
+    const point = renderItemHtml({ type: 'activity', title: 't', start_time: '08:30' });
+    assert.ok(point.includes('>08:30<') && !point.includes('待排時間'), point);
+    const pending = renderItemHtml({ type: 'activity', title: 't', duration: 120 });
+    assert.ok(pending.includes('fa-solid fa-hourglass-half') && pending.includes('120 分鐘') && pending.includes('待排時間'), pending);
+    assert.ok(!/\d\d:\d\d/.test(pending), pending);
+});
+
+test('renderItemHtml：三種樣式；highlight 一律用重點樣式，重點交通不會被交通開關隱藏', () => {
+    const plain = renderItemHtml({ type: 'activity', title: 't', duration: 30 });
+    assert.ok(!plain.includes('milestone-highlight') && !plain.includes('timeline-item-transfer'), plain);
+    const transfer = renderItemHtml({ type: 'transfer', title: 't', duration: 30 });
+    assert.ok(transfer.includes('timeline-item-transfer') && transfer.includes('timeline-dot-transfer'), transfer);
+    const hiAct = renderItemHtml({ type: 'activity', title: 't', duration: 30, highlight: true });
+    assert.ok(hiAct.includes('milestone-highlight'), hiAct);
+    const hiTransfer = renderItemHtml({ type: 'transfer', title: 't', duration: 30, highlight: true });
+    assert.ok(hiTransfer.includes('milestone-highlight') && !hiTransfer.includes('timeline-item-transfer'), hiTransfer);
+});
 test('renderItemHtml：map_link 非 https 不產生連結，引號不能跳出屬性', () => {
     const js = renderItemHtml({ title: 't', map_link: 'javascript:alert(1)' });
     assert.ok(!js.includes('javascript:') && !js.includes('<a '), js);
