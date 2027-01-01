@@ -126,8 +126,7 @@ function moveItem(dayNumber, itemIndex, direction) {
     const temp = day.timeline[itemIndex];
     day.timeline[itemIndex] = day.timeline[targetIdx];
     day.timeline[targetIdx] = temp;
-    // 順序改了：兩個被換位置的項目都清掉開始與結束時間，只留行程時間
-    unscheduleItem(day.timeline[itemIndex]);
+    // 順序改了 (和拖曳相同)：被移動的項目清掉開始與結束時間，只留行程時間；旁邊的項目不動
     unscheduleItem(day.timeline[targetIdx]);
 
     recordStateAndSave(data);
