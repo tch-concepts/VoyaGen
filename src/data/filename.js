@@ -7,6 +7,8 @@
 import { isRealDate } from './itinerary.js';
 
 export const FILE_EXTENSION = '.yaml';
+// 名稱部分最多 80 個字 (日期與副檔名不算)，避免檔名長到 Drive 或系統放不下
+export const MAX_NAME_LENGTH = 80;
 
 // 名稱清理：emoji、符號、不能當檔名的字元 (/ \ ? : * " < > |) 換成 -；
 // 連續的 - 與空白合併成一個 -；頭尾的 - 去掉。中文、英文、數字保留
@@ -44,7 +46,7 @@ export function nameSource(meta) {
 export function buildFileName(meta, { createdTime = '', today = localDateText(new Date()) } = {}) {
     const start = meta && isRealDate(meta.start_date) ? meta.start_date : '';
     const date = start || localDateOf(createdTime) || today;
-    const name = sanitizeName(nameSource(meta));
+    const name = [...sanitizeName(nameSource(meta))].slice(0, MAX_NAME_LENGTH).join('').replace(/-+$/, '');
     return name ? `${date} ${name}${FILE_EXTENSION}` : `${date}${FILE_EXTENSION}`;
 }
 

@@ -101,6 +101,16 @@ test('行程庫卡片標題：有 appProperties.title 用它，沒有退回檔�
     assert.strictEqual(F.displayTitleOf({ name: 'a.yml', appProperties: {} }), 'a');
 });
 
+test('名稱超過 80 字：名稱截到 80 字 (不切斷字元、尾端不留 -)，日期與副檔名不截', () => {
+    const long = '京'.repeat(100);
+    const name = F.buildFileName({ title: 'T', route: long, start_date: '2027-03-01' });
+    assert.strictEqual(name, `2027-03-01 ${'京'.repeat(80)}.yaml`);
+    const emoji = F.buildFileName({ title: '𠀀'.repeat(90), start_date: '2027-03-01' });
+    assert.strictEqual(emoji, `2027-03-01 ${'𠀀'.repeat(80)}.yaml`);
+    const cut = F.buildFileName({ title: `${'a'.repeat(79)} bcd`, start_date: '2027-03-01' });
+    assert.strictEqual(cut, `2027-03-01 ${'a'.repeat(79)}.yaml`, '第 80 字剛好是 -，截後去掉');
+    assert.strictEqual(F.buildFileName({ title: 'b'.repeat(80), start_date: '2027-03-01' }), `2027-03-01 ${'b'.repeat(80)}.yaml`);
+});
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);
     process.exit(1);
