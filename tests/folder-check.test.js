@@ -13,7 +13,7 @@ const UNKNOWN = '無法確認資料夾的共用設定，請稍後再試。';
 const PUBLIC = '行程資料夾目前為公開，無法建立行程。請至 Google Drive 將 VoyaGen_Itineraries 改為「限制」。';
 const LOGIN_CHANGED = '登入狀態已變更，請重新載入頁面。';
 const EXPIRED = '登入已過期，請重新登入。';
-const trip = { meta: { title: 'T' }, days: [{ day_number: 1, day_title: 'D1', timeline: [] }] };
+const trip = { version: 1, meta: { title: 'T', start_date: '2027-03-20' }, days: [{ day_title: 'D1', timeline: [] }] };
 
 function makeRes(status, bodyFn) {
     return { ok: status >= 200 && status < 300, status, json: async () => bodyFn() };

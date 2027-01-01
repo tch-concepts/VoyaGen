@@ -1,6 +1,17 @@
 /**
  * 行程檔結構檢查 (純資料，不碰畫面)。原本在 src/sanitize.js (含 Drive 檔案 ID 與句尾標點的檢查)。
+ * 欄位與型別的定義在 schema.json；這裡檢查同樣的欄位與型別，再加上 schema 寫不出來的跨欄位規則。
+ * 不認得的欄位一律放行，不刪除。
  */
+import { isRealDate } from './itinerary.js';
+import { isHM } from './time.js';
+
+// 程式認得的行程檔版本；檔案的 version 比它大就不顯示也不編輯
+export const CURRENT_VERSION = 1;
+export const THEME_NAMES = ['forest', 'island', 'city', 'heritage', 'food', 'classic'];
+export const ITEM_TYPES = ['activity', 'transfer'];
+// shortcut: 版本太新的提示字句暫定，等擁有者確認
+export const VERSION_TOO_NEW_MSG = '這個行程檔的版本比目前的程式新，無法顯示或編輯。';
 
 // 正整數 (數字型別或純數字字串都不接受字串)；不合格回傳 null
 export function toPositiveInt(value) {
@@ -14,50 +25,77 @@ export function toPositiveInt(value) {
 export function validateItineraryData(data) {
     const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
     const fail = (field, why) => `行程檔的 ${field} ${why}，無法使用這個行程檔。`;
-    // 顯示用的文字欄位：可以沒有；有的話必須是文字 (或數字)，物件、清單、true/false 都不行
-    const isText = (v) => v === undefined || v === null || typeof v === 'string' || (typeof v === 'number' && isFinite(v));
+    // 選填的文字欄位：可以沒有；有的話必須是文字
     const textErr = (obj, keys, path) => {
         for (const key of keys) {
-            if (!isText(obj[key])) return fail(`${path}.${key}`, '必須是文字');
+            if (obj[key] !== undefined && typeof obj[key] !== 'string') return fail(`${path}.${key}`, '必須是文字');
         }
         return '';
     };
+    const requiredText = (obj, key, path) => (typeof obj[key] === 'string' ? '' : fail(`${path}.${key}`, '必須是文字'));
 
     if (!isObj(data)) return '行程檔的內容不是有效的行程資料。';
+
+    // 版本先查：比較新的格式欄位可能不同，不用其他規則判斷
+    if (toPositiveInt(data.version) === null) return fail('version', '必須是正整數');
+    if (data.version > CURRENT_VERSION) return VERSION_TOO_NEW_MSG;
+
     if (!isObj(data.meta)) return fail('meta', '必須是物件');
-    if (typeof data.meta.title !== 'string') return fail('meta.title', '必須是文字');
-    let metaErr = textErr(data.meta, ['subtitle', 'route', 'date_range', 'last_updated'], 'meta');
-    if (metaErr) return metaErr;
-    const theme = data.meta.theme;
-    if (theme !== undefined && theme !== null && typeof theme !== 'string' && !isObj(theme)) {
-        return fail('meta.theme', '必須是文字或物件');
-    }
-    if (isObj(theme) && theme.primary !== undefined && theme.primary !== null && typeof theme.primary !== 'string') {
-        return fail('meta.theme.primary', '必須是文字');
+    let err = requiredText(data.meta, 'title', 'meta');
+    if (err) return err;
+    err = textErr(data.meta, ['subtitle', 'route', 'last_updated'], 'meta');
+    if (err) return err;
+    if (!isRealDate(data.meta.start_date)) return fail('meta.start_date', '必須是 YYYY-MM-DD 格式的有效日期');
+    if (data.meta.theme !== undefined && !THEME_NAMES.includes(data.meta.theme)) {
+        return fail('meta.theme', `必須是 ${THEME_NAMES.join('、')} 其中之一`);
     }
 
     const days = data.days;
     if (!Array.isArray(days) || days.length === 0) return fail('days', '必須是至少有一天的清單');
+
+    const checkTimes = (item, ip) => {
+        for (const key of ['start_time', 'end_time']) {
+            if (item[key] === undefined) continue;
+            if (!isHM(item[key])) return fail(`${ip}.${key}`, '必須是 HH:MM 格式 (00:00 到 23:59)');
+        }
+        if (item.duration !== undefined && toPositiveInt(item.duration) === null) {
+            return fail(`${ip}.duration`, '必須是大於 0 的整數 (分鐘)');
+        }
+        if (item.start_time !== undefined) {
+            if (item.duration !== undefined) return fail(`${ip}.duration`, '有 start_time 時不能同時有 duration');
+        } else {
+            if (item.end_time !== undefined) return fail(`${ip}.end_time`, '必須和 start_time 一起出現');
+            if (item.duration === undefined) return fail(ip, '必須有 start_time 或 duration');
+        }
+        return '';
+    };
 
     const checkItems = (items, path) => {
         for (let j = 0; j < items.length; j++) {
             const item = items[j];
             const ip = `${path}[${j}]`;
             if (!isObj(item)) return fail(ip, '必須是物件');
-            const itemErr = textErr(item, ['type', 'time', 'title', 'description', 'map_link'], ip);
+            if (!ITEM_TYPES.includes(item.type)) return fail(`${ip}.type`, `必須是 ${ITEM_TYPES.join('、')} 其中之一`);
+            const itemErr = requiredText(item, 'title', ip) || textErr(item, ['description', 'map_link'], ip);
             if (itemErr) return itemErr;
+            if (item.highlight !== undefined && typeof item.highlight !== 'boolean') return fail(`${ip}.highlight`, '必須是 true 或 false');
+            const timeErr = checkTimes(item, ip);
+            if (timeErr) return timeErr;
             for (const key of ['bullets', 'notes']) {
-                if (item[key] !== undefined && item[key] !== null && !Array.isArray(item[key])) return fail(`${ip}.${key}`, '必須是清單');
+                if (item[key] !== undefined && !Array.isArray(item[key])) return fail(`${ip}.${key}`, '必須是清單');
             }
             if (Array.isArray(item.bullets)) {
                 for (let k = 0; k < item.bullets.length; k++) {
-                    if (!isText(item.bullets[k])) return fail(`${ip}.bullets[${k}]`, '必須是文字');
+                    if (typeof item.bullets[k] !== 'string') return fail(`${ip}.bullets[${k}]`, '必須是文字');
                 }
             }
             if (Array.isArray(item.notes)) {
                 for (let k = 0; k < item.notes.length; k++) {
-                    if (!isObj(item.notes[k])) return fail(`${ip}.notes[${k}]`, '必須是物件');
-                    const noteErr = textErr(item.notes[k], ['title', 'content', 'icon'], `${ip}.notes[${k}]`);
+                    const note = item.notes[k];
+                    if (!isObj(note)) return fail(`${ip}.notes[${k}]`, '必須是物件');
+                    const noteErr = requiredText(note, 'title', `${ip}.notes[${k}]`)
+                        || requiredText(note, 'content', `${ip}.notes[${k}]`)
+                        || textErr(note, ['icon'], `${ip}.notes[${k}]`);
                     if (noteErr) return noteErr;
                 }
             }
@@ -69,13 +107,11 @@ export function validateItineraryData(data) {
         const day = days[i];
         const dp = `days[${i}]`;
         if (!isObj(day)) return fail(dp, '必須是物件');
-        if (toPositiveInt(day.day_number) === null) return fail(`${dp}.day_number`, '必須是正整數');
-        const dayErr = textErr(day, ['date_label', 'day_title'], dp);
+        const dayErr = requiredText(day, 'day_title', dp);
         if (dayErr) return dayErr;
-        const timeline = day.timeline !== undefined ? day.timeline : (day.items !== undefined ? day.items : day.activities);
-        if (!Array.isArray(timeline)) return fail(`${dp}.timeline`, '必須是清單');
-        const err = checkItems(timeline, `${dp}.timeline`);
-        if (err) return err;
+        if (!Array.isArray(day.timeline)) return fail(`${dp}.timeline`, '必須是清單');
+        const itemsErr = checkItems(day.timeline, `${dp}.timeline`);
+        if (itemsErr) return itemsErr;
     }
     return '';
 }

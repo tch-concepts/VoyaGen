@@ -136,7 +136,8 @@ test('isValidDriveId 拒絕路徑與參數', () => {
     }
 });
 
-const okTrip = () => ({ meta: { title: 'Trip' }, days: [{ day_number: 1, timeline: [] }] });
+const okTrip = () => ({ version: 1, meta: { title: 'Trip', start_date: '2027-03-20' }, days: [{ day_title: 'D', timeline: [] }] });
+const okItem = () => ({ type: 'activity', title: 'I', start_time: '09:00', end_time: '10:00' });
 
 test('validateItineraryData：合格的行程通過 (含範本 itinerary.json)', () => {
     assert.strictEqual(voyaSafe.validateItineraryData(okTrip()), '');
@@ -144,20 +145,15 @@ test('validateItineraryData：合格的行程通過 (含範本 itinerary.json)',
     assert.strictEqual(voyaSafe.validateItineraryData(tpl), '');
 });
 
-test('validateItineraryData：day_number 必須是正整數', () => {
-    for (const bad of ['1', '1);alert(1)', 0, -2, 1.5, 9007199254740992, null, undefined]) {
-        const t = okTrip(); t.days[0].day_number = bad;
-        const msg = voyaSafe.validateItineraryData(t);
-        assert.ok(msg.includes('days[0].day_number'), `應拒絕並指出欄位: ${String(bad)} -> ${msg}`);
-    }
-});
-
 test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
+    const withItem = (props) => (t) => { t.days[0].timeline = [{ ...okItem(), ...props }]; };
     const cases = [
         [(t) => { t.meta.title = { x: 1 }; }, 'meta.title'],
         [(t) => { delete t.meta.title; }, 'meta.title'],
         [(t) => { delete t.meta; }, 'meta'],
         [(t) => { t.meta.theme = 5; }, 'meta.theme'],
+        [(t) => { t.meta.theme = { primary: 'city' }; }, 'meta.theme'],
+        [(t) => { t.meta.theme = 'rose'; }, 'meta.theme'],
         [(t) => { delete t.days; }, 'days'],
         [(t) => { t.days = []; }, 'days'],
         [(t) => { t.days = 'x'; }, 'days'],
@@ -165,16 +161,16 @@ test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
         [(t) => { delete t.days[0].timeline; }, 'days[0].timeline'],
         [(t) => { t.days[0].timeline = 'x'; }, 'days[0].timeline'],
         [(t) => { t.days[0].timeline = ['x']; }, 'days[0].timeline[0]'],
-        [(t) => { t.days[0].timeline = [{ bullets: 'x' }]; }, 'days[0].timeline[0].bullets'],
-        [(t) => { t.days[0].timeline = [{ notes: ['x'] }]; }, 'days[0].timeline[0].notes[0]'],
-        [(t) => { t.days[0].date_label = { x: 1 }; }, 'days[0].date_label'],
+        [withItem({ bullets: 'x' }), 'days[0].timeline[0].bullets'],
+        [withItem({ notes: ['x'] }), 'days[0].timeline[0].notes[0]'],
+        [(t) => { delete t.days[0].day_title; }, 'days[0].day_title'],
         [(t) => { t.days[0].day_title = ['x']; }, 'days[0].day_title'],
         [(t) => { t.meta.last_updated = new Date(); }, 'meta.last_updated'],
-        [(t) => { t.meta.theme = { primary: 1 }; }, 'meta.theme.primary'],
-        [(t) => { t.days[0].timeline = [{ title: { x: 1 } }]; }, 'days[0].timeline[0].title'],
-        [(t) => { t.days[0].timeline = [{ time: true }]; }, 'days[0].timeline[0].time'],
-        [(t) => { t.days[0].timeline = [{ bullets: [{}] }]; }, 'days[0].timeline[0].bullets[0]'],
-        [(t) => { t.days[0].timeline = [{ notes: [{ content: [] }] }]; }, 'days[0].timeline[0].notes[0].content']
+        [withItem({ title: { x: 1 } }), 'days[0].timeline[0].title'],
+        [withItem({ type: 'milestone' }), 'days[0].timeline[0].type'],
+        [withItem({ highlight: 'yes' }), 'days[0].timeline[0].highlight'],
+        [withItem({ bullets: [{}] }), 'days[0].timeline[0].bullets[0]'],
+        [withItem({ notes: [{ title: 't', content: [] }] }), 'days[0].timeline[0].notes[0].content']
     ];
     for (const [mutate, field] of cases) {
         const t = okTrip(); mutate(t);
@@ -184,7 +180,6 @@ test('validateItineraryData：拒絕錯的結構並指出欄位', () => {
     assert.notStrictEqual(voyaSafe.validateItineraryData(null), '');
     assert.notStrictEqual(voyaSafe.validateItineraryData([]), '');
 });
-
 test('renderItemHtml：所有文字欄位都不會變成標籤', () => {
     const html = renderItemHtml({
         type: 'activity',

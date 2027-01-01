@@ -17,12 +17,12 @@ function parseYamlOrJson(text) {
     // 1. 清除 Markdown 程式碼區塊標記 ```yaml, ```json, ```
     let cleanText = text.replace(/```(yaml|json)?/gi, '').replace(/```/g, '').trim();
 
-    // 2. 優先使用 jsyaml 解析
+    // 2. 優先使用 jsyaml 解析。用 JSON_SCHEMA：不把 2027-03-20 這類日期轉成 Date，
+    //    沒加引號和加引號讀進來都是同一個文字
     try {
-        const result = jsyaml.load(cleanText);
+        const result = jsyaml.load(cleanText, { schema: jsyaml.JSON_SCHEMA });
         if (result && typeof result === 'object') {
-            // 沒加引號的日期 (例如 2026-12-06) 會被 js-yaml 讀成 Date，轉回文字，和加引號的結果一樣
-            return datesToText(result);
+            return result;
         }
     } catch (e) {
         console.warn('jsyaml 解析失敗，嘗試 JSON 容錯解析:', e.message);
@@ -37,28 +37,8 @@ function parseYamlOrJson(text) {
 }
 
 /**
- * 把物件裡所有 Date 換成文字：只有日期的 (UTC 午夜) 變成 YYYY-MM-DD，有時間的變成 ISO 8601。
- * js-yaml 4.1.0 的預設 schema 會把 YAML timestamp 讀成 UTC 的 Date，所以用 UTC 取年月日。
- */
-function datesToText(value) {
-    if (value instanceof Date) {
-        if (isNaN(value.getTime())) return '';
-        const iso = value.toISOString();
-        return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso;
-    }
-    if (Array.isArray(value)) {
-        for (let i = 0; i < value.length; i++) value[i] = datesToText(value[i]);
-        return value;
-    }
-    if (value && typeof value === 'object') {
-        for (const key of Object.keys(value)) value[key] = datesToText(value[key]);
-        return value;
-    }
-    return value;
-}
-
-/**
  * 將 JavaScript 物件導出為格式化良好的 YAML 字串
+ * 寫出用預設 schema：看起來像日期的文字會自動加引號，日期一律以文字存。
  * @param {Object} obj 
  * @returns {string}
  */

@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "validate": "node scripts/validate-schema.js",
     "test:date": "node tests/date-link.test.js",
+    "test:format": "node tests/format.test.js",
     "test:url": "node tests/url-parser.test.js",
     "test:sanitize": "node tests/sanitize.test.js",
     "test:yaml": "node tests/yaml.test.js",
@@ -20,7 +21,7 @@
     "check:handlers": "node scripts/check-inline-handlers.js",
     "check:modules": "node scripts/check-modules.js",
     "check:tailwind": "node scripts/check-tailwind-classes.js",
-    "test": "npm run test:date && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
+    "test": "npm run test:date && npm run test:format && npm run test:url && npm run test:sanitize && npm run test:yaml && npm run test:folder && npm run test:themes && npm run test:undo && npm run test:shortcuts && npm run validate && npm run check:handlers && npm run check:modules && npm run check:tailwind"
   },
   "keywords": [
     "travel",
