@@ -245,6 +245,25 @@ input[type="number"] {
 .note-box-indigo i { color: #6366f1 !important; }
 
 
+/* 一般與交通卡片的上方內距和重點卡片 (p-4 = 1rem) 一致。
+   負的上邊界把多出的 1rem 抵掉，文字位置與卡片間距維持原樣；圓點跟著下移 1rem。 */
+.timeline-item:not(.milestone-highlight),
+.timeline-item-theme:not(.milestone-highlight),
+.timeline-item-rose:not(.milestone-highlight),
+.timeline-item-emerald:not(.milestone-highlight),
+.timeline-item-sky:not(.milestone-highlight),
+.timeline-item-indigo:not(.milestone-highlight),
+.timeline-item-amber:not(.milestone-highlight),
+.timeline-item-transfer:not(.milestone-highlight) { padding-top: 1rem; margin-top: -1rem; }
+.timeline-item:not(.milestone-highlight) .timeline-dot,
+.timeline-item-theme:not(.milestone-highlight) .timeline-dot,
+.timeline-item-rose:not(.milestone-highlight) .timeline-dot,
+.timeline-item-emerald:not(.milestone-highlight) .timeline-dot,
+.timeline-item-sky:not(.milestone-highlight) .timeline-dot,
+.timeline-item-indigo:not(.milestone-highlight) .timeline-dot,
+.timeline-item-amber:not(.milestone-highlight) .timeline-dot { top: 1.25rem; }
+.timeline-item-transfer:not(.milestone-highlight) .timeline-dot-transfer { top: 1.35rem; }
+
 /* 起終點里程碑高亮樣式 */
 .milestone-highlight { 
     background: linear-gradient(to right, var(--color-milestone-bg-from), var(--color-milestone-bg-to)) !important; 
