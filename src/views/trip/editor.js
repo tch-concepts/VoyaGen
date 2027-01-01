@@ -99,7 +99,7 @@ function handleDayTitleClick(dayNumber) {
     openDayModal(dayNumber);
 }
 
-// 編輯模式下點項目卡片：開項目編輯視窗 (和「編輯」按鈕相同)。
+// 編輯模式下點項目卡片：開項目編輯視窗。
 // 拖曳中不開；點到卡片內的按鈕、選單、連結、輸入元件時只做那個元素自己的事；正在選取文字時不開。
 function handleItemCardClick(el, event) {
     if (!editModeActive || draggedItemInfo) return;
@@ -543,7 +543,7 @@ export function handleEditShortcut(event) {
 }
 if (typeof document !== 'undefined') document.addEventListener('keydown', handleEditShortcut);
 
-// 編輯器的按鈕：工具列 (復原、編輯模式)、項目編輯視窗、時間軸項目的編輯列、天數頁籤的控制。
+// 編輯器的按鈕：工具列 (復原、編輯模式)、項目編輯視窗、時間軸項目卡片上的按鈕、天數頁籤的控制。
 // 數字參數 (data-day、data-index、data-direction) 驗證不合格就什麼都不做。
 
 // BEGIN actions
@@ -558,7 +558,6 @@ bindActions(document, {
         'save-item-modal': () => voyaEditor.saveItemModal(),
         'add-bullet-row': () => voyaEditor.addBulletInputRow(document.getElementById('modal-edit-bullets-container')),
         'add-note-row': () => voyaEditor.addNoteInputRow(document.getElementById('modal-edit-notes-container')),
-        'open-item-edit': (el) => { const p = itemParams(el); if (p) voyaEditor.openItemEditModal(p.day, p.index); },
         'move-item': (el) => { const p = itemParams(el); const d = directionParam(el, 'direction'); if (p && d !== null) voyaEditor.moveItem(p.day, p.index, d); },
         'delete-item': (el) => { const p = itemParams(el); if (p) voyaEditor.deleteItem(p.day, p.index); },
         'add-item': (el) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.addItem(day); },

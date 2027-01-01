@@ -247,11 +247,31 @@ test('renderItemHtml：dayNum 不是整數時不產生編輯列 (不進事件程
 
 test('renderItemHtml：dayNum 是整數時才有編輯事件，且只含數字', () => {
     const html = renderItemHtml({ title: 't' }, '', 2, 1);
-    assert.ok(html.includes('data-action="open-item-edit" data-day="2" data-index="1"'), html);
+    assert.ok(!html.includes('open-item-edit') && !html.includes('edit-action-bar'), html); // 沒有「編輯」按鈕與橫條，點卡片就開視窗
     assert.ok(html.includes('data-action="move-item" data-day="2" data-index="1" data-direction="-1"'), html);
     assert.ok(html.includes('data-action="move-item" data-day="2" data-index="1" data-direction="1"'), html);
     assert.ok(html.includes('data-action="delete-item" data-day="2" data-index="1"'), html);
     assert.ok(html.includes('data-action="move-item-to-day" data-day="2" data-index="1"'), html);
+});
+
+test('renderItemHtml：編輯模式的卡片按鈕：左邊拖曳把手，右上依序是上移、下移、移至天數、刪除 (刪除最右、與其他按鈕留距離)', () => {
+    const html = renderItemHtml({ title: 't' }, '', 1, 0);
+    assert.ok(html.includes('fa-grip-vertical') && html.includes('cursor-grab'), html);
+    const order = ['title="上移"', 'title="下移"', 'title="移至天數"', 'title="刪除"'].map(s => html.indexOf(s));
+    assert.ok(order.every(i => i > 0) && order.join() === [...order].sort((a, b) => a - b).join(), order.join());
+    assert.ok(/absolute top-2 right-2/.test(html) && /opacity-50 hover:opacity-100/.test(html), html);
+    assert.ok(/ml-3[^>]*title="刪除"/.test(html), html);
+    // 移至天數：圖示按鈕上疊一個透明的原生選單；第 1 天 (目前這天) 不能選，另一天可以選
+    assert.ok(html.includes('fa-calendar-day') && html.includes('opacity-0'), html);
+    assert.ok(html.includes('<option value="1" disabled>Day 1</option>') && html.includes('<option value="2" >Day 2</option>'), html);
+});
+
+test('renderItemHtml：非編輯模式完全不出現這些按鈕', () => {
+    voyaEditor.isEditMode = () => false;
+    try {
+        const html = renderItemHtml({ title: 't' }, '', 1, 0);
+        for (const s of ['fa-grip-vertical', 'move-item', 'delete-item', 'data-action', 'draggable', 'pr-32', 'select']) assert.ok(!html.includes(s), s);
+    } finally { voyaEditor.isEditMode = () => true; }
 });
 
 test('renderItemHtml：編輯模式的項目用 data-action 標記拖曳，沒有任何行內事件屬性', () => {

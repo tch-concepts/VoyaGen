@@ -42,6 +42,39 @@ function showTripDate(el) {
     el.classList.toggle('hidden', !text);
 }
 
+// 頂部的副標題、路線與編輯提示。副標題或路線是空的：檢視模式照舊 (副標題用「旅遊行程」、路線整塊隱藏)；
+// 編輯模式改在原位置顯示淡色的「新增副標題」「新增路線」(只是畫面提示，不會寫進行程資料)。
+// 編輯模式下，標題、副標題、日期、路線後面加淡色鉛筆圖示 (可以點)。要在標題與日期都寫好之後呼叫。
+function paintHeaderExtras() {
+    const meta = (itineraryData && itineraryData.meta) || {};
+    const edit = voyaEditor.isEditMode();
+
+    const subtitleEl = document.getElementById('trip-subtitle');
+    if (subtitleEl) {
+        const hint = edit && !meta.subtitle;
+        subtitleEl.textContent = meta.subtitle ? `✦ ${meta.subtitle} ✦` : (hint ? '新增副標題' : '✦ 旅遊行程 ✦');
+        subtitleEl.classList.toggle('opacity-60', hint);
+    }
+
+    const routeEl = document.getElementById('trip-route');
+    const dividerEl = document.getElementById('trip-divider');
+    if (routeEl) {
+        const hint = edit && !meta.route;
+        routeEl.textContent = meta.route || (hint ? '新增路線' : '');
+        routeEl.classList.toggle('opacity-60', hint);
+        routeEl.classList.toggle('hidden', !meta.route && !hint);
+        if (dividerEl) dividerEl.classList.toggle('hidden', !meta.route && !hint);
+    }
+
+    for (const id of ['trip-title', 'trip-subtitle', 'trip-date', 'trip-route']) {
+        const el = document.getElementById(id);
+        if (!el || !edit || el.classList.contains('hidden')) continue;
+        const pencil = document.createElement('i');
+        pencil.className = 'edit-pencil fa-solid fa-pen text-xs opacity-40 ml-2';
+        el.appendChild(pencil);
+    }
+}
+
 // 目前顯示的行程對應的網址 (不含 #)；取消換行程時把網址換回來
 let loadedLocation = '';
 
@@ -509,21 +542,8 @@ export async function init(forceReload = false) {
                 titleEl.innerText = titleText;
             }
         }
-        document.getElementById('trip-subtitle').innerText = `✦ ${itineraryData.meta.subtitle || '旅遊行程'} ✦`;
         showTripDate(document.getElementById('trip-date'));
-
-        const routeEl = document.getElementById('trip-route');
-        const dividerEl = document.getElementById('trip-divider');
-        if (routeEl) {
-            routeEl.innerText = itineraryData.meta.route || "";
-            if (itineraryData.meta.route) {
-                routeEl.classList.remove('hidden');
-                if (dividerEl) dividerEl.classList.remove('hidden');
-            } else {
-                routeEl.classList.add('hidden');
-                if (dividerEl) dividerEl.classList.add('hidden');
-            }
-        }
+        paintHeaderExtras();
 
         document.getElementById('trip-update').innerText = `最後更新：${itineraryData.meta.last_updated || '無'}`;
 
@@ -629,26 +649,11 @@ export const renderItineraryData = (data) => {
     if (titleEl) {
         titleEl.innerText = itineraryData.meta.title || "";
     }
-    const subtitleEl = document.getElementById('trip-subtitle');
-    if (subtitleEl) {
-        subtitleEl.innerText = itineraryData.meta.subtitle || "✦ 旅遊行程 ✦";
-    }
     const dateEl = document.getElementById('trip-date');
     if (dateEl) {
         showTripDate(dateEl);
     }
-    const routeEl = document.getElementById('trip-route');
-    const dividerEl = document.getElementById('trip-divider');
-    if (routeEl) {
-        routeEl.innerText = itineraryData.meta.route || "";
-        if (itineraryData.meta.route) {
-            routeEl.classList.remove('hidden');
-            if (dividerEl) dividerEl.classList.remove('hidden');
-        } else {
-            routeEl.classList.add('hidden');
-            if (dividerEl) dividerEl.classList.add('hidden');
-        }
-    }
+    paintHeaderExtras();
     const updateEl = document.getElementById('trip-update');
     if (updateEl) {
         updateEl.innerText = `最後更新：${itineraryData.meta.last_updated || '無'}`;

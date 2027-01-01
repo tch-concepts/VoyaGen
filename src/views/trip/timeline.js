@@ -6,6 +6,9 @@ import { voyaEditor } from './editor.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
 import { bindActions, itemParams } from '../../ui/actions.js';
 
+// 編輯模式下，可以點的文字後面加的淡色鉛筆圖示
+const EDIT_PENCIL_HTML = '<i class="edit-pencil fa-solid fa-pen text-xs opacity-40 ml-2"></i>';
+
 // 渲染單個行程時間軸項目
 export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = null) {
     // 行程檔的值一律先過濾再拼進 HTML；dayNum / itemIdx 必須是整數才會進事件程式
@@ -76,54 +79,58 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         }).join("");
     }
     
+    const isEdit = (voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
+    // 編輯模式：第一行文字右邊留給右上角的按鈕
+    const timeClass = isEdit ? 'text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono pr-32' : 'text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono';
+    const titleClass = isEdit ? 'text-lg font-bold text-slate-800 mb-1 leading-snug pr-32' : 'text-lg font-bold text-slate-800 mb-1 leading-snug';
+
     // 時間三種狀態：完整 / 只有時間點 / 時間待定 (沙漏圖示 + 分鐘 + 小標籤；0 分鐘只有小標籤)
     let timeHtml;
     if (timeState(item) === 'pending') {
         // 行程時間大於 0：沙漏 + 分鐘 + 標籤；等於 0：只顯示標籤
         const durationHtml = item.duration > 0 ? `<i class="fa-solid fa-hourglass-half mr-1"></i>${esc(formatDurationText(item.duration))} ` : '';
-        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${durationHtml}<span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold tracking-normal">時間待定</span></div>`;
+        timeHtml = `<div class="${timeClass}">${durationHtml}<span class="ml-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-bold tracking-normal">時間待定</span></div>`;
     } else {
-        timeHtml = `<div class="text-amber-600 font-bold text-sm mb-1 tracking-wider font-mono">${esc(formatTimeText(item))}</div>`;
+        timeHtml = `<div class="${timeClass}">${esc(formatTimeText(item))}</div>`;
     }
 
-    const isEdit = (voyaEditor.isEditMode() && dayNum !== null && itemIdx !== null);
-
-    let editBarHtml = "";
+    // 編輯模式的卡片按鈕：左邊拖曳把手；右上角一排半透明小圖示 (上移、下移、移至天數、刪除)，滑過變清楚。
+    // 「移至天數」是圖示按鈕，上面疊一個透明的原生選單：按了就跳出天數清單 (手機上是系統的選單)。
+    let editControlsHtml = "";
     if (isEdit) {
         const days = getItineraryData()?.days ? getItineraryData().days : [];
         // 第幾天就是順序 (從 1 起算)，檔案裡不存 day_number
         const dayOptions = days.map((d, i) => `<option value="${i + 1}" ${i + 1 === dayNum ? 'disabled' : ''}>Day ${i + 1}</option>`).join('');
+        const iconBase = 'w-6 h-6 rounded-md flex items-center justify-center text-[11px] bg-white/80 border border-slate-200/80 text-slate-500 hover:bg-white transition-colors';
+        const iconBtn = `${iconBase} hover:text-slate-800`;
 
-        editBarHtml = `
-            <div class="edit-action-bar bg-amber-500 text-white rounded-lg px-2.5 py-1 mb-2.5 flex items-center justify-between gap-4 text-xs shadow-sm">
-                <div class="flex items-center gap-1.5">
-                    <span class="font-bold text-[11px] opacity-90 cursor-grab"><i class="fa-solid fa-grip-vertical"></i> 拖曳</span>
-                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="上移"><i class="fa-solid fa-chevron-up"></i></button>
-                    <button ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="hover:bg-amber-600 px-1.5 py-0.5 rounded transition-colors" title="下移"><i class="fa-solid fa-chevron-down"></i></button>
-                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] rounded px-1.5 py-0.5 border-none outline-none font-bold cursor-pointer">
-                        <option value="">🚚 移至天數...</option>
+        editControlsHtml = `
+            <span class="absolute left-1 top-3 text-slate-300 cursor-grab text-xs" title="拖曳"><i class="fa-solid fa-grip-vertical"></i></span>
+            <div class="absolute top-2 right-2 flex items-center gap-1 opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn}" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn}" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
+                <span class="relative ${iconBtn}" title="移至天數">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="移至天數">
+                        <option value="">移至天數...</option>
                         ${dayOptions}
                     </select>
-                </div>
-                <div class="flex items-center gap-4">
-                    <button ${voyaSafe.actionAttrs('open-item-edit', { day: dayNum, index: itemIdx })} class="hover:bg-amber-600 px-2 py-0.5 rounded transition-colors font-bold flex items-center gap-1" title="編輯細節"><i class="fa-solid fa-pen"></i> 編輯</button>
-                    <button ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="hover:bg-rose-600 px-2 py-0.5 rounded transition-colors text-white font-bold" title="刪除"><i class="fa-solid fa-trash-can"></i></button>
-                </div>
+                </span>
+                <button type="button" ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="${iconBase} ml-3 hover:text-rose-600" title="刪除" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
             </div>
         `;
     }
-
     const baseClass = (colorTheme && colorTheme !== 'amber') ? '' : 'timeline-item';
     // 編輯模式：整張卡片可以點 (開編輯視窗)，滑過時顯示手形游標與淡淡的外框
-    const editCardClass = isEdit ? 'cursor-pointer hover:ring-2 hover:ring-amber-300' : '';
+    const editCardClass = isEdit ? 'relative cursor-pointer hover:ring-2 hover:ring-amber-300' : '';
     const dragAttrs = isEdit ? `draggable="true"${voyaSafe.actionAttrs('timeline-item', { day: dayNum, index: itemIdx })}` : '';
 
     return `
         <div class="${[baseClass, classes, editCardClass].filter(Boolean).join(' ')}" ${dragAttrs}>
-            ${editBarHtml}
+            ${editControlsHtml}
             <div class="${dotClass}"></div>
             ${timeHtml}
-            <h3 class="text-lg font-bold text-slate-800 mb-1 leading-snug">
+            <h3 class="${titleClass}">
                 ${esc(item.title)}
                 ${mapHtml}
             </h3>
@@ -187,7 +194,7 @@ export function switchDay(dayNum) {
         <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
             <div>
                 <div class="text-amber-600 font-bold text-base tracking-widest font-mono uppercase mb-1.5">${voyaSafe.escapeHtml(formatDayLabel(itineraryData.meta && itineraryData.meta.start_date, dayNum - 1))}</div>
-                <h2${dayTitleAttrs} class="${dayTitleClass}">${voyaSafe.escapeHtml(dayData.day_title)}</h2>
+                <h2${dayTitleAttrs} class="${dayTitleClass}">${voyaSafe.escapeHtml(dayData.day_title)}${voyaEditor.isEditMode() ? EDIT_PENCIL_HTML : ''}</h2>
             </div>
         </div>
     `;

@@ -106,8 +106,7 @@ const h1Inner = node('span', {}, h1);
 const h2 = node('h2', { 'data-action': 'edit-day-title', 'data-day': '2' });
 const card = node('div', { 'data-action': 'timeline-item', 'data-day': '1', 'data-index': '0', draggable: 'true' });
 const cardText = node('h3', {}, card);
-const cardButton = node('button', { 'data-action': 'open-item-edit', 'data-day': '1', 'data-index': '0' }, card);
-const cardIcon = node('i', {}, cardButton);
+const cardSelect = node('select', { 'data-action': 'move-item-to-day', 'data-day': '1', 'data-index': '0' }, card);
 const cardLink = node('a', {}, card);
 const cardDelete = node('button', { 'data-action': 'delete-item', 'data-day': '1', 'data-index': '0' }, card);
 
@@ -162,16 +161,11 @@ await test('點卡片內的按鈕：只做按鈕自己的事，卡片不另外�
     assert.strictEqual(getItineraryData().days[0].timeline.length, 1);
 });
 
-await test('點「編輯」按鈕：開項目視窗一次 (按鈕圖示也一樣)，不會和卡片重複處理', () => {
+await test('點卡片上的「移至天數」選單：不開項目視窗 (只做選單自己的事)', () => {
     fresh();
     voyaEditor.toggleEditMode(true, false);
-    let opened = 0;
-    const orig = els['item-edit-modal'].classList.remove;
-    els['item-edit-modal'].classList.remove = (...c) => { opened++; orig(...c); };
-    click(cardIcon);
-    els['item-edit-modal'].classList.remove = orig;
-    assert.ok(isOpen('item-edit-modal'));
-    assert.strictEqual(opened, 1);
+    click(cardSelect);
+    assert.ok(!isOpen('item-edit-modal'));
 });
 
 await test('拖曳中不開項目視窗', () => {
