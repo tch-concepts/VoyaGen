@@ -97,7 +97,7 @@ export function addBulletInputRow(container, value = '') {
     const div = document.createElement('div');
     div.className = 'flex items-center gap-2 mb-2 bullet-row';
     div.innerHTML = `
-        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${voyaSafe.escapeHtml(value)}" placeholder="新增重點提醒 (例如：建議提前預訂門票)">
+        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${voyaSafe.escapeHtml(value)}" placeholder="例如：建議提前預訂門票">
         <button type="button" data-action="remove-bullet-row" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
             <i class="fa-solid fa-trash-can"></i>
         </button>
@@ -169,10 +169,10 @@ export function addNoteInputRow(container, title = '', content = '', icon = DEFA
     div.innerHTML = `
         ${noteIconPickerHtml(icon)}
         <div class="flex items-center gap-2 mb-1.5">
-            <input type="text" class="note-title-input w-full px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="卡片標題 (如: 貼心提醒)">
+            <input type="text" class="note-title-input w-full px-2.5 py-1 text-xs font-bold rounded border border-slate-200" value="${voyaSafe.escapeHtml(title)}" placeholder="標題">
         </div>
         <div class="flex items-center gap-2">
-            <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${voyaSafe.escapeHtml(content)}" placeholder="詳細提醒內容...">
+            <input type="text" class="note-content-input w-full px-2.5 py-1 text-xs rounded border border-slate-200" value="${voyaSafe.escapeHtml(content)}" placeholder="內容">
             <button type="button" data-action="remove-note-row" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
                 <i class="fa-solid fa-trash-can"></i>
             </button>

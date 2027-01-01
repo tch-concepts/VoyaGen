@@ -294,8 +294,8 @@
                         <div class="px-4 py-2 flex items-center flex-wrap gap-x-4 gap-y-2">
                             <label class="inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="transfer-toggle" class="sr-only peer">
-                                <div class="toggle-slider relative w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
-                                <span class="ms-3 text-sm font-medium text-slate-600 select-none">顯示交通與車程時間</span>
+                                <div class="toggle-slider relative w-11 h-6 bg-slate-200 rounded-full peer peer-disabled:opacity-50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                                <span class="ms-3 text-sm font-medium text-slate-600 select-none peer-disabled:opacity-50">顯示交通</span>
                             </label>
 
                             <!-- 編輯開關 (只有可寫的行程才顯示；樣式同「顯示交通」開關) -->
@@ -371,7 +371,7 @@
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
                     <i class="fa-solid fa-pen-to-square text-sky-400"></i>
-                    編輯行程景點項目
+                    編輯項目
                 </h3>
                 <button data-action="close-item-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-base"></i>
@@ -381,8 +381,8 @@
             <!-- Modal Body (可滾動區域) -->
             <div class="p-6 overflow-y-auto space-y-4 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">景點/項目名稱 (Title)</label>
-                        <input type="text" id="modal-edit-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="清水寺與二年坂">
+                    <label class="block font-bold text-slate-700 mb-1">名稱</label>
+                        <input type="text" id="modal-edit-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="輸入名稱">
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
@@ -402,22 +402,22 @@
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">項目類型 (Type)</label>
+                        <label class="block font-bold text-slate-700 mb-1">類型</label>
                         <select id="modal-edit-type" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
-                            <option value="activity">一般活動 (Activity)</option>
-                            <option value="transfer">交通移動 (Transfer)</option>
+                            <option value="activity">活動</option>
+                            <option value="transfer">交通</option>
                         </select>
                         <label class="flex items-center gap-2 mt-2 font-bold text-slate-700 cursor-pointer"><input type="checkbox" id="modal-edit-highlight" class="w-4 h-4 rounded border-slate-300"> 重點項目</label>
                     </div>
                     <div class="col-span-2">
-                        <label class="block font-bold text-slate-700 mb-1">Google Maps 連結 (Map Link)</label>
-                        <input type="text" id="modal-edit-maplink" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="https://maps.google.com/?query=清水寺">
+                        <label class="block font-bold text-slate-700 mb-1">地圖連結</label>
+                        <input type="text" id="modal-edit-maplink" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="貼上 Google 地圖連結">
                     </div>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">簡介與描述 (Description)</label>
-                    <textarea id="modal-edit-desc" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none" placeholder="輸入詳細景點說明、歷史背景或活動介紹..."></textarea>
+                    <label class="block font-bold text-slate-700 mb-1">說明</label>
+                    <textarea id="modal-edit-desc" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none" placeholder="輸入說明"></textarea>
                 </div>
 
                 <!-- Bullets 列表 -->
@@ -425,7 +425,7 @@
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">條列</label>
                         <button type="button" data-action="add-bullet-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
-                            <i class="fa-solid fa-plus"></i> 新增提醒
+                            <i class="fa-solid fa-plus"></i> 新增條列
                         </button>
                     </div>
                     <div id="modal-edit-bullets-container"></div>
@@ -434,9 +434,9 @@
                 <!-- Notes 卡片列表 -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="font-bold text-slate-700">貼心提醒卡片 (Notes)</label>
+                        <label class="font-bold text-slate-700">備註</label>
                         <button type="button" data-action="add-note-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
-                            <i class="fa-solid fa-plus"></i> 新增卡片
+                            <i class="fa-solid fa-plus"></i> 新增備註
                         </button>
                     </div>
                     <div id="modal-edit-notes-container"></div>

@@ -121,7 +121,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     }
     const baseClass = (colorTheme && colorTheme !== 'amber') ? '' : 'timeline-item';
     // 編輯模式：整張卡片可以點 (開編輯視窗)，滑過時顯示手形游標與淡淡的外框
-    const editCardClass = isEdit ? 'relative cursor-pointer hover:ring-2 hover:ring-amber-300' : '';
+    const editCardClass = isEdit ? 'relative cursor-pointer edit-card' : '';
     // 拖曳符號：編輯模式下放在標題文字前面，和標題同一行
     const gripHtml = isEdit ? '<span class="text-slate-300 cursor-grab text-xs mr-2 shrink-0" title="拖曳"><i class="fa-solid fa-grip-vertical"></i></span>' : '';
     const dragAttrs = isEdit ? `draggable="true"${voyaSafe.actionAttrs('timeline-item', { day: dayNum, index: itemIdx })}` : '';
@@ -201,11 +201,18 @@ export function switchDay(dayNum) {
 
     dayContentArea.innerHTML = `<div class="animate-fade-in">${dayHeaderHtml} ${timelineHtml}</div>`;
 
-    const toggleEl = document.getElementById('transfer-toggle');
-    if (toggleEl && localStorage.getItem('showTransfers') !== null) {
-        toggleEl.checked = localStorage.getItem('showTransfers') === 'true';
-    }
+    syncTransferToggle();
+}
 
+// 「顯示交通」開關：編輯模式強制開啟並停用；離開後回到原本的偏好 (localStorage 或 HTML 預設)
+export function syncTransferToggle() {
+    const toggleEl = document.getElementById('transfer-toggle');
+    if (toggleEl) {
+        const forced = voyaEditor.isEditMode();
+        const saved = localStorage.getItem('showTransfers');
+        toggleEl.disabled = forced;
+        toggleEl.checked = forced ? true : (saved !== null ? saved === 'true' : toggleEl.defaultChecked);
+    }
     toggleTransfers();
 }
 
@@ -215,7 +222,7 @@ export function toggleTransfers() {
     if (!toggleElement) return;
 
     const isChecked = toggleElement.checked;
-    localStorage.setItem('showTransfers', isChecked);
+    if (!voyaEditor.isEditMode()) localStorage.setItem('showTransfers', isChecked);
 
     document.querySelectorAll('.timeline-item-transfer').forEach(el => {
         el.classList.toggle('hidden', !isChecked);

@@ -9,7 +9,7 @@ import { renderItineraryData } from './trip.js';
 import { addBulletInputRow, addNoteInputRow, closeItemEditModal, openItemEditModal, saveItemModal } from './item-form.js';
 import { closeInfoModal, openInfoModal, saveInfoModal } from './info-form.js';
 import { closeDayModal, openDayModal, saveDayModal } from './day-form.js';
-import { switchDay } from './timeline.js';
+import { switchDay, syncTransferToggle } from './timeline.js';
 import { todayText } from '../../data/itinerary.js';
 import { saver } from '../../services/saver.js';
 import { setSaveStatusVisible } from './save-status.js';
@@ -73,6 +73,7 @@ function toggleEditMode(forceState = null, rerender = true) {
     const toggle = document.getElementById('edit-mode-toggle');
     if (toggle) toggle.checked = editModeActive;
     setSaveStatusVisible(editModeActive);
+    syncTransferToggle();
     if (btn) {
         btn.setAttribute('data-tooltip', editModeActive ? '離開編輯模式' : '進入編輯模式');
         if (editModeActive) showToast('✏ 已開啟編輯模式', 'info');
@@ -194,7 +195,7 @@ function deleteItem(dayNumber, itemIndex) {
     const day = data.days[dayNumber - 1];
     if (!day || !day.timeline || !day.timeline[itemIndex]) return;
 
-    if (!confirm(`確定要刪除景點「${day.timeline[itemIndex].title || '此項目'}」嗎？`)) {
+    if (!confirm(`確定要刪除「${day.timeline[itemIndex].title || '此項目'}」嗎？`)) {
         return;
     }
 
@@ -219,7 +220,6 @@ function addItem(dayNumber) {
         type: 'activity',
         title: '新增項目',
         duration: 60,
-        description: '請輸入景點簡介與活動內容...',
         bullets: [],
         notes: [],
         map_link: ''
@@ -398,7 +398,7 @@ function deleteDay(dayNumber, event = null) {
     const dayObj = data.days[dayNumber - 1];
     const dayTitle = dayObj ? (dayObj.day_title || `Day ${dayNumber}`) : `Day ${dayNumber}`;
 
-    if (!confirm(`確定要刪除「${dayTitle}」及其內的所有景點嗎？`)) {
+    if (!confirm(`確定要刪除「${dayTitle}」及其中所有項目嗎？`)) {
         return;
     }
 

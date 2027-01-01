@@ -612,3 +612,7 @@ details summary::-webkit-details-marker { display: none; }
     background-color: var(--color-accent-light);
     color: var(--color-primary-dark);
 }
+
+/* 編輯模式：滑過項目卡片時顯示主題色外框 (outline 不影響卡片大小與版面) */
+.edit-card:hover { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; border-radius: 0.5rem; }
+#transfer-toggle:disabled ~ * { cursor: not-allowed; }
