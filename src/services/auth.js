@@ -8,6 +8,7 @@ import { voyaDrive } from './drive.js';
 import { navigateTo } from '../router.js';
 import { setTokenProvider } from './store.js';
 import { confirmLeaveIfUnsaved, saver } from './saver.js';
+import { hasDriveScope } from '../data/drive-scope.js';
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
 export let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;
@@ -24,6 +25,7 @@ let currentTokenResponse = null;
 
 // 登入到期後，所有需要登入的動作都顯示這一句 (只在這裡定義)
 const EXPIRED_MSG = '登入已過期，請重新登入。';
+let scopeMissing = false;     // 登入時沒勾雲端硬碟 (沒有 drive.file)：不進行程庫，顯示「尚未授權」；重新登入或登出時清掉
 let loginExpired = false;     // 這個分頁的登入是「到期」失效的 (不是登出)；重新登入或登出時清掉
 let lastKnownExpiry = 0;      // 最後一次讀到的有效權杖到期時間，用來判斷其他分頁清掉權杖是不是因為到期
 
@@ -105,6 +107,8 @@ export function initTokenClient() {
                 localStorage.setItem('voyagen_access_token', response.access_token);
                 localStorage.setItem('voyagen_token_expiry', expiryTime.toString());
                 loginExpired = false;
+                scopeMissing = !hasDriveScope(response);
+                if (scopeMissing) console.warn('登入回應沒有 drive.file 權限');
 
                 console.log('✅ 成功取得 Google AccessToken');
                 // 可能換了帳號：清掉上一個帳號的資料夾暫存、行程與可寫狀態。還沒存好的最新修改先取出，之後同帳號同行程才補存
@@ -220,6 +224,7 @@ window.addEventListener('storage', (e) => {
     // 還有修改沒存好：先問。取消就不重設，本分頁的行程與未存內容留在記憶體 (可先下載)；登入已經換了，之後的存檔會因登入不符而失敗，不會寫進別的帳號
     if (!confirmLeaveIfUnsaved()) return;
     if (e.newValue) loginExpired = false;
+    scopeMissing = false;
     resetSessionState();
     hookAuthUi();
     hookToast('登入狀態在其他分頁改變了，請重新載入這個頁面。', 'info', 10000);
@@ -238,6 +243,7 @@ function logout() {
     localStorage.removeItem('voyagen_user_profile');
     currentTokenResponse = null;
     loginExpired = false;
+    scopeMissing = false;
     lastKnownExpiry = 0;
     resetSessionState();
 
@@ -289,6 +295,7 @@ export const voyaAuth = {
     getUserProfile,
     EXPIRED_MSG,
     isLoginExpired,
+    isScopeMissing: () => scopeMissing,
     loginMsg,
     toastLoginNeeded
 };

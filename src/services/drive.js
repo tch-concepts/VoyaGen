@@ -3,6 +3,7 @@
  * 處理資料夾建立、檔案讀寫、公開分享與儀表板卡片渲染
  */
 import { getWritableFileId, voyaSession } from './store.js';
+import { driveErrorReasons, isMissingScopeReasons } from '../data/drive-scope.js';
 import { voyaAuth } from './auth.js';
 import { isValidDriveId, validateItineraryData } from '../data/validate.js';
 import { hookDashboard, hookToast } from './ui-hooks.js';
@@ -90,7 +91,7 @@ async function findOrCreateAppFolders(ctx) {
     });
     assertSameLogin(ctx);
 
-    if (!res.ok) throw new Error(`Google Drive API 錯誤: ${res.status}`);
+    if (!res.ok) throw await driveHttpError(res, `Google Drive API 錯誤: ${res.status}`);
     const data = await res.json();
     assertSameLogin(ctx);
 
@@ -406,7 +407,7 @@ export async function listItineraries() {
         assertSameLogin(ctx);
     }
 
-    if (!res.ok) throw new Error(`撈取行程失敗: ${res.status}`);
+    if (!res.ok) throw await driveHttpError(res, `撈取行程失敗: ${res.status}`);
     const data = await res.json();
     assertSameLogin(ctx);
     // 只列出，不改任何檔案的權限：檔案只有在使用者按「分享」時才會變成公開
@@ -703,4 +704,16 @@ export async function isRateLimited403(response) {
     } catch (e) {
         return false; // 讀不出原因的 403 當成沒有權限
     }
+}
+
+// 讀 Drive 失敗時的錯誤。403 會讀回應裡的原因寫進 console.warn；原因是缺權限 (沒有 drive.file) 時標 scopeMissing，
+// 畫面顯示「尚未授權」而不是「已過期」。限流的 403 不算缺權限
+async function driveHttpError(response, message) {
+    const err = new Error(message);
+    if (response.status !== 403) return err;
+    let reasons = [];
+    try { reasons = driveErrorReasons(await response.clone().json()); } catch (e) { /* 讀不出原因 */ }
+    console.warn(`Drive 回 403，原因: ${reasons.join(', ') || '(讀不出原因)'}`);
+    if (!(await isRateLimited403(response)) && isMissingScopeReasons(reasons)) err.scopeMissing = true;
+    return err;
 }
