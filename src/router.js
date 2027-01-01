@@ -2,6 +2,7 @@ import { renderDashboard } from './views/library.js';
 import { applyTheme } from './ui/theme.js';
 import { init as initItineraryView } from './views/trip/trip.js';
 import { bindActions } from './ui/actions.js';
+import { confirmLeaveIfUnsaved } from './services/saver.js';
 
 /**
  * VoyaGen SPA 輕量前端路由器 (Router)
@@ -17,9 +18,18 @@ const routes = {
 // 舊的 #generator 路由 (AI 規劃頁) 已經沒有了：導向行程庫
 const ROUTE_ALIASES = { generator: 'dashboard' };
 
+let currentRoute = null;
+
 export function navigateTo(routeName) {
     routeName = ROUTE_ALIASES[routeName] || routeName;
     const targetRoute = routes[routeName] ? routeName : 'about';
+
+    // 離開行程頁時還有修改沒存好：先詢問；取消就留在行程頁 (網址已經換了的話換回來)
+    if (currentRoute === 'viewer' && targetRoute !== 'viewer' && !confirmLeaveIfUnsaved()) {
+        if (window.location.hash !== '#viewer') window.location.hash = 'viewer';
+        return;
+    }
+    currentRoute = targetRoute;
     
     // 更新 URL Hash (若非預設或有 data 參數時適度處理)
     if (window.location.hash !== `#${targetRoute}`) {

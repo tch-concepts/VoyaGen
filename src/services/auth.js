@@ -7,7 +7,7 @@ import { hookAuthUi, hookToast, hookViewer } from './ui-hooks.js';
 import { voyaDrive } from './drive.js';
 import { navigateTo } from '../router.js';
 import { setTokenProvider } from './store.js';
-import { saver } from './saver.js';
+import { confirmLeaveIfUnsaved, saver } from './saver.js';
 
 // 預設 Client ID (優先讀取 localStorage，次之讀取 VOYA_CONFIG)
 export let GOOGLE_CLIENT_ID = localStorage.getItem('voyagen_google_client_id') || VOYA_CONFIG.DEFAULT_CLIENT_ID;
@@ -217,6 +217,8 @@ window.addEventListener('storage', (e) => {
         markExpired();
         return;
     }
+    // 還有修改沒存好：先問。取消就不重設，本分頁的行程與未存內容留在記憶體 (可先下載)；登入已經換了，之後的存檔會因登入不符而失敗，不會寫進別的帳號
+    if (!confirmLeaveIfUnsaved()) return;
     if (e.newValue) loginExpired = false;
     resetSessionState();
     hookAuthUi();

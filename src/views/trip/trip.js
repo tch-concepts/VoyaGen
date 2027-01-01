@@ -1,7 +1,7 @@
 import { bumpLoadSeq, currentLoadedKey, currentShareInfo, detachedActive, getWritableFileId, itineraryData, loadSeq, setCurrentLoadedKey, setCurrentShareInfo, setDetachedActive, setItineraryData, setWritableFileId, undoHistory, voyaSession } from '../../services/store.js';
 import { NOT_SHARED_LOGIN_HINT, NOT_SHARED_MSG, checkDriveAccess, isRateLimited403, readViaProxy, voyaDrive } from '../../services/drive.js';
 import { recordStateAndSave, voyaEditor } from './editor.js';
-import { saver } from '../../services/saver.js';
+import { confirmLeaveIfUnsaved, saver } from '../../services/saver.js';
 import { navigateTo } from '../../router.js';
 import { voyaAuth } from '../../services/auth.js';
 import { showToast } from '../../ui/toast.js';
@@ -41,6 +41,9 @@ function showTripDate(el) {
     el.innerText = text;
     el.classList.toggle('hidden', !text);
 }
+
+// 目前顯示的行程對應的網址 (不含 #)；取消換行程時把網址換回來
+let loadedLocation = '';
 
 // 取得網址參數
 function getQueryParam(name) {
@@ -381,6 +384,12 @@ export async function init(forceReload = false) {
         return;
     }
 
+    // 要換到別的行程、而這一個還有修改沒存好：先詢問；取消就留在原行程 (網址換回原行程的)
+    if (!forceReload && itineraryData && currentLoadedKey !== loadKey && !confirmLeaveIfUnsaved()) {
+        if (loadedLocation) window.history.replaceState(null, '', loadedLocation + window.location.hash);
+        return;
+    }
+
     // 同時有多個開檔請求時，只採用最後一個的結果
     const mySeq = bumpLoadSeq();
 
@@ -477,6 +486,7 @@ export async function init(forceReload = false) {
         undoHistory.clear();          // 新開的行程有自己的復原紀錄
         undoHistory.setBaseline(parsed);
         setCurrentLoadedKey(loadKey);
+        loadedLocation = window.location.pathname + window.location.search;
         setDetachedActive(false);
         voyaSession.bumpView();
         voyaSession.setWritable(writableId, ctx.login);
