@@ -14,6 +14,7 @@ import { voyaYaml } from '../data/yaml.js';
 import { exportItineraryToPdf } from './trip/print.js';
 import { bindActions } from '../ui/actions.js';
 import { registerUiHooks } from '../services/ui-hooks.js';
+import { CONSENT_NOTICE_HTML, SCOPE_MISSING_HTML } from '../ui/consent-notice.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {
@@ -189,6 +190,12 @@ export async function renderDashboard() {
     if (batchBar) batchBar.classList.toggle('hidden', !loggedIn);
     updateDashboardButtons(loggedIn);
 
+    // 登入時沒勾雲端硬碟：不進行程庫，顯示「尚未授權」
+    if (loggedIn && voyaAuth.isScopeMissing()) {
+        container.innerHTML = SCOPE_MISSING_HTML;
+        return;
+    }
+
     if (!loggedIn) {
         container.innerHTML = `
             <div class="border-2 border-dashed border-slate-200 rounded-3xl p-8 md:p-10 text-center bg-white/50 col-span-full">
@@ -198,19 +205,7 @@ export async function renderDashboard() {
                 <h3 class="font-black text-slate-900 text-2xl mb-2">${voyaSafe.escapeHtml(voyaAuth.loginMsg('尚未連結 Google Drive 帳號'))}</h3>
                 <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">登入 Google 帳號授權後，系統將為您建立專屬行程雲端資料夾，並列出所有行程。</p>
                 
-                <!-- Warning Banner -->
-                <div class="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs text-amber-800 space-y-1.5 leading-relaxed max-w-md mx-auto">
-                    <div class="font-bold flex items-center gap-1.5 text-amber-900 text-sm">
-                        <i class="fa-solid fa-triangle-exclamation"></i>
-                        <span>安全性說明與提示</span>
-                    </div>
-                    <p>
-                        ⚠️ <strong>未經過 Google 驗證提示</strong>：本應用程式目前未向 Google 提交正式審核（受限於 Google 針對 Google Drive 存取權限的複雜驗證門檻）。
-                    </p>
-                    <p>
-                        當您點擊下方登入時，Google 會顯示「此應用程式未經 Google 驗證」的安全警示畫面。<strong>如果您有任何疑慮，請勿登入授權。</strong>如欲繼續使用，請點選該畫面左下角的「<strong>進階 (Advanced)</strong>」，並選擇「<strong>前往 VoyaGen (不安全)</strong>」以完成授權。
-                    </p>
-                </div>
+                <div class="mb-6">${CONSENT_NOTICE_HTML}</div>
 
                 <button data-action="auth-login" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-md">
                     立即登入 Google 帳號
@@ -310,7 +305,12 @@ export async function renderDashboard() {
     } catch (err) {
         if (isStale()) return;
         console.error('載入儀表板失敗:', err);
-        const isAuthError = err.message.includes('401') || err.message.includes('403');
+        if (err.scopeMissing) {
+            container.innerHTML = SCOPE_MISSING_HTML;
+            return;
+        }
+        // 只有 401 才是真的過期；403 是其他原因 (例如限流)，照原因顯示
+        const isAuthError = err.message.includes('401');
         container.innerHTML = `
             <div class="border-2 border-dashed ${isAuthError ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-white'} rounded-2xl p-8 text-center col-span-full">
                 <div class="w-12 h-12 rounded-full ${isAuthError ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-500'} flex items-center justify-center mx-auto mb-3 text-lg">
@@ -318,7 +318,7 @@ export async function renderDashboard() {
                 </div>
                 <h3 class="font-bold text-slate-800 text-base mb-1">${isAuthError ? 'Google Drive 授權已過期或失效' : '讀取雲端資料夾失敗'}</h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto mb-2">${isAuthError ? '請點擊下方按鈕重新完成 Google 帳號授權連線。' : voyaSafe.escapeHtml(err.message)}</p>
-                <p class="text-[10px] text-amber-600 max-w-md mx-auto mb-4 leading-normal">⚠️ 本專案為開源工具，目前未提交 Google 官方審核。登入時會跳出安全警告。如有疑慮請勿登入；如欲繼續使用，可於警告頁面點選「進階 ➡️ 前往 VoyaGen (不安全)」進行授權。</p>
+                <div class="mb-4">${CONSENT_NOTICE_HTML}</div>
                 <button data-action="auth-login" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
                     <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                     重新連結 Google 帳號

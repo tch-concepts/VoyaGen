@@ -11,6 +11,10 @@ import './views/trip/editor.js';
 import './views/trip/trip.js';
 import './views/trip/timeline.js';
 import { initRouter } from './router.js';
+import { fillConsentNotices } from './ui/consent-notice.js';
+
+// 行程庫未登入畫面與登入卡片裡的授權提醒 (字句只定義在 consent-notice.js)
+fillConsentNotices();
 
 // 路由啟動：原本 router.js 在載入時自己註冊 DOMContentLoaded；改由這裡註冊，
 // 排在 auth.js 的 DOMContentLoaded 監聽器 (模組載入時註冊) 之後，和原本的載入順序相同。

@@ -1,23 +1,24 @@
-# 手動發布流程（只用 workflow_dispatch）。
+# 推送 main 自動發布；手動執行用於退回或重發。
 #
-# 現況：GitHub Pages 的來源仍是「分支 main」，所以這個流程目前只用來「建置並產出」。
-# 切換 Pages 來源為 GitHub Actions 之前，不要勾選 deploy。
-#
-# 輸入：
-#   ref    要發布的分支、標籤或提交（預設 main）。
-#   deploy 是否部署（預設 false，只建置並上傳成品）。
+# 觸發：
+#   push 到 main：建置並部署。
+#   workflow_dispatch：手動執行，輸入如下。
+#     ref    要發布的分支、標籤或提交（預設 main）。
+#     deploy 是否部署（預設 false，只建置並上傳成品）。
 #
 # 建置規則：
 #   package.json 有 build 腳本：npm ci、npm test、npm run build，上傳 dist。
-#   沒有 build 腳本（舊版純靜態檔，例如標籤 v1-with-ai）：上傳整個根目錄，
+#   沒有 build 腳本（舊版純靜態檔，例如標籤 v1-static）：上傳整個根目錄，
 #   但排除 .git、.github、node_modules、tests、scripts、.kiro。
 #
-# 退回：重新執行本流程，ref 指定舊標籤（例如 v1-with-ai）或舊提交，並勾選 deploy。
+# 退回：手動執行本流程，ref 指定舊標籤（例如 v1-static）或舊提交，並勾選 deploy。
 # 本流程檔必須在 main 上，才會通過 github-pages 環境的分支規則。
 
-name: Pages (manual)
+name: Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -25,7 +26,7 @@ on:
         type: string
         default: main
       deploy:
-        description: 部署到 GitHub Pages（切換來源為 GitHub Actions 之前不要勾選）
+        description: 部署到 GitHub Pages
         type: boolean
         default: false
 
@@ -42,7 +43,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ inputs.ref || github.sha }}
 
       - name: Detect build script
         id: detect
@@ -81,7 +82,7 @@ jobs:
 
   deploy:
     needs: build
-    if: inputs.deploy == true
+    if: github.event_name == 'push' || inputs.deploy == true
     runs-on: ubuntu-latest
     permissions:
       pages: write

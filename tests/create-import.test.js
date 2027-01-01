@@ -94,7 +94,7 @@ await test('index.html：沒有 AI 旅遊規劃師、沒有 generator 按鈕；�
     assert.ok(!lib.includes('建立第一個行程') && !lib.includes('data-target="generator"'));
     assert.ok(lib.includes('您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。'));
     assert.ok(html.includes('前往行程庫') && !html.includes('前往我的行程庫</button>') && !html.includes('匯入 YAML 行程'));
-    for (const s of ['新增行程', '匯入行程', '複製給 AI 的說明', 'placeholder="將 AI 回覆的內容貼在這裡"', '貼上行程內容或', '上傳檔案',
+    for (const s of ['新增行程', '匯入行程', '複製給 AI 的說明', 'placeholder="將 AI 回覆的內容貼在這裡"', '貼上行程內容或', '選擇檔案',
         '請將說明複製給 AI，並附上您的行程文字，再將 AI 回覆的內容貼到下方。']) assert.ok(html.includes(s), s);
     assert.ok(/id="dashboard-create-btn" data-action="open-create-modal"/.test(html));
     assert.ok(/id="dashboard-import-btn" data-action="open-import-modal"/.test(html));
@@ -247,7 +247,7 @@ const pick = (files) => {
 };
 const shown = (id) => !els[id].classList.contains('hidden');
 
-await test('匯入視窗版面：說明 -> 複製給 AI 的說明 -> 「貼上行程內容或」+ 上傳檔案 -> 文字框 -> 取消、建立；沒有單獨一行的「或」', () => {
+await test('匯入視窗版面：說明 -> 複製給 AI 的說明 -> 「貼上行程內容或」+ 選擇檔案 -> 文字框 -> 取消、建立；沒有單獨一行的「或」', () => {
     const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     const m = html.slice(html.indexOf('id="import-modal"'), html.indexOf('id="day-edit-modal"'));
     const order = ['請將說明複製給 AI', 'copy-ai-prompt', '貼上行程內容或', 'import-pick-file', 'modal-import-file-names', 'import-clear-file', 'modal-import-text', 'close-import-modal" class="px-4', 'btn-import-submit'].map(s => m.indexOf(s));
