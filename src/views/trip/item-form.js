@@ -54,7 +54,8 @@ function setItemType(value) {
     document.querySelectorAll('[data-action="pick-item-type"]').forEach(btn => {
         const on = btn.getAttribute('data-type') === type;
         ICON_SELECTED.forEach(c => btn.classList.toggle(c, on));
-        ICON_UNSELECTED.forEach(c => btn.classList.toggle(c, !on));
+        SEGMENT_UNSELECTED.forEach(c => btn.classList.toggle(c, !on));
+        btn.setAttribute('aria-pressed', String(on));
     });
 }
 
@@ -140,6 +141,7 @@ export const NOTE_ICONS = [
 ];
 export const DEFAULT_NOTE_ICON = 'fa-solid fa-lightbulb';
 const ICON_SELECTED = ['bg-indigo-100', 'text-indigo-700', 'border-indigo-400'];
+const SEGMENT_UNSELECTED = ['bg-transparent', 'text-slate-500', 'border-transparent', 'hover:bg-slate-100'];
 const ICON_UNSELECTED = ['bg-white', 'text-slate-500', 'border-slate-200', 'hover:bg-slate-100'];
 
 const normalizeIcon = (value) => String(value || '').trim().split(/\s+/).filter(Boolean).join(' ');

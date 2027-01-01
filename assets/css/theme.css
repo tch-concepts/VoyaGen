@@ -614,5 +614,5 @@ details summary::-webkit-details-marker { display: none; }
 }
 
 /* 編輯模式：滑過項目卡片時顯示主題色外框 (outline 不影響卡片大小與版面)；卡片 (已是 relative) 浮到最上層，外框才不會被下一張卡片蓋住 */
-.edit-card:hover { outline: 2px solid var(--color-accent-primary); outline-offset: 2px; border-radius: 0.5rem; z-index: 10; }
+.edit-card:hover { outline: 2px solid var(--color-accent-primary); outline-offset: -2px; border-radius: 0.5rem; z-index: 10; }
 #transfer-toggle:disabled ~ * { cursor: not-allowed; }
