@@ -29,7 +29,7 @@ function field(id, hidden = false) {
 }
 ['item-edit-modal', 'info-edit-modal', 'day-edit-modal'].forEach(id => field(id, true));
 ['modal-edit-title', 'modal-edit-start', 'modal-edit-end', 'modal-edit-duration', 'modal-edit-highlight', 'modal-edit-type', 'modal-edit-desc', 'modal-edit-maplink',
-    'modal-edit-bullets-container', 'modal-edit-notes-container', 'modal-info-title', 'modal-info-subtitle', 'modal-info-route', 'modal-info-start-date', 'modal-info-theme',
+    'modal-edit-bullets-container', 'modal-edit-notes-container', 'modal-info-title', 'modal-info-subtitle', 'modal-info-route', 'modal-info-start-date', 'modal-info-days', 'modal-info-theme',
     'modal-day-title', 'modal-day-heading'].forEach(id => field(id));
 const listeners = {};
 setGlobal('window', globalThis);
@@ -212,6 +212,82 @@ await test('當日視窗：取消不改資料', () => {
     click(node('button', { 'data-action': 'close-day-modal' }));
     assert.ok(!isOpen('day-edit-modal'));
     assert.strictEqual(data.days[1].day_title, 'D2');
+});
+
+// 行程資訊視窗的天數欄位
+const openInfo = () => { voyaEditor.toggleEditMode(true, false); voyaEditor.openInfoModal(); };
+const saveInfo = () => click(node('button', { 'data-action': 'save-info-modal' }));
+const withConfirm = (answer, fn) => { const real = globalThis.confirm; const asked = []; globalThis.confirm = (m) => { asked.push(m); return answer; }; try { fn(asked); } finally { globalThis.confirm = real; } };
+const withItems = () => { const d = fresh(); d.days.push({ day_title: 'D3', timeline: [{ type: 'activity', title: 'X', duration: 10 }] }); undoHistory.clear(); undoHistory.setBaseline(d); return d; };
+
+await test('行程資訊視窗：天數欄位帶入目前天數', () => {
+    fresh();
+    openInfo();
+    assert.strictEqual(els['modal-info-days'].value, '2');
+});
+
+await test('行程資訊視窗：增加天數，在後面補「新的一天」，一步復原就回到原本天數', () => {
+    const data = fresh();
+    openInfo();
+    els['modal-info-days'].value = '4';
+    saveInfo();
+    assert.deepStrictEqual(data.days.map(d => d.day_title), ['D1', 'D2', '新的一天', '新的一天']);
+    assert.deepStrictEqual(data.days[3].timeline, []);
+    assert.ok(!isOpen('info-edit-modal'));
+    assert.strictEqual(undoHistory.popPrevious().days.length, 2);
+    assert.strictEqual(undoHistory.popPrevious(), null);
+});
+
+await test('行程資訊視窗：減少天數，要刪的那幾天都沒有項目：直接刪，不詢問', () => {
+    const data = fresh();
+    openInfo();
+    els['modal-info-days'].value = '1';
+    withConfirm(false, (asked) => { saveInfo(); assert.deepStrictEqual(asked, []); });
+    assert.deepStrictEqual(data.days.map(d => d.day_title), ['D1']);
+});
+
+await test('行程資訊視窗：減少天數，後面有項目：先詢問；取消就什麼都不存，視窗留著', () => {
+    const data = withItems();
+    openInfo();
+    els['modal-info-title'].value = '改過的標題';
+    els['modal-info-days'].value = '2';
+    withConfirm(false, (asked) => { saveInfo(); assert.deepStrictEqual(asked, ['後面幾天的項目也會一起刪除，確定要減少天數嗎？']); });
+    assert.strictEqual(data.days.length, 3);
+    assert.strictEqual(data.meta.title, 'T');
+    assert.ok(isOpen('info-edit-modal'));
+    assert.strictEqual(undoHistory.popPrevious(), null);
+});
+
+await test('行程資訊視窗：減少天數，後面有項目、按確定：刪掉那幾天，一步復原全部回來', () => {
+    const data = withItems();
+    openInfo();
+    els['modal-info-days'].value = '2';
+    withConfirm(true, () => saveInfo());
+    assert.deepStrictEqual(data.days.map(d => d.day_title), ['D1', 'D2']);
+    assert.ok(!isOpen('info-edit-modal'));
+    const previous = undoHistory.popPrevious();
+    assert.strictEqual(previous.days.length, 3);
+    assert.strictEqual(previous.days[2].timeline.length, 1);
+    assert.strictEqual(undoHistory.popPrevious(), null);
+});
+
+await test('行程資訊視窗：天數不在 1 至 60：不存，視窗留著', () => {
+    for (const bad of ['0', '61', '', '2.5', 'abc']) {
+        const data = fresh();
+        openInfo();
+        els['modal-info-days'].value = bad;
+        els['modal-info-title'].value = '改過的標題';
+        saveInfo();
+        assert.strictEqual(data.days.length, 2, bad);
+        assert.strictEqual(data.meta.title, 'T', bad);
+        assert.ok(isOpen('info-edit-modal'), bad);
+        closeAll();
+    }
+    const data = fresh();
+    openInfo();
+    els['modal-info-days'].value = '60';
+    saveInfo();
+    assert.strictEqual(data.days.length, 60);
 });
 
 await test('唯讀行程 (沒有可寫檔案)：編輯模式關著，點了也不開', () => {

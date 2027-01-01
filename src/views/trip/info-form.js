@@ -1,11 +1,12 @@
 /**
- * 行程資訊視窗：編輯標題、副標題、路線、主題。
+ * 行程資訊視窗：編輯標題、副標題、路線、出發日期、天數、主題。
  */
 import { recordStateAndSave, requireWritable } from './editor.js';
 import { getItineraryData, getWritableFileId, voyaSession } from '../../services/store.js';
 import { showToast } from '../../ui/toast.js';
 import { bindActions } from '../../ui/actions.js';
 import { THEME_PALETTES, THEME_LABELS, THEME_ALIASES } from '../../data/themes.js';
+import { DAYS_RANGE_MSG, NEW_DAY_TITLE, parseDays } from '../../data/new-trip.js';
 
 let editingInfo = null; // { fileId, ctx, initialTheme }
 
@@ -61,6 +62,8 @@ export function openInfoModal() {
     const startDate = document.getElementById('modal-info-start-date');
     const theme = document.getElementById('modal-info-theme');
     if (startDate) startDate.value = meta.start_date || '';
+    const days = document.getElementById('modal-info-days');
+    if (days) days.value = String((data.days || []).length);
     if (title) title.value = meta.title || '';
     if (subtitle) subtitle.value = meta.subtitle || '';
     if (route) route.value = meta.route || '';
@@ -74,7 +77,7 @@ export function closeInfoModal() {
     const modal = document.getElementById('info-edit-modal');
     if (modal) modal.classList.add('hidden');
     editingInfo = null;
-    ['modal-info-title', 'modal-info-subtitle', 'modal-info-route', 'modal-info-start-date'].forEach(id => {
+    ['modal-info-title', 'modal-info-subtitle', 'modal-info-route', 'modal-info-start-date', 'modal-info-days'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -106,7 +109,21 @@ export function saveInfoModal() {
         return;
     }
 
+    // 天數：1 至 60。增加就在後面補「新的一天」；減少時，要刪掉的那幾天有項目就先詢問，取消就什麼都不存
+    const daysInput = document.getElementById('modal-info-days');
+    const newDays = parseDays(daysInput ? daysInput.value : '');
+    if (newDays === null) {
+        showToast(DAYS_RANGE_MSG, 'error');
+        return;
+    }
+    const days = data.days || (data.days = []);
+    if (newDays < days.length && days.slice(newDays).some(d => d && Array.isArray(d.timeline) && d.timeline.length > 0)) {
+        if (!confirm('後面幾天的項目也會一起刪除，確定要減少天數嗎？')) return;
+    }
+
     data.meta.title = newTitle;
+    if (newDays < days.length) days.length = newDays;
+    while (days.length < newDays) days.push({ day_title: NEW_DAY_TITLE, timeline: [] });
     // 副標題、路線空白就刪掉欄位 (schema 兩者都是選填文字)
     for (const [field, el] of [['subtitle', subtitle], ['route', route]]) {
         const value = el ? el.value.trim() : '';
