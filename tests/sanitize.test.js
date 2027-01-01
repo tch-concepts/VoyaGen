@@ -215,10 +215,11 @@ test('renderItemHtml：三種樣式；highlight 一律用重點樣式，重點�
     assert.ok(!plain.includes('milestone-highlight') && !plain.includes('timeline-item-transfer'), plain);
     const transfer = renderItemHtml({ type: 'transfer', title: 't', duration: 30 });
     assert.ok(transfer.includes('timeline-item-transfer') && transfer.includes('timeline-dot-transfer'), transfer);
+    assert.ok(transfer.includes('transfer-muted') && !plain.includes('transfer-muted'), transfer);
     const hiAct = renderItemHtml({ type: 'activity', title: 't', duration: 30, highlight: true });
     assert.ok(hiAct.includes('milestone-highlight'), hiAct);
     const hiTransfer = renderItemHtml({ type: 'transfer', title: 't', duration: 30, highlight: true });
-    assert.ok(hiTransfer.includes('milestone-highlight') && !hiTransfer.includes('timeline-item-transfer'), hiTransfer);
+    assert.ok(hiTransfer.includes('milestone-highlight') && !hiTransfer.includes('timeline-item-transfer') && !hiTransfer.includes('transfer-muted'), hiTransfer);
 });
 test('renderItemHtml：map_link 非 https 不產生連結，引號不能跳出屬性', () => {
     const js = renderItemHtml({ title: 't', map_link: 'javascript:alert(1)' });

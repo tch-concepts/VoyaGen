@@ -95,6 +95,13 @@ input[type="number"] {
 /* 交通時間軸 (虛線) */
 .timeline-item-transfer { position: relative; padding-left: 2rem; padding-bottom: 1.5rem; border-left: 2px dashed #cbd5e1; }
 .timeline-item-transfer:last-child { border-left: 2px dashed transparent; padding-bottom: 0; }
+/* 交通項目的文字 (時間、標題、說明、條列、備註) 全部用灰色；重點的交通項目不套用 */
+.transfer-muted h3,
+.transfer-muted p,
+.transfer-muted li,
+.transfer-muted .note-box,
+.transfer-muted .note-box *,
+.transfer-muted .text-amber-600 { color: #64748b !important; }
 .timeline-dot-transfer { 
     position: absolute; left: -0.32rem; top: 0.35rem; width: 0.6rem; height: 0.6rem; 
     border-radius: 50%; background-color: #94a3b8; 
@@ -177,8 +184,8 @@ input[type="number"] {
 /* 子彈筆記樣式 */
 .bullet-list li { position: relative; padding-left: 1.25rem; margin-bottom: 0.25rem; list-style-type: none; }
 .bullet-list li::before { 
-    content: "✦"; position: absolute; left: 0; 
-    color: var(--color-accent-primary); font-size: 0.8em; top: 0.25rem; 
+    content: "•"; position: absolute; left: 0.25rem; 
+    color: var(--color-accent-primary); font-size: 1em; top: 0; 
 }
 
 .timeline-item-rose .bullet-list li::before { color: #f43f5e; }

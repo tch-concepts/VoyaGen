@@ -24,7 +24,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         classes = `${itemClass} milestone-highlight rounded-xl p-4 mb-6 border-l-4 border-transparent shadow-sm`;
         dotClass = "timeline-dot";
     } else if (item.type === "transfer") {
-        classes = "timeline-item-transfer";
+        classes = "timeline-item-transfer transfer-muted";
         dotClass = "timeline-dot-transfer";
     } else {
         classes = itemClass;
@@ -172,7 +172,7 @@ export function switchDay(dayNum) {
             <div class="mt-8 pt-4 border-t border-dashed border-slate-200 text-center">
                 <button ${voyaSafe.actionAttrs('add-item', { day: dayNum })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 mx-auto cursor-pointer">
                     <i class="fa-solid fa-plus text-xs"></i>
-                    新增 Day ${dayNum} 行程景點
+                    新增項目
                 </button>
             </div>
         `;

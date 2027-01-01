@@ -8,7 +8,7 @@ import { voyaRender } from './trip/trip.js';
 import { showToast } from '../ui/toast.js';
 import { bindActions } from '../ui/actions.js';
 import { endSentence } from '../data/validate.js';
-import { buildNewTrip, DEFAULT_DAYS, DEFAULT_THEME, parseDays } from '../data/new-trip.js';
+import { buildNewTrip, DAYS_RANGE_MSG, DEFAULT_DAYS, DEFAULT_THEME, parseDays } from '../data/new-trip.js';
 import { THEME_LABELS, THEME_PALETTES } from '../data/themes.js';
 
 /**
@@ -81,13 +81,9 @@ function setBusy(value) {
 export async function saveCreateModal() {
     if (busy) return;
     const title = $('modal-create-title').value.trim();
-    if (!title) {
-        showToast('請輸入標題', 'error');
-        return;
-    }
     const days = parseDays($('modal-create-days').value);
     if (days === null) {
-        showToast('天數須介於 1 至 30 天', 'error');
+        showToast(DAYS_RANGE_MSG, 'error');
         return;
     }
     const data = buildNewTrip({

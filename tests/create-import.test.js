@@ -116,35 +116,36 @@ await test('新增行程視窗：預設值 (標題空、3 天、經典)；六種
     assert.strictEqual(els['btn-create-trip-submit'].textContent, '建立');
 });
 
-await test('新增行程：標題空白顯示「請輸入標題」，不建立、不關窗', async () => {
+await test('新增行程：標題空白也能建立，標題用「未命名行程」', async () => {
     create.openCreateModal();
     els['modal-create-title'].value = '   ';
     await create.saveCreateModal();
-    assert.deepStrictEqual(toasts(), ['請輸入標題']);
-    assert.strictEqual(saved.length, 0);
-    assert.ok(isOpen('create-trip-modal'));
+    assert.deepStrictEqual(toasts(), []);
+    assert.strictEqual(saved.length, 1);
+    assert.strictEqual(saved[0].meta.title, '未命名行程');
+    assert.ok(!isOpen('create-trip-modal'));
 });
 
-await test('新增行程：天數不合 (0、31、空白、小數) 顯示「天數須介於 1 至 30 天」', async () => {
-    for (const bad of ['0', '31', '', '2.5', 'abc']) {
+await test('新增行程：天數不合 (0、61、空白、小數) 顯示「天數須介於 1 至 60 天」', async () => {
+    for (const bad of ['0', '61', '', '2.5', 'abc']) {
         clearToasts();
         create.openCreateModal();
         els['modal-create-title'].value = '東京';
         els['modal-create-days'].value = bad;
         await create.saveCreateModal();
-        assert.deepStrictEqual(toasts(), ['天數須介於 1 至 30 天'], bad);
+        assert.deepStrictEqual(toasts(), ['天數須介於 1 至 60 天'], bad);
     }
     assert.strictEqual(saved.length, 0);
 });
 
-await test('新增行程：天數邊界 1 與 30 可以建立', async () => {
-    for (const ok of ['1', '30']) {
+await test('新增行程：天數邊界 1 與 60 可以建立', async () => {
+    for (const ok of ['1', '60']) {
         create.openCreateModal();
         els['modal-create-title'].value = '東京';
         els['modal-create-days'].value = ok;
         await create.saveCreateModal();
     }
-    assert.deepStrictEqual(saved.map(d => d.days.length), [1, 30]);
+    assert.deepStrictEqual(saved.map(d => d.days.length), [1, 60]);
 });
 
 await test('新增行程：建立內容、打開新檔並進入編輯模式、關窗', async () => {

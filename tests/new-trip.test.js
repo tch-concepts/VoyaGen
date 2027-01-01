@@ -27,10 +27,10 @@ test('預設值：3 天、經典', () => {
     assert.strictEqual(trip.meta.theme, 'classic');
 });
 
-test('天數邊界：1 到 30 合格；0、31、小數、負數、空白、文字都不合格', () => {
-    for (const ok of [1, 3, 30, '1', '30', ' 7 ']) assert.ok(N.parseDays(ok) !== null, String(ok));
-    assert.strictEqual(N.parseDays('30'), 30);
-    for (const bad of [0, 31, 100, 1.5, -1, '', '  ', 'abc', '1e1', '3.5', null, undefined, '０']) assert.strictEqual(N.parseDays(bad), null, String(bad));
+test('天數邊界：1 到 60 合格；0、61、小數、負數、空白、文字都不合格', () => {
+    for (const ok of [1, 3, 60, '1', '60', ' 7 ']) assert.ok(N.parseDays(ok) !== null, String(ok));
+    assert.strictEqual(N.parseDays('60'), 60);
+    for (const bad of [0, 61, 100, 1.5, -1, '', '  ', 'abc', '1e1', '3.5', null, undefined, '０']) assert.strictEqual(N.parseDays(bad), null, String(bad));
 });
 
 test('產生的內容：version 1、標題、每天「新的一天」、項目清單是空的、通過格式檢查', () => {
@@ -51,6 +51,11 @@ test('出發日期沒填或不合法：不寫 start_date；主題不認得：用
     }
     assert.strictEqual(N.buildNewTrip({ title: 'T', theme: 'rose' }).meta.theme, 'classic');
     assert.strictEqual(N.buildNewTrip({ title: 'T', theme: 'food' }).meta.theme, 'food');
+});
+
+test('標題空白或只有空白：用「未命名行程」', () => {
+    for (const blank of ['', '   ', undefined, null]) assert.strictEqual(N.buildNewTrip({ title: blank }).meta.title, '未命名行程');
+    assert.strictEqual(N.DAYS_RANGE_MSG, '天數須介於 1 至 60 天');
 });
 
 test('每天是各自的物件 (改一天不影響別天)', () => {

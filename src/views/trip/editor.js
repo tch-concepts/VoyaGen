@@ -225,7 +225,7 @@ function addItem(dayNumber) {
 
     const newItem = {
         type: 'activity',
-        title: '新行程景點',
+        title: '新增項目',
         duration: 60,
         description: '請輸入景點簡介與活動內容...',
         bullets: [],

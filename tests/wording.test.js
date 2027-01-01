@@ -47,11 +47,11 @@ test('垃圾桶還原那句保留不動', () => {
 });
 
 test('已確認的字句：不加句號的短句', () => {
-    has(create, "showToast('請輸入標題', 'error')"); has(infoForm, "showToast('請輸入標題', 'error')"); has(dayForm, "showToast('請輸入標題', 'error')");
-    has(create, "'天數須介於 1 至 30 天'"); has(importJs, "showToast('已複製', 'success'");
+    has(infoForm, "showToast('請輸入標題', 'error')"); has(dayForm, "showToast('請輸入標題', 'error')");
+    has(read('src/data/new-trip.js'), "'天數須介於 1 至 60 天'"); has(create, 'showToast(DAYS_RANGE_MSG'); has(importJs, "showToast('已複製', 'success'");
     has(editor, "showToast('已復原上一次修改', 'info')"); has(editor, "showToast('已重做上一次修改', 'info')");
     has(dayForm, "showToast('已更新標題', 'success')"); has(infoForm, "showToast('已更新行程資訊', 'success')");
-    for (const old of ['請輸入標題。', '天數須介於 1 至 30 天。', "'已複製。'", '標題已更新。', '行程資訊已更新。', '已復原上一次修改。', '已重做上一次修改。']) {
+    for (const old of ['請輸入標題。', '天數須介於 1 至 30 天。', '天數須介於 1 至 30 天', "'已複製。'", '標題已更新。', '行程資訊已更新。', '已復原上一次修改。', '已重做上一次修改。']) {
         for (const src of [create, importJs, infoForm, dayForm, editor]) lacks(src, old);
     }
 });
