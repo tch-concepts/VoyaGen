@@ -106,17 +106,17 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         const iconBtn = `${iconBase} hover:text-slate-800`;
 
         editControlsHtml = `
-            <div class="absolute top-2 right-2 flex items-center gap-1 opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn}" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
-                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn}" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
+            <div class="flex justify-end gap-5 mb-1 md:mb-0 md:absolute md:top-2 md:right-2 md:gap-1 md:items-center opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn} tap-area" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn} tap-area" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
                 <span class="relative ${iconBtn}" title="移至天數">
                     <i class="fa-solid fa-calendar-day"></i>
-                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="移至天數">
+                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="absolute -inset-2.5 md:inset-0 w-auto h-auto opacity-0 cursor-pointer" aria-label="移至天數">
                         <option value="">移至天數...</option>
                         ${dayOptions}
                     </select>
                 </span>
-                <button type="button" ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="${iconBase} ml-3 hover:text-rose-600" title="刪除" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="${iconBase} tap-area md:ml-3 hover:text-rose-600" title="刪除" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
             </div>
         `;
     }

@@ -247,7 +247,7 @@
                     <!-- Timeline Content Box -->
                     <div class="md:w-3/4 min-w-0">
                     <!-- 工具列：在當天內容那一欄的最上方，寬度同行程項目那欄；捲動時固定在導覽列下方 (下載、匯出、分享、複製、顯示交通、編輯開關，編輯模式多出復原、重做、新增項目與存檔狀態) -->
-                    <div id="viewer-bar" class="print:hidden md:sticky md:top-16 z-40 mb-4 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div id="viewer-bar" class="print:hidden md:sticky md:top-16 z-40 mb-4 bg-white/90 md:backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-4 py-2 flex items-center flex-wrap gap-x-4 gap-y-2">
                             <label class="inline-flex items-center min-h-11 md:min-h-0 cursor-pointer">
                                 <input type="checkbox" id="transfer-toggle" class="sr-only peer">
@@ -263,7 +263,7 @@
                             </label>
 
                             <!-- 編輯模式才顯示：復原、重做、新增項目、存檔狀態 -->
-                            <div class="flex items-center gap-1.5">
+                            <div class="edit-actions flex items-center gap-1.5">
                                 <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
@@ -323,14 +323,14 @@
 
     <!-- 行程項目編輯 Modal (Item Edit Modal) -->
     <div id="item-edit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden flex flex-col border border-slate-100">
             <!-- Modal Header -->
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="px-6 py-4 modal-header-theme text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-pen-to-square text-theme-on-dark"></i>
+                    <i class="fa-solid fa-pen-to-square text-white"></i>
                     編輯項目
                 </h3>
-                <button data-action="close-item-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                <button data-action="close-item-modal" class="text-white/80 hover:text-white p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
@@ -342,7 +342,7 @@
                         <input type="text" id="modal-edit-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold input-theme" placeholder="輸入名稱">
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div>
                         <label for="modal-edit-start" class="block font-bold text-slate-700 mb-1">開始時間</label>
                         <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-start" data-action="item-time-change" data-field="start" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
@@ -353,7 +353,7 @@
                         <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-end" data-action="item-time-change" data-field="end" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
                         <p id="modal-edit-end-error" class="hidden text-xs text-rose-600 mt-1">時間格式須為 HH:MM</p>
                     </div>
-                    <div>
+                    <div class="col-span-2 sm:col-span-1">
                         <label for="modal-edit-duration" class="block font-bold text-slate-700 mb-1">行程時間（分鐘）</label>
                         <input type="number" min="0" step="1" id="modal-edit-duration" data-action="item-time-change" data-field="duration" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
                     </div>
@@ -418,7 +418,7 @@
 
     <!-- 新增行程 Modal (Create Trip Modal) -->
     <div id="create-trip-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
                     <i class="fa-solid fa-plus text-brand-on-dark"></i>
@@ -464,7 +464,7 @@
 
     <!-- 匯入行程 Modal (Import Modal) -->
     <div id="import-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
                     <i class="fa-solid fa-file-import text-brand-on-dark"></i>
@@ -505,13 +505,13 @@
     </div>
     <!-- 當日標題 Modal (Day Title Modal) -->
     <div id="day-edit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden flex flex-col border border-slate-100">
+            <div class="px-6 py-4 modal-header-theme text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-day text-theme-on-dark"></i>
+                    <i class="fa-solid fa-calendar-day text-white"></i>
                     <span id="modal-day-heading"></span>
                 </h3>
-                <button data-action="close-day-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                <button data-action="close-day-modal" class="text-white/80 hover:text-white p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>
@@ -536,13 +536,13 @@
 
     <!-- 行程資訊 Modal (Trip Info Modal) -->
     <div id="info-edit-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
-            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90dvh] overflow-hidden flex flex-col border border-slate-100">
+            <div class="px-6 py-4 modal-header-theme text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-circle-info text-theme-on-dark"></i>
+                    <i class="fa-solid fa-circle-info text-white"></i>
                     編輯行程資訊
                 </h3>
-                <button data-action="close-info-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
+                <button data-action="close-info-modal" class="text-white/80 hover:text-white p-1 rounded-lg">
                     <i class="fa-solid fa-xmark text-base"></i>
                 </button>
             </div>

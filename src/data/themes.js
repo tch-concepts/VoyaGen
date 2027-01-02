@@ -47,6 +47,9 @@ export function lightenHex(hex) {
     return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
 }
 
+// 下拉選單旁色塊用的代表色 (與主題名稱對得上的明亮色；accent_primary 太深，小色塊看起來都像黑色)
+export const THEME_SWATCH = { forest: '#22c55e', island: '#06b6d4', city: '#8b5cf6', heritage: '#f59e0b', food: '#f43f5e', classic: '#64748b' };
+
 // 主題調色盤資料庫
 // 六種主題（選單來源）；顯示名稱見 THEME_LABELS
 export const THEME_PALETTES = {

@@ -647,8 +647,8 @@ details summary::-webkit-details-marker { display: none; }
 .notice-brand-text { color: #3730a3; }
 /* 跟主題的共用類別 (行程頁內：項目、當天、行程資訊視窗與工具列)，全部用主題變數 */
 .text-theme { color: var(--color-accent-primary); }
-/* 視窗深色標題列上的圖示 (深底用淺色) */
-.text-theme-on-dark { color: var(--color-subtitle-text); }
+/* 項目、當天、行程資訊視窗的上方橫條：主題深色底，文字與圖示用白色 */
+.modal-header-theme { background-color: var(--color-primary-mid); }
 .link-theme { color: var(--color-accent-primary); }
 .link-theme:hover { color: var(--color-primary-mid); }
 .input-theme:focus { outline: none; box-shadow: 0 0 0 2px var(--color-accent-primary); }
@@ -682,4 +682,12 @@ details summary::-webkit-details-marker { display: none; }
     .tap-area::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     .timeline-item, .timeline-item-transfer, .timeline-item-theme, .timeline-item-rose, .timeline-item-emerald,
     .timeline-item-sky, .timeline-item-indigo, .timeline-item-amber { padding-left: 1.5rem; }
+    /* 編輯模式：復原、重做、新增、存檔狀態固定在畫面底部一列；按鈕都藏起來時整列不顯示 */
+    .edit-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; justify-content: center; gap: 0.5rem;
+        padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96);
+        border-top: 1px solid #e2e8f0; box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08); }
+    .edit-actions:not(:has(> :not(.hidden))) { display: none; }
+    /* 底部那一列不蓋住頁面最下面的內容；提示訊息也往上移 */
+    body:has(.edit-actions > :not(.hidden)) { padding-bottom: 5rem; }
+    body:has(.edit-actions > :not(.hidden)) #toast-container { bottom: 5rem; }
 }

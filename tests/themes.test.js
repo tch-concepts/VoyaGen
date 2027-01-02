@@ -1,6 +1,6 @@
 import assert from 'assert';
 import fs from 'fs';
-import { THEME_PALETTES, THEME_LABELS, THEME_ALIASES, DESIGNER_PALETTES, lightenHex } from '../src/data/themes.js';
+import { THEME_PALETTES, THEME_SWATCH, THEME_LABELS, THEME_ALIASES, DESIGNER_PALETTES, lightenHex } from '../src/data/themes.js';
 
 console.log('測試主題調色盤 (themes)...\n');
 
@@ -92,9 +92,18 @@ for (const k of keys) {
         min(k, '#ffffff', p.btn_gradient_to, 'btn-theme to');
         min(k, p.primary_mid, mix(p.accent_primary, 0.14), 'seg-theme-on');
         min(k, p.subtitle_text, '#0f172a', 'toast-info-theme');
-        min(k, p.subtitle_text, '#0f172a', 'text-theme-on-dark (視窗標題列 bg-slate-900)');
+        min(k, '#ffffff', p.primary_mid, 'modal-header-theme (視窗上方橫條白字)');
+        assert.ok(HEX.test(THEME_SWATCH[k]), `${k} 缺少 THEME_SWATCH`);
     });
 }
+check('色塊代表色：六個主題各不相同', () => {
+    const vals = keys.map(k => THEME_SWATCH[k]);
+    assert.strictEqual(new Set(vals).size, keys.length);
+});
+check('視窗橫條 .modal-header-theme 使用 --color-primary-mid', () => {
+    const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    assert.ok(/\.modal-header-theme\s*\{[^}]*var\(--color-primary-mid\)/.test(css));
+});
 check('品牌共用類別對比 >= 4.5', () => {
     const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
     const get = (sel, prop) => {
