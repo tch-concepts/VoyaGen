@@ -82,10 +82,10 @@ export function navigateTo(routeName) {
     // 更新導覽列 Active 狀態
     document.querySelectorAll('.nav-link').forEach(link => {
         if (link.getAttribute('data-route') === targetRoute) {
-            link.classList.add('text-indigo-600', 'bg-indigo-50/80', 'font-bold');
+            link.classList.add('nav-active-brand', 'font-bold');
             link.classList.remove('text-slate-600', 'hover:bg-slate-100/80');
         } else {
-            link.classList.remove('text-indigo-600', 'bg-indigo-50/80', 'font-bold');
+            link.classList.remove('nav-active-brand', 'font-bold');
             link.classList.add('text-slate-600', 'hover:bg-slate-100/80');
         }
     });

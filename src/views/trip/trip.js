@@ -699,7 +699,7 @@ export const renderItineraryData = (data) => {
 
         if (isEdit) {
             sidebarHtml += `
-                <button data-action="add-day" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-300 font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                <button data-action="add-day" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-theme hover-soft-theme font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
                     <i class="fa-solid fa-plus text-xs"></i>
                     新增天數
                 </button>

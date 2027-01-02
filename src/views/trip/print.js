@@ -62,7 +62,7 @@ export const exportItineraryToPdf = async function(itineraryOrList) {
                 <div class="print-day-section">
                     <div class="mb-6 border-b pb-4 border-slate-100">
                         <div class="text-amber-600 font-bold text-sm tracking-widest font-mono uppercase mb-1">${esc(formatDayLabel(meta.start_date, dayIndex))}</div>
-                        <h2 class="text-2xl font-black text-indigo-900 tracking-tight">${esc(day.day_title)}</h2>
+                        <h2 class="text-2xl font-black text-theme-dark tracking-tight">${esc(day.day_title)}</h2>
                     </div>
                     <div class="print-timeline-container relative pl-4 border-l-2">
                         ${timelineHtml}

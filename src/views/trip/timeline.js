@@ -219,8 +219,8 @@ export function switchDay(dayNum) {
     // 編輯模式：當日標題可以點 (開當日視窗)
     const dayTitleAttrs = voyaEditor.isEditMode() ? voyaSafe.actionAttrs('edit-day-title', { day: dayNum }) : '';
     const dayTitleClass = voyaEditor.isEditMode()
-        ? 'text-2xl font-black text-indigo-900 tracking-tight cursor-pointer rounded-lg hover:bg-slate-100'
-        : 'text-2xl font-black text-indigo-900 tracking-tight';
+        ? 'text-2xl font-black text-theme-dark tracking-tight cursor-pointer rounded-lg hover:bg-slate-100'
+        : 'text-2xl font-black text-theme-dark tracking-tight';
     const dayHeaderHtml = `
         <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
             <div>

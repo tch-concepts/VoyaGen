@@ -78,5 +78,58 @@ check('品牌色 (不跟主題的頁面) 對比 >= 4.5', () => {
     min('notice text', get('.notice-brand-text', 'color'), get('.notice-brand', 'background-color'), 'text');
     min('notice icon', get('.notice-brand-icon', 'color'), get('.notice-brand', 'background-color'), 'icon');
 });
-if (failed) { console.error(`\n${failed} 項失敗`); process.exit(1); }
+// 行程頁共用類別 (.text-theme、.link-theme、.btn-theme、.seg-theme-on、.toast-info-theme) 在六個主題下的文字對比
+function mix(hex, pct, base = '#ffffff') {
+    const c = i => Math.round(parseInt(hex.slice(i, i + 2), 16) * pct + parseInt(base.slice(i, i + 2), 16) * (1 - pct));
+    return '#' + [1, 3, 5].map(i => c(i).toString(16).padStart(2, '0')).join('');
+}
+for (const k of keys) {
+    const p = THEME_PALETTES[k];
+    check(`${k} 共用類別對比 >= 4.5`, () => {
+        min(k, p.accent_primary, '#ffffff', 'text-theme');
+        min(k, p.primary_mid, '#ffffff', 'link-theme:hover');
+        min(k, '#ffffff', p.btn_gradient_from, 'btn-theme from');
+        min(k, '#ffffff', p.btn_gradient_to, 'btn-theme to');
+        min(k, p.primary_mid, mix(p.accent_primary, 0.14), 'seg-theme-on');
+        min(k, p.subtitle_text, '#0f172a', 'toast-info-theme');
+    });
+}
+check('品牌共用類別對比 >= 4.5', () => {
+    const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    const get = (sel, prop) => {
+        const m = css.match(new RegExp('\\' + sel + '\\s*\\{[^}]*?(?:^|[\\s;])' + prop + ':\\s*(#[0-9a-fA-F]{6})'));
+        assert.ok(m, `${sel} ${prop}`);
+        return m[1];
+    };
+    min('text-brand', get('.text-brand', 'color'), '#ffffff', 'text-brand');
+    min('btn-brand-soft', get('.btn-brand-soft', 'color'), get('.btn-brand-soft', 'background-color'), 'btn-brand-soft');
+    min('btn-brand-soft:hover', get('.btn-brand-soft', 'color'), get('.btn-brand-soft:hover', 'background-color'), 'btn-brand-soft hover');
+    min('notice-brand-soft', get('.notice-brand-soft', 'color'), get('.notice-brand-soft', 'background-color'), 'notice-brand-soft');
+    min('nav-active-brand', get('.nav-active-brand', 'color'), get('.nav-active-brand', 'background-color'), 'nav-active-brand');
+    min('icon-brand-soft', get('.icon-brand-soft', 'color'), get('.icon-brand-soft', 'background-color'), 'icon-brand-soft');
+});
+// 防回歸：畫面程式不再寫死 indigo、sky、blue 等強調色 Tailwind 類別 (改用 theme.css 的共用類別)。
+// privacy.html、terms.html 另案 (報告 C 類，待擁有者決定)，不在此列
+check('index.html 與 src 不再寫死強調色類別', () => {
+    const root = new URL('../', import.meta.url);
+    const files = ['index.html'];
+    const walk = dir => {
+        for (const e of fs.readdirSync(new URL(dir, root), { withFileTypes: true })) {
+            const rel = dir + e.name;
+            if (e.isDirectory()) walk(rel + '/');
+            else if (e.name.endsWith('.js')) files.push(rel);
+        }
+    };
+    walk('src/');
+    const BAD = /(?:^|[\s"'`:])(?:[a-z-]+:)*(?:bg|text|border|ring|from|via|to|outline|shadow|accent|decoration)-(?:indigo|sky|blue|violet|purple|cyan)-\d{2,3}(?:\/\d+)?\b/;
+    const hits = [];
+    for (const f of files) {
+        const text = fs.readFileSync(new URL(f, root), 'utf8')
+            .replace(/<!--[\s\S]*?-->/g, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .split('\n').map(l => l.replace(/^\s*\/\/.*$/, ''));
+        text.forEach((l, i) => { const m = l.match(BAD); if (m) hits.push(`${f}:${i + 1} ${m[0].trim()}`); });
+    }
+    assert.deepStrictEqual(hits, []);
+});if (failed) { console.error(`\n${failed} 項失敗`); process.exit(1); }
 console.log('\n全部通過');

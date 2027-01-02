@@ -83,9 +83,9 @@
                     <!-- 隱藏的檔案選擇器 -->
                     <input type="file" id="local-file-input" accept=".yaml,.yml,.json" multiple class="hidden" data-action="import-files">
                     <button id="dashboard-import-btn" data-action="open-import-modal" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
-                        <i class="fa-solid fa-file-import text-sky-600"></i> 匯入
+                        <i class="fa-solid fa-file-import text-brand"></i> 匯入
                     </button>
-                    <button id="dashboard-create-btn" data-action="open-create-modal" class="hidden bg-gradient-to-r from-blue-700 via-blue-600 to-sky-600 hover:opacity-95 text-white font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
+                    <button id="dashboard-create-btn" data-action="open-create-modal" class="hidden btn-brand font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
                         <i class="fa-solid fa-plus"></i> 新增行程
                     </button>
                 </div>
@@ -104,7 +104,7 @@
                     <button id="batch-download-btn" data-action="batch-download" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
                         <i class="fa-solid fa-file-code"></i> 下載所選 YAML
                     </button>
-                    <button id="batch-export-btn" data-action="batch-export" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
+                    <button id="batch-export-btn" data-action="batch-export" class="btn-brand text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
                         <i class="fa-solid fa-file-pdf"></i> 匯出所選 PDF
                     </button>
                     <button id="batch-delete-btn" data-action="batch-delete" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
@@ -134,7 +134,7 @@
                         </div>
                         <div>
                             <h2 class="text-3xl font-black text-slate-900 tracking-tight">VoyaGen</h2>
-                            <p class="text-sm text-indigo-600 font-bold tracking-wider mt-0.5">開源、完全無伺服器的旅遊規劃工具</p>
+                            <p class="text-sm text-brand font-bold tracking-wider mt-0.5">開源、完全無伺服器的旅遊規劃工具</p>
                         </div>
                     </div>
 
@@ -145,13 +145,13 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                                 <h4 class="font-bold text-slate-800 flex items-center gap-2 text-xs">
-                                    <i class="fa-solid fa-server text-indigo-600"></i> 完全無伺服器 (Serverless)
+                                    <i class="fa-solid fa-server text-brand"></i> 完全無伺服器 (Serverless)
                                 </h4>
                                 <p class="text-xs text-slate-500">所有程式碼都在您的瀏覽器端運行，我們絕不收集、也無法獲取您的行程與個資。</p>
                             </div>
                             <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
                                 <h4 class="font-bold text-slate-800 flex items-center gap-2 text-xs">
-                                    <i class="fa-solid fa-cloud-arrow-up text-indigo-600"></i> Google Drive 本地存取
+                                    <i class="fa-solid fa-cloud-arrow-up text-brand"></i> Google Drive 本地存取
                                 </h4>
                                 <p class="text-xs text-slate-500">採用 drive.file 最小權限範圍，僅能讀寫 VoyaGen 建立的特定檔案，安全有保障。</p>
                             </div>
@@ -159,11 +159,11 @@
                         
                         <div class="pt-4 border-t border-slate-100 space-y-3">
                             <h4 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
-                                <i class="fa-solid fa-code text-indigo-600"></i> 關於開發者 & 開源貢獻
+                                <i class="fa-solid fa-code text-brand"></i> 關於開發者 & 開源貢獻
                             </h4>
                             <p class="text-xs text-slate-500">
                                 本專案由開發者 <strong>T.C.</strong> 設計與維護，專案代碼完全公開於 GitHub。如果您在使用過程中遇到任何疑問，或需要進行 Google OAuth 同意畫面審核諮詢，歡迎聯絡我們：
-                                <a href="mailto:tch-concepts@googlegroups.com" class="text-indigo-600 hover:text-indigo-800 font-bold block mt-1">
+                                <a href="mailto:tch-concepts@googlegroups.com" class="link-brand font-bold block mt-1">
                                     <i class="fa-regular fa-envelope"></i> tch-concepts@googlegroups.com
                                 </a>
                             </p>
@@ -212,7 +212,7 @@
         <!-- View 4: Viewer (行程展示器 - 現有頁面) -->
         <div id="view-viewer" class="app-view hidden">
             <!-- Hero Section -->
-            <header id="hero-section" class="bg-gradient-to-r from-slate-900 via-indigo-900 to-emerald-900 text-white shadow-lg relative overflow-hidden transition-all duration-500">
+            <header id="hero-section" class="bg-slate-900 text-white shadow-lg relative overflow-hidden transition-all duration-500">
                 <div class="absolute top-4 left-10 w-3 h-3 bg-white/20 rounded-full blur-sm"></div>
                 <div class="absolute top-10 right-20 w-4 h-4 bg-white/30 rounded-full blur-sm"></div>
                 <div class="absolute bottom-8 left-1/4 w-2 h-2 bg-white/20 rounded-full blur-sm"></div>
@@ -293,7 +293,7 @@
                                 </button>
 
                                 <!-- 複製分享網址 -->
-                                <button id="btn-share-toolbar" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="分享">
+                                <button id="btn-share-toolbar" class="btn-theme-soft w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="分享">
                                     <i class="fa-solid fa-share-nodes"></i>
                                 </button>
                             </div>
@@ -326,7 +326,7 @@
             <!-- Modal Header -->
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-pen-to-square text-sky-400"></i>
+                    <i class="fa-solid fa-pen-to-square text-theme"></i>
                     編輯項目
                 </h3>
                 <button data-action="close-item-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -338,23 +338,23 @@
             <div class="p-6 overflow-y-auto space-y-4 text-xs">
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">名稱</label>
-                        <input type="text" id="modal-edit-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="輸入名稱">
+                        <input type="text" id="modal-edit-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold input-theme" placeholder="輸入名稱">
                 </div>
 
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label for="modal-edit-start" class="block font-bold text-slate-700 mb-1">開始時間</label>
-                        <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-start" data-action="item-time-change" data-field="start" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-start" data-action="item-time-change" data-field="start" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
                         <p id="modal-edit-start-error" class="hidden text-xs text-rose-600 mt-1">時間格式須為 HH:MM</p>
                     </div>
                     <div>
                         <label for="modal-edit-end" class="block font-bold text-slate-700 mb-1">結束時間</label>
-                        <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-end" data-action="item-time-change" data-field="end" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="text" inputmode="numeric" placeholder="HH:MM" autocomplete="off" id="modal-edit-end" data-action="item-time-change" data-field="end" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
                         <p id="modal-edit-end-error" class="hidden text-xs text-rose-600 mt-1">時間格式須為 HH:MM</p>
                     </div>
                     <div>
                         <label for="modal-edit-duration" class="block font-bold text-slate-700 mb-1">行程時間（分鐘）</label>
-                        <input type="number" min="0" step="1" id="modal-edit-duration" data-action="item-time-change" data-field="duration" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <input type="number" min="0" step="1" id="modal-edit-duration" data-action="item-time-change" data-field="duration" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono input-theme">
                     </div>
                 </div>
 
@@ -363,7 +363,7 @@
                         <label id="modal-edit-type-label" class="block font-bold text-slate-700 mb-1">類型</label>
                         <input type="hidden" id="modal-edit-type" value="activity">
                         <div role="group" aria-labelledby="modal-edit-type-label" class="inline-flex rounded-full border border-slate-200 p-0.5">
-                            <button type="button" data-action="pick-item-type" data-type="activity" aria-pressed="true" class="px-4 py-1.5 rounded-full border font-bold bg-indigo-100 text-indigo-700 border-indigo-400">活動</button>
+                            <button type="button" data-action="pick-item-type" data-type="activity" aria-pressed="true" class="px-4 py-1.5 rounded-full border font-bold seg-theme-on">活動</button>
                             <button type="button" data-action="pick-item-type" data-type="transfer" aria-pressed="false" class="px-4 py-1.5 rounded-full border font-bold bg-transparent text-slate-500 border-transparent hover:bg-slate-100">交通</button>
                         </div>
                     </div>
@@ -372,19 +372,19 @@
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">地圖連結</label>
-                    <input type="text" id="modal-edit-maplink" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="貼上 Google 地圖連結">
+                    <input type="text" id="modal-edit-maplink" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] input-theme" placeholder="貼上 Google 地圖連結">
                 </div>
 
 <div>
                     <label class="block font-bold text-slate-700 mb-1">說明</label>
-                    <textarea id="modal-edit-desc" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none resize-none" placeholder="輸入說明"></textarea>
+                    <textarea id="modal-edit-desc" rows="3" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-theme resize-none" placeholder="輸入說明"></textarea>
                 </div>
 
                 <!-- Bullets 列表 -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">條列</label>
-                        <button type="button" data-action="add-bullet-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
+                        <button type="button" data-action="add-bullet-row" class="link-theme font-bold flex items-center gap-1 text-xs">
                             <i class="fa-solid fa-plus"></i> 新增條列
                         </button>
                     </div>
@@ -395,7 +395,7 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="font-bold text-slate-700">備註</label>
-                        <button type="button" data-action="add-note-row" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1 text-xs">
+                        <button type="button" data-action="add-note-row" class="link-theme font-bold flex items-center gap-1 text-xs">
                             <i class="fa-solid fa-plus"></i> 新增備註
                         </button>
                     </div>
@@ -408,7 +408,7 @@
                 <button data-action="close-item-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button data-action="save-item-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
+                <button data-action="save-item-modal" class="px-5 py-2 rounded-xl btn-theme font-bold text-xs shadow-md">
                     儲存修改
                 </button>
             </div>
@@ -420,7 +420,7 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-plus text-sky-400"></i>
+                    <i class="fa-solid fa-plus text-brand"></i>
                     新增行程
                 </h3>
                 <button data-action="close-create-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -431,21 +431,21 @@
             <div class="p-6 overflow-y-auto space-y-4 text-xs">
                 <div>
                     <label for="modal-create-title" class="block font-bold text-slate-700 mb-1">標題</label>
-                    <input type="text" id="modal-create-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="modal-create-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold input-brand">
                 </div>
                 <div>
                     <label for="modal-create-start-date" class="block font-bold text-slate-700 mb-1">出發日期</label>
-                    <input type="date" id="modal-create-start-date" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="date" id="modal-create-start-date" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-brand">
                 </div>
                 <div>
                     <label for="modal-create-days" class="block font-bold text-slate-700 mb-1">天數</label>
-                    <input type="number" min="1" max="60" step="1" id="modal-create-days" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="number" min="1" max="60" step="1" id="modal-create-days" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-brand">
                 </div>
                 <div>
                     <label for="modal-create-theme" class="block font-bold text-slate-700 mb-1">主題</label>
                     <div class="flex items-center gap-2">
                         <span id="modal-create-theme-swatch" class="hidden w-5 h-5 rounded-full border border-slate-200 shrink-0"></span>
-                        <select id="modal-create-theme" data-action="create-theme-change" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                        <select id="modal-create-theme" data-action="create-theme-change" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white input-brand"></select>
                     </div>
                 </div>
             </div>
@@ -454,7 +454,7 @@
                 <button data-action="close-create-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button id="btn-create-trip-submit" data-action="save-create-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md disabled:opacity-60">
+                <button id="btn-create-trip-submit" data-action="save-create-modal" class="px-5 py-2 rounded-xl btn-brand font-bold text-xs shadow-md disabled:opacity-60">
                     建立
                 </button>
             </div>
@@ -466,7 +466,7 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-file-import text-sky-400"></i>
+                    <i class="fa-solid fa-file-import text-brand"></i>
                     匯入行程
                 </h3>
                 <button data-action="close-import-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -482,21 +482,21 @@
                 <div class="flex items-center flex-wrap gap-2">
                     <span class="text-slate-600">貼上行程內容或</span>
                     <button type="button" data-action="import-pick-file" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-2 text-xs shadow-sm">
-                        <i class="fa-solid fa-upload text-sky-600"></i> 選擇檔案
+                        <i class="fa-solid fa-upload text-brand"></i> 選擇檔案
                     </button>
                     <span id="modal-import-file-names" class="hidden text-slate-600 break-all"></span>
                     <button type="button" id="btn-import-clear-file" data-action="import-clear-file" aria-label="取消選擇" class="hidden w-6 h-6 rounded-md items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
-                <textarea id="modal-import-text" rows="8" placeholder="將 AI 回覆的內容貼在這裡" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] focus:ring-2 focus:ring-indigo-500 outline-none resize-none disabled:opacity-60 disabled:bg-slate-50"></textarea>
+                <textarea id="modal-import-text" rows="8" placeholder="將 AI 回覆的內容貼在這裡" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-mono text-[11px] input-brand resize-none disabled:opacity-60 disabled:bg-slate-50"></textarea>
             </div>
 
             <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
                 <button data-action="close-import-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button id="btn-import-submit" data-action="save-import-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md disabled:opacity-60">
+                <button id="btn-import-submit" data-action="save-import-modal" class="px-5 py-2 rounded-xl btn-brand font-bold text-xs shadow-md disabled:opacity-60">
                     建立
                 </button>
             </div>
@@ -507,7 +507,7 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-day text-sky-400"></i>
+                    <i class="fa-solid fa-calendar-day text-theme"></i>
                     <span id="modal-day-heading"></span>
                 </h3>
                 <button data-action="close-day-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -518,7 +518,7 @@
             <div class="p-6 overflow-y-auto space-y-4 text-xs">
                 <div>
                     <label for="modal-day-title" class="block font-bold text-slate-700 mb-1">標題</label>
-                    <input type="text" id="modal-day-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="modal-day-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold input-theme">
                 </div>
             </div>
 
@@ -526,7 +526,7 @@
                 <button data-action="close-day-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button data-action="save-day-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
+                <button data-action="save-day-modal" class="px-5 py-2 rounded-xl btn-theme font-bold text-xs shadow-md">
                     儲存修改
                 </button>
             </div>
@@ -538,7 +538,7 @@
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col border border-slate-100">
             <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm flex items-center gap-2">
-                    <i class="fa-solid fa-circle-info text-sky-400"></i>
+                    <i class="fa-solid fa-circle-info text-theme"></i>
                     編輯行程資訊
                 </h3>
                 <button data-action="close-info-modal" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -549,29 +549,29 @@
             <div class="p-6 overflow-y-auto space-y-4 text-xs">
                 <div>
                     <label for="modal-info-title" class="block font-bold text-slate-700 mb-1">標題</label>
-                    <input type="text" id="modal-info-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="modal-info-title" class="w-full px-3 py-2 border border-slate-200 rounded-lg font-bold input-theme">
                 </div>
                 <div>
                     <label for="modal-info-subtitle" class="block font-bold text-slate-700 mb-1">副標題</label>
-                    <input type="text" id="modal-info-subtitle" placeholder="輸入副標題" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="modal-info-subtitle" placeholder="輸入副標題" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-theme">
                 </div>
                 <div>
                     <label for="modal-info-route" class="block font-bold text-slate-700 mb-1">路線</label>
-                    <input type="text" id="modal-info-route" placeholder="輸入路線" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="modal-info-route" placeholder="輸入路線" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-theme">
                 </div>
                 <div>
                     <label for="modal-info-start-date" class="block font-bold text-slate-700 mb-1">出發日期</label>
-                    <input type="date" id="modal-info-start-date" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="date" id="modal-info-start-date" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-theme">
                 </div>
                 <div>
                     <label for="modal-info-days" class="block font-bold text-slate-700 mb-1">天數</label>
-                    <input type="number" min="1" max="60" step="1" id="modal-info-days" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="number" min="1" max="60" step="1" id="modal-info-days" class="w-full px-3 py-2 border border-slate-200 rounded-lg input-theme">
                 </div>
                 <div>
                     <label for="modal-info-theme" class="block font-bold text-slate-700 mb-1">主題</label>
                     <div class="flex items-center gap-2">
                         <span id="modal-info-theme-swatch" class="hidden w-5 h-5 rounded-full border border-slate-200 shrink-0"></span>
-                        <select id="modal-info-theme" data-action="info-theme-change" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                        <select id="modal-info-theme" data-action="info-theme-change" class="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white input-theme"></select>
                     </div>
                 </div>
             </div>
@@ -580,7 +580,7 @@
                 <button data-action="close-info-modal" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-200 font-bold text-xs">
                     取消
                 </button>
-                <button data-action="save-info-modal" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md">
+                <button data-action="save-info-modal" class="px-5 py-2 rounded-xl btn-theme font-bold text-xs shadow-md">
                     儲存修改
                 </button>
             </div>

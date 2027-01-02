@@ -312,7 +312,7 @@ details summary::-webkit-details-marker { display: none; }
 }
 
 /* 標題與里程碑文字動態配色適配 */
-.text-indigo-900 {
+.text-theme-dark {
     color: var(--color-primary-mid) !important;
 }
 
@@ -645,3 +645,27 @@ details summary::-webkit-details-marker { display: none; }
 .notice-brand-icon { color: #4f46e5; }
 .notice-brand-title { color: #1e1b4b; }
 .notice-brand-text { color: #3730a3; }
+/* 跟主題的共用類別 (行程頁內：項目、當天、行程資訊視窗與工具列)，全部用主題變數 */
+.text-theme { color: var(--color-accent-primary); }
+.link-theme { color: var(--color-accent-primary); }
+.link-theme:hover { color: var(--color-primary-mid); }
+.input-theme:focus { outline: none; box-shadow: 0 0 0 2px var(--color-accent-primary); }
+.btn-theme { background: linear-gradient(135deg, var(--color-btn-gradient-from) 0%, var(--color-btn-gradient-to) 100%); color: #ffffff; }
+.btn-theme:hover { filter: brightness(1.15); }
+.seg-theme-on { background-color: color-mix(in srgb, var(--color-accent-primary) 14%, #ffffff); color: var(--color-primary-mid); border-color: var(--color-accent-primary); }
+/* toast 一般訊息 (深底)：用 hero 深底上的副標字色，六個主題都已驗過對比 */
+.toast-info-theme { color: var(--color-subtitle-text); border-color: color-mix(in srgb, var(--color-subtitle-text) 30%, transparent); }
+.hover-soft-theme:hover { background-color: var(--color-accent-bg); border-color: var(--color-accent-light); }
+
+/* 品牌色共用類別 (不跟行程主題的畫面：行程庫、新增與匯入視窗、帳號選單、關於頁)，色值只用曜石黑與藍紫 */
+.text-brand { color: #4f46e5; }
+.link-brand { color: #4f46e5; }
+.link-brand:hover, .hover-brand:hover { color: #3730a3; }
+.input-brand:focus { outline: none; box-shadow: 0 0 0 2px #4f46e5; }
+.check-brand { accent-color: #4f46e5; }
+.btn-brand-soft { background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
+.btn-brand-soft:hover { background-color: #e0e7ff; }
+.icon-brand-soft { background-color: #eef2ff; color: #4f46e5; }
+.notice-brand-soft { background-color: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+.nav-active-brand { color: #4f46e5; background-color: #eef2ff; }
+.panel-brand-soft { background-color: rgba(238, 242, 255, 0.5); border-color: #c7d2fe; }

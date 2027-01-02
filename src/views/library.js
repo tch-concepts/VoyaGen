@@ -87,10 +87,10 @@ const PRIVATE_NOTICE_KEY = 'voyagen_private_notice_dismissed';
 function privateNoticeHtml() {
     if (localStorage.getItem(PRIVATE_NOTICE_KEY) === '1') return '';
     return `
-        <div id="private-notice" class="col-span-full p-4 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-900 flex items-start gap-3">
+        <div id="private-notice" class="col-span-full p-4 rounded-xl notice-brand-soft text-sm flex items-start gap-3">
             <i class="fa-solid fa-lock mt-0.5"></i>
             <p class="flex-1 leading-relaxed">行程預設為私人。如需分享，請點選「分享」。</p>
-            <button type="button" id="private-notice-close" class="text-sky-700 hover:text-sky-900 text-xs font-bold px-2 py-1 rounded-lg hover:bg-sky-100" aria-label="關閉說明">關閉</button>
+            <button type="button" id="private-notice-close" class="notice-brand-text text-xs font-bold px-2 py-1 rounded-lg hover:bg-white/60" aria-label="關閉說明">關閉</button>
         </div>
     `;
 }
@@ -212,7 +212,7 @@ export async function renderDashboard() {
 
     container.innerHTML = `
         <div class="col-span-full py-12 text-center text-slate-400">
-            <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 block text-indigo-600"></i>
+            <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 block text-brand"></i>
             <span class="text-xs font-medium">讀取 Google Drive 行程庫中...</span>
         </div>
     `;
@@ -224,7 +224,7 @@ export async function renderDashboard() {
         if (files.length === 0) {
             container.innerHTML = privateNoticeHtml() + `
                 <div class="border border-slate-200 rounded-2xl p-8 text-center bg-white col-span-full">
-                    <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3 text-lg">
+                    <div class="w-12 h-12 rounded-full icon-brand-soft flex items-center justify-center mx-auto mb-3 text-lg">
                         <i class="fa-solid fa-folder-open"></i>
                     </div>
                     <p class="text-xs text-slate-500 max-w-md mx-auto">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
@@ -248,7 +248,7 @@ export async function renderDashboard() {
             const v = shareView(share);
             const shareBadge = !share.canShare ? '' : `<span class="${SHARE_BADGE_BASE} ${v.badgeClass}"><i class="fa-solid ${v.badgeIcon}"></i>${v.badgeText}</span>`;
             const shareBtn = !share.canShare ? '' : `
-                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${v.tooltip}">
+                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="btn-brand-soft h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${v.tooltip}">
                             <i class="fa-solid ${v.btnIcon}"></i><span>${v.btnText}</span>
                         </button>`;
             const modifiedDate = new Date(file.modifiedTime).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -259,9 +259,9 @@ export async function renderDashboard() {
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <input type="checkbox" class="dashboard-checkbox rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer shrink-0" ${voyaSafe.actionAttrs('select-item', { fileId: file.id })}>
+                                <input type="checkbox" class="dashboard-checkbox rounded border-slate-300 check-brand w-4 h-4 cursor-pointer shrink-0" ${voyaSafe.actionAttrs('select-item', { fileId: file.id })}>
                                 <h3 class="font-bold text-slate-800 text-base truncate" title="${displayName}">
-                                    <a href="${esc(shareUrl)}" class="hover:text-blue-600 transition-colors cursor-pointer">${displayName}</a>
+                                    <a href="${esc(shareUrl)}" class="hover-brand transition-colors cursor-pointer">${displayName}</a>
                                 </h3>
                             </div>
                         </div>
@@ -273,7 +273,7 @@ export async function renderDashboard() {
                     </div>
 
                     <div class="flex items-center justify-between pt-3 border-t border-slate-100 gap-1.5 flex-wrap">
-                        <a href="${esc(shareUrl)}" class="flex-grow bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200/80 text-xs font-extrabold px-2.5 py-2 rounded-xl text-center transition-all flex items-center justify-center gap-1.5 shadow-sm h-8">
+                        <a href="${esc(shareUrl)}" class="flex-grow btn-brand-soft text-xs font-extrabold px-2.5 py-2 rounded-xl text-center transition-all flex items-center justify-center gap-1.5 shadow-sm h-8">
                             <i class="fa-solid fa-folder-open text-xs"></i>
                             <span>開啟行程</span>
                         </a>

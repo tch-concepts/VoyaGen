@@ -50,7 +50,7 @@ function buildRow(icon) {
     for (const el of [...buttons, hidden, custom]) el.closest = (sel) => (sel === '.note-row' ? row : (sel === '[data-action]' ? el : null));
     return { html, row, buttons, hidden, custom };
 }
-const selected = (r) => r.buttons.filter(b => b.classes.has('bg-indigo-100')).map(b => b.attrs['data-icon']);
+const selected = (r) => r.buttons.filter(b => b.classes.has('seg-theme-on')).map(b => b.attrs['data-icon']);
 const fire = (type, target) => { for (const fn of listeners[type] || []) fn({ target }); };
 
 console.log('測試備註圖示選擇...\n');
