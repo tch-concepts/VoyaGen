@@ -74,7 +74,7 @@
 
         <!-- View 1: Dashboard (我的行程庫) -->
         <div id="view-dashboard" class="app-view max-w-5xl mx-auto px-4 py-8">
-            <div class="flex items-center justify-between mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-8">
                 <div>
                     <h2 class="text-2xl font-black text-slate-900 tracking-tight">我的行程庫</h2>
                     <p class="text-sm text-slate-500 mt-1">管理您儲存在 Google Drive 中的專屬行程</p>
@@ -82,33 +82,33 @@
                 <div class="flex items-center gap-2">
                     <!-- 隱藏的檔案選擇器 -->
                     <input type="file" id="local-file-input" accept=".yaml,.yml,.json" multiple class="hidden" data-action="import-files">
-                    <button id="dashboard-import-btn" data-action="open-import-modal" class="hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
+                    <button id="dashboard-import-btn" data-action="open-import-modal" class="hidden whitespace-nowrap bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 text-sm shadow-sm">
                         <i class="fa-solid fa-file-import text-brand"></i> 匯入
                     </button>
-                    <button id="dashboard-create-btn" data-action="open-create-modal" class="hidden btn-brand font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
+                    <button id="dashboard-create-btn" data-action="open-create-modal" class="hidden whitespace-nowrap btn-brand font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 text-sm">
                         <i class="fa-solid fa-plus"></i> 新增行程
                     </button>
                 </div>
             </div>
 
             <!-- 批次操作工具列 (常態顯示，預設禁用按鈕) -->
-            <div id="dashboard-batch-bar" class="mb-4 p-3 bg-slate-100/90 border border-slate-200 rounded-xl flex items-center justify-between text-sm transition-all">
-                <div class="flex items-center gap-3">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-slate-700">
+            <div id="dashboard-batch-bar" class="mb-4 p-3 bg-slate-100/90 border border-slate-200 rounded-xl flex flex-wrap items-center justify-between gap-2 text-sm transition-all">
+                <div class="flex flex-wrap items-center gap-2 md:gap-3">
+                    <label class="inline-flex items-center gap-1.5 min-h-11 md:min-h-0 whitespace-nowrap cursor-pointer font-bold text-slate-700">
                         <input type="checkbox" id="select-all-checkbox" data-action="select-all" class="rounded border-slate-300 text-slate-800 focus:ring-slate-700">
                         <span>全選 / 反選</span>
                     </label>
-                    <span id="selected-count-label" class="text-xs text-slate-500 font-bold bg-white px-2.5 py-0.5 rounded-full border border-slate-200">請勾選行程進行批次操作</span>
+                    <span id="selected-count-label" class="whitespace-nowrap text-xs text-slate-500 font-bold bg-white px-2.5 py-0.5 rounded-full border border-slate-200">請勾選行程進行批次操作</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <button id="batch-download-btn" data-action="batch-download" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
-                        <i class="fa-solid fa-file-code"></i> 下載所選 YAML
+                <div class="flex w-full md:w-auto items-center gap-2">
+                    <button id="batch-download-btn" aria-label="下載所選 YAML" data-action="batch-download" class="bg-emerald-600 hover:bg-emerald-700 text-white flex-1 md:flex-none justify-center min-h-11 md:min-h-0 text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
+                        <i class="fa-solid fa-file-code"></i> <span class="hidden md:inline">下載所選 YAML</span>
                     </button>
-                    <button id="batch-export-btn" data-action="batch-export" class="btn-brand text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
-                        <i class="fa-solid fa-file-pdf"></i> 匯出所選 PDF
+                    <button id="batch-export-btn" aria-label="匯出所選 PDF" data-action="batch-export" class="btn-brand flex-1 md:flex-none justify-center min-h-11 md:min-h-0 text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
+                        <i class="fa-solid fa-file-pdf"></i> <span class="hidden md:inline">匯出所選 PDF</span>
                     </button>
-                    <button id="batch-delete-btn" data-action="batch-delete" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
-                        <i class="fa-solid fa-trash-can"></i> 刪除所選行程
+                    <button id="batch-delete-btn" aria-label="刪除所選行程" data-action="batch-delete" class="bg-rose-600 hover:bg-rose-700 text-white flex-1 md:flex-none justify-center min-h-11 md:min-h-0 text-xs font-bold px-3.5 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-sm opacity-50 pointer-events-none cursor-not-allowed" disabled>
+                        <i class="fa-solid fa-trash-can"></i> <span class="hidden md:inline">刪除所選行程</span>
                     </button>
                 </div>
             </div>
@@ -272,11 +272,9 @@
                     <!-- 工具列：在當天內容那一欄的最上方，寬度同行程項目那欄；捲動時固定在導覽列下方 (下載、匯出、分享、複製、顯示交通、編輯開關，編輯模式多出復原、重做、新增項目與存檔狀態) -->
                     <div id="viewer-bar" class="print:hidden sticky top-16 z-40 mb-4 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-1.5 md:px-4 py-2 flex items-center flex-wrap gap-x-1 md:gap-x-4 gap-y-2">
-                            <label class="tip-mobile-only inline-flex items-center min-h-11 md:min-h-0 cursor-pointer" data-tooltip="顯示交通">
-                                <input type="checkbox" id="transfer-toggle" class="sr-only peer">
-                                <div class="toggle-slider relative w-11 h-6 bg-slate-200 rounded-full peer peer-disabled:opacity-50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
-                                <span class="sr-only md:not-sr-only md:ms-3 text-sm font-medium text-slate-600 select-none peer-disabled:opacity-50">顯示交通</span>
-                            </label>
+                            <button type="button" id="transfer-toggle" aria-pressed="false" class="tap-area w-8 h-8 rounded-xl border transition-all flex items-center justify-center text-xs shadow-sm bg-white text-slate-400 border-slate-200 opacity-70" data-tooltip="顯示交通" aria-label="顯示交通">
+                                <i class="fa-solid fa-route"></i>
+                            </button>
 
                             <!-- 編輯開關 (只有可寫的行程才顯示；樣式同「顯示交通」開關) -->
                             <label id="btn-toggle-edit-mode" class="hidden inline-flex items-center min-h-11 md:min-h-0 cursor-pointer" data-tooltip="進入編輯模式">

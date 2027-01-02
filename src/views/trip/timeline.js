@@ -235,31 +235,46 @@ export function switchDay(dayNum) {
     syncTransferToggle();
 }
 
-// 「顯示交通」開關：編輯模式強制開啟並停用；離開後回到原本的偏好 (localStorage 或 HTML 預設)
+// 「顯示交通」圖示鈕：編輯模式強制按下並停用；離開後回到原本的偏好 (localStorage，預設隱藏)
 export function syncTransferToggle() {
     const toggleEl = document.getElementById('transfer-toggle');
     if (toggleEl) {
         const forced = voyaEditor.isEditMode();
         const saved = localStorage.getItem('showTransfers');
         toggleEl.disabled = forced;
-        toggleEl.checked = forced ? true : (saved !== null ? saved === 'true' : toggleEl.defaultChecked);
+        toggleEl.setAttribute('aria-disabled', String(forced));
+        applyTransferToggle(forced ? true : saved === 'true');
+    } else {
+        applyTransferVisibility(true);
     }
-    toggleTransfers();
 }
 
-// 切換交通隱藏與顯示
-export function toggleTransfers() {
-    const toggleElement = document.getElementById('transfer-toggle');
-    if (!toggleElement) return;
+// 更新按鈕外觀、提示與 aria，並套用到時間軸
+function applyTransferToggle(on) {
+    const el = document.getElementById('transfer-toggle');
+    const label = on ? '隱藏交通' : '顯示交通';
+    el.setAttribute('aria-pressed', String(on));
+    el.setAttribute('aria-label', label);
+    el.setAttribute('data-tooltip', label);
+    el.classList.toggle('btn-theme', on);
+    for (const c of ['bg-white', 'text-slate-400', 'border-slate-200', 'opacity-70']) el.classList.toggle(c, !on);
+    el.classList.toggle('border-transparent', on);
+    if (!voyaEditor.isEditMode()) localStorage.setItem('showTransfers', on);
+    applyTransferVisibility(on);
+}
 
-    const isChecked = toggleElement.checked;
-    if (!voyaEditor.isEditMode()) localStorage.setItem('showTransfers', isChecked);
-
+function applyTransferVisibility(on) {
     document.querySelectorAll('.timeline-item-transfer').forEach(el => {
-        el.classList.toggle('hidden', !isChecked);
+        el.classList.toggle('hidden', !on);
     });
 }
 
+// 點擊切換交通隱藏與顯示
+export function toggleTransfers() {
+    const el = document.getElementById('transfer-toggle');
+    if (!el || el.disabled) return;
+    applyTransferToggle(el.getAttribute('aria-pressed') !== 'true');
+}
 // 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)，以及點卡片開編輯視窗
 // BEGIN actions
 bindActions(document, {

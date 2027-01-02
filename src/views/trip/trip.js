@@ -566,7 +566,7 @@ export async function init(forceReload = false) {
         // 3. 綁定開關事件與工具欄
         const toggleEl = document.getElementById('transfer-toggle');
         if (toggleEl) {
-            toggleEl.addEventListener('change', toggleTransfers);
+            toggleEl.addEventListener('click', toggleTransfers);
         }
 
         const btnPdfToolbar = document.getElementById('btn-export-pdf-toolbar');

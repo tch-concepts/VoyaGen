@@ -125,6 +125,13 @@ test('頂部工具列：只留顯示交通、編輯開關、復原、重做、�
     assert.ok(!/<(h1|p|span)[^>]*data-action="edit-header"[^>]*>[^<]*<button/.test(hero));
 });
 
+test('顯示交通：fa-route 圖示鈕 (不是拉桿)，只有圖示，aria-pressed 與 aria-label 預設為隱藏狀態', () => {
+    const btn = tagOf('transfer-toggle');
+    assert.ok(btn.startsWith('<button') && btn.includes('aria-pressed="false"') && btn.includes('aria-label="顯示交通"') && btn.includes('data-tooltip="顯示交通"') && btn.includes('tap-area w-8 h-8'));
+    assert.ok(/id="transfer-toggle"[^>]*>\s*<i class="fa-solid fa-route"><\/i>\s*<\/button>/.test(html));
+    const tl = fs.readFileSync(new URL('../src/views/trip/timeline.js', import.meta.url), 'utf8');
+    assert.ok(tl.includes("on ? '隱藏交通' : '顯示交通'") && tl.includes("'aria-pressed'") && tl.includes("'aria-disabled'"));
+});
 test('編輯開關：左右滑動開關 (同「顯示交通」的樣式)，文字「編輯」，提示「進入編輯模式」，事件用 data-action', () => {
     const label = tagOf('btn-toggle-edit-mode');
     assert.ok(label.includes('data-tooltip="進入編輯模式"') && label.includes('hidden'));
