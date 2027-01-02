@@ -92,6 +92,7 @@ for (const k of keys) {
         min(k, '#ffffff', p.btn_gradient_to, 'btn-theme to');
         min(k, p.primary_mid, mix(p.accent_primary, 0.14), 'seg-theme-on');
         min(k, p.subtitle_text, '#0f172a', 'toast-info-theme');
+        min(k, p.subtitle_text, '#0f172a', 'text-theme-on-dark (視窗標題列 bg-slate-900)');
     });
 }
 check('品牌共用類別對比 >= 4.5', () => {
@@ -102,6 +103,7 @@ check('品牌共用類別對比 >= 4.5', () => {
         return m[1];
     };
     min('text-brand', get('.text-brand', 'color'), '#ffffff', 'text-brand');
+    min('text-brand-on-dark', get('.text-brand-on-dark', 'color'), '#0f172a', 'text-brand-on-dark');
     min('btn-brand-soft', get('.btn-brand-soft', 'color'), get('.btn-brand-soft', 'background-color'), 'btn-brand-soft');
     min('btn-brand-soft:hover', get('.btn-brand-soft', 'color'), get('.btn-brand-soft:hover', 'background-color'), 'btn-brand-soft hover');
     min('notice-brand-soft', get('.notice-brand-soft', 'color'), get('.notice-brand-soft', 'background-color'), 'notice-brand-soft');

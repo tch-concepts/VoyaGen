@@ -647,6 +647,8 @@ details summary::-webkit-details-marker { display: none; }
 .notice-brand-text { color: #3730a3; }
 /* 跟主題的共用類別 (行程頁內：項目、當天、行程資訊視窗與工具列)，全部用主題變數 */
 .text-theme { color: var(--color-accent-primary); }
+/* 視窗深色標題列上的圖示 (深底用淺色) */
+.text-theme-on-dark { color: var(--color-subtitle-text); }
 .link-theme { color: var(--color-accent-primary); }
 .link-theme:hover { color: var(--color-primary-mid); }
 .input-theme:focus { outline: none; box-shadow: 0 0 0 2px var(--color-accent-primary); }
@@ -659,6 +661,7 @@ details summary::-webkit-details-marker { display: none; }
 
 /* 品牌色共用類別 (不跟行程主題的畫面：行程庫、新增與匯入視窗、帳號選單、關於頁)，色值只用曜石黑與藍紫 */
 .text-brand { color: #4f46e5; }
+.text-brand-on-dark { color: #a5b4fc; }
 .link-brand { color: #4f46e5; }
 .link-brand:hover, .hover-brand:hover { color: #3730a3; }
 .input-brand:focus { outline: none; box-shadow: 0 0 0 2px #4f46e5; }
