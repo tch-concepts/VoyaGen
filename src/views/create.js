@@ -43,8 +43,8 @@ function fillThemeOptions(select, selectedKey) {
     for (const key of Object.keys(THEME_PALETTES)) {
         const opt = document.createElement('option');
         opt.value = key;
-        opt.textContent = `■ ${THEME_LABELS[key]}`;
-        opt.style.color = THEME_SWATCH[key];
+        opt.textContent = THEME_LABELS[key];
+        opt.style.color = THEME_PALETTES[key].accent_primary;
         select.appendChild(opt);
     }
     select.value = selectedKey;
