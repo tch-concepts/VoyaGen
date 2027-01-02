@@ -696,3 +696,15 @@ details summary::-webkit-details-marker { display: none; }
 @media (max-width: 767px) {
     .card-menu [data-tooltip]::before, .card-menu [data-tooltip]::after { display: none; }
 }
+
+/* 工具列圖示鈕 (交通、復原、重做、新增項目)：24px 圓形，與編輯開關同高；存檔狀態同高 */
+/* 手機的 tap-area 用 ::after 放大點擊範圍，與提示的 ::after 撞在一起，會出現沒有字的黑框：
+   手機寬度且有滑鼠時，把 ::after 還原成提示；沒有滑鼠的裝置 (hover: none) 不顯示提示，::after 只當點擊範圍 */
+@media (max-width: 767px) and (hover: hover) {
+    #viewer-bar .tap-area[data-tooltip]::after { content: attr(data-tooltip); left: 50%; top: calc(100% + 7px); width: auto; height: auto; transform: translateX(-50%) translateY(4px); }
+    #viewer-bar .tap-area[data-tooltip]:hover::after { transform: translateX(-50%) translateY(0); }
+}
+@media (hover: none) {
+    #viewer-bar [data-tooltip]::before { display: none; }
+    #viewer-bar [data-tooltip]::after { background: none; border: 0; box-shadow: none; padding: 0; opacity: 1; pointer-events: auto; backdrop-filter: none; -webkit-backdrop-filter: none; transition: none; }
+}

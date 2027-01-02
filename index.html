@@ -33,11 +33,11 @@
             <!-- Navigation Links -->
             <div class="flex items-center gap-2 md:gap-3 text-sm font-medium">
                 <button data-action="navigate" data-target="dashboard" data-route="dashboard" class="nav-link min-w-11 min-h-11 justify-center md:min-w-0 md:min-h-0 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
-                    <i class="fa-solid fa-compass"></i>
+                    <i class="fa-solid fa-compass text-lg sm:text-base"></i>
                     <span class="hidden sm:inline">我的行程庫</span>
                 </button>
                 <button data-action="navigate" data-target="about" data-route="about" class="nav-link min-w-11 min-h-11 justify-center md:min-w-0 md:min-h-0 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-info"></i>
+                    <i class="fa-solid fa-circle-info text-lg sm:text-base"></i>
                     <span class="hidden sm:inline">關於本程式</span>
                 </button>
                 <div class="relative">
@@ -272,7 +272,7 @@
                     <!-- 工具列：在當天內容那一欄的最上方，寬度同行程項目那欄；捲動時固定在導覽列下方 (下載、匯出、分享、複製、顯示交通、編輯開關，編輯模式多出復原、重做、新增項目與存檔狀態) -->
                     <div id="viewer-bar" class="print:hidden sticky top-16 z-40 mb-4 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-1.5 md:px-4 py-2 flex items-center flex-wrap gap-x-1 md:gap-x-4 gap-y-2">
-                            <button type="button" id="transfer-toggle" aria-pressed="false" class="tap-area w-8 h-8 rounded-xl border transition-all flex items-center justify-center text-xs shadow-sm bg-white text-slate-400 border-slate-200 opacity-70" data-tooltip="顯示交通" aria-label="顯示交通">
+                            <button type="button" id="transfer-toggle" aria-pressed="false" class="tap-area w-6 h-6 rounded-full border transition-all flex items-center justify-center text-[11px] leading-none shadow-sm bg-white text-slate-400 border-slate-200 opacity-70" data-tooltip="顯示交通" aria-label="顯示交通">
                                 <i class="fa-solid fa-route"></i>
                             </button>
 
@@ -285,16 +285,16 @@
 
                             <!-- 編輯模式才顯示：復原、重做、新增項目、存檔狀態 -->
                             <div class="contents">
-                                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
+                                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-6 h-6 rounded-full transition-all flex items-center justify-center text-[11px] leading-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
-                                <button id="btn-redo-toolbar" data-action="redo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="重做 (Redo)">
+                                <button id="btn-redo-toolbar" data-action="redo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-6 h-6 rounded-full transition-all flex items-center justify-center text-[11px] leading-none shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="重做 (Redo)">
                                     <i class="fa-solid fa-rotate-right"></i>
                                 </button>
-                                <button id="btn-add-item-toolbar" data-action="add-item-current-day" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="新增項目" aria-label="新增項目">
+                                <button id="btn-add-item-toolbar" data-action="add-item-current-day" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 tap-area w-6 h-6 rounded-full transition-all flex items-center justify-center text-[11px] leading-none shadow-sm" data-tooltip="新增項目" aria-label="新增項目">
                                     <i class="fa-solid fa-plus"></i>
                                 </button>
-                                <button type="button" id="save-status" data-action="retry-save" disabled class="tip-mobile-only tap-area hidden min-w-8 h-8 text-xs font-bold rounded-lg px-1.5 md:px-2 transition-colors flex items-center justify-center"></button>
+                                <button type="button" id="save-status" data-action="retry-save" disabled class="tip-mobile-only tap-area hidden min-w-6 h-6 text-xs font-bold rounded-lg px-1.5 md:px-2 transition-colors flex items-center justify-center"></button>
                             </div>
                         </div>
                     </div>
