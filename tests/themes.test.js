@@ -100,6 +100,14 @@ check('色塊代表色：六個主題各不相同', () => {
     const vals = keys.map(k => THEME_SWATCH[k]);
     assert.strictEqual(new Set(vals).size, keys.length);
 });
+check('標題區動作鈕 (.btn-hero-action)：白色疊 28% (hover) 在 banner 中段色上，白圖示對比 >= 3', () => {
+    const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    assert.ok(/\.btn-hero-action:hover\s*\{[^}]*rgba\(255, 255, 255, 0\.28\)/.test(css));
+    for (const k of keys) {
+        const r = ratio('#ffffff', mix('#ffffff', 0.28, THEME_PALETTES[k].hero_gradient_via));
+        assert.ok(r >= 3, `${k} ${r.toFixed(2)}`);
+    }
+});
 check('視窗橫條 .modal-header-theme 使用 --color-primary-mid', () => {
     const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
     assert.ok(/\.modal-header-theme\s*\{[^}]*var\(--color-primary-mid\)/.test(css));

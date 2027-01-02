@@ -682,16 +682,12 @@ details summary::-webkit-details-marker { display: none; }
     .tap-area::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
     .timeline-item, .timeline-item-transfer, .timeline-item-theme, .timeline-item-rose, .timeline-item-emerald,
     .timeline-item-sky, .timeline-item-indigo, .timeline-item-amber { padding-left: 1.5rem; }
-    /* 編輯模式：復原、重做、新增、存檔狀態固定在畫面底部一列；按鈕都藏起來時整列不顯示 */
-    .edit-actions { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; justify-content: center; gap: 0.5rem;
-        padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96);
-        border-top: 1px solid #e2e8f0; box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.08); }
-    .edit-actions:not(:has(> :not(.hidden))) { display: none; }
-    /* 底部那一列不蓋住頁面最下面的內容；提示訊息也往上移 */
-    body:has(.edit-actions > :not(.hidden)) { padding-bottom: 5rem; }
-    body:has(.edit-actions > :not(.hidden)) #toast-container { bottom: 5rem; }
 }
 
-/* 標題區右上角的動作鈕：提示往下彈 (上方被標題區裁切) */
+/* 標題區的動作鈕 (複製到雲端、下載 YAML、匯出 PDF、分享)：白色半透明底，跟著標題區主題色；提示往下彈 (上方被標題區裁切) */
+.btn-hero-action { background-color: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; }
+.btn-hero-action:hover { background-color: rgba(255, 255, 255, 0.28); }
+/* 手機上只顯示圖示的控制項：提示文字只在手機出現 (電腦版已顯示文字) */
+@media (min-width: 768px) { .tip-mobile-only::before, .tip-mobile-only::after { display: none; } }
 #trip-actions [data-tooltip]::before { bottom: auto; top: 100%; border-color: transparent transparent rgba(15, 23, 42, 0.92) transparent; }
 #trip-actions [data-tooltip]::after { bottom: auto; top: calc(100% + 7px); }

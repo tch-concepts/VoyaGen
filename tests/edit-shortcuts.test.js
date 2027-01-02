@@ -115,12 +115,13 @@ test('頂部工具列：只留顯示交通、編輯開關、復原、重做、�
     const ids = ['btn-download-yaml-toolbar', 'btn-export-pdf-toolbar', 'btn-share-toolbar', 'btn-copy-to-drive-toolbar'];
     for (const id of ids) assert.ok(!bar.includes(`id="${id}"`), `${id} 不在工具列`);
     assert.ok(!/ (onclick|onchange)=/.test(bar));
-    // 標題區：四顆都在 #trip-actions 裡，列印隱藏，手機 44px、電腦 32px，不放在會開行程資訊視窗的元素 (edit-header) 裡面
+    // 標題區：四顆都在 #trip-actions 裡，列印隱藏，外觀 32px (手機點擊範圍由 tap-area 擴到 44px)，不放在會開行程資訊視窗的元素 (edit-header) 裡面
     const hero = html.slice(html.indexOf('id="hero-section"'), html.indexOf('</header>'));
     const actions = hero.slice(hero.indexOf('id="trip-actions"'));
     assert.ok(/id="trip-actions" class="[^"]*print:hidden/.test(hero), 'trip-actions print:hidden');
     for (const id of ids) assert.ok(actions.includes(`id="${id}"`), `${id} 在標題區`);
-    assert.ok((actions.match(/w-11 h-11 md:w-8 md:h-8/g) || []).length === 4);
+    assert.ok((actions.match(/btn-hero-action tap-area w-8 h-8/g) || []).length === 4);
+    for (const icon of ['fa-cloud-arrow-up', 'fa-download']) assert.ok(actions.includes(icon), icon);
     assert.ok(!/<(h1|p|span)[^>]*data-action="edit-header"[^>]*>[^<]*<button/.test(hero));
 });
 
