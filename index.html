@@ -31,17 +31,17 @@
             </a>
 
             <!-- Navigation Links -->
-            <div class="flex items-center gap-1 md:gap-3 text-sm font-medium">
-                <button data-action="navigate" data-target="dashboard" data-route="dashboard" class="nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
+            <div class="flex items-center gap-2 md:gap-3 text-sm font-medium">
+                <button data-action="navigate" data-target="dashboard" data-route="dashboard" class="nav-link min-w-11 min-h-11 justify-center md:min-w-0 md:min-h-0 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
                     <i class="fa-solid fa-compass"></i>
                     <span class="hidden sm:inline">我的行程庫</span>
                 </button>
-                <button data-action="navigate" data-target="about" data-route="about" class="nav-link px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
+                <button data-action="navigate" data-target="about" data-route="about" class="nav-link min-w-11 min-h-11 justify-center md:min-w-0 md:min-h-0 px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 transition-colors flex items-center gap-1.5">
                     <i class="fa-solid fa-circle-info"></i>
                     <span class="hidden sm:inline">關於本程式</span>
                 </button>
                 <div class="relative">
-                    <button id="user-menu-btn" data-action="user-menu-toggle" class="w-9 h-9 rounded-full bg-slate-100/90 hover:bg-slate-200/90 text-slate-700 font-semibold transition-all flex items-center justify-center border border-slate-200/80 shadow-sm text-sm" title="使用者選單">
+                    <button id="user-menu-btn" data-action="user-menu-toggle" class="w-11 h-11 md:w-9 md:h-9 rounded-full bg-slate-100/90 hover:bg-slate-200/90 text-slate-700 font-semibold transition-all flex items-center justify-center border border-slate-200/80 shadow-sm text-sm" title="使用者選單">
                         <span id="nav-user-icon" class="flex items-center justify-center">
                             <svg class="w-4 h-4 inline-block" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                         </span>
@@ -114,7 +114,7 @@
             </div>
 
             <div id="dashboard-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="border-2 border-dashed border-slate-200 rounded-3xl p-8 md:p-10 text-center bg-white/50 col-span-full">
+                <div class="border-2 border-dashed border-slate-200 rounded-3xl p-5 md:p-10 text-center bg-white/50 col-span-full">
                     <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-4 text-xl">
                         <i class="fa-solid fa-cloud-arrow-up"></i>
                     </div>
@@ -127,14 +127,14 @@
         <div id="view-about" class="app-view max-w-5xl mx-auto px-4 py-12 hidden">
             <div class="max-w-2xl mx-auto space-y-8">
                 <!-- 關於本程式資訊卡片 (永遠顯示) -->
-                <div class="bg-white rounded-3xl border border-slate-100 shadow-xl p-8 md:p-10 space-y-6">
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-xl p-5 md:p-10 space-y-6">
                     <div class="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left border-b border-slate-100 pb-6">
                         <div class="w-16 h-16 rounded-2xl brand-logo-icon flex items-center justify-center text-white text-3xl shadow-lg">
                             <i class="fa-solid fa-paper-plane"></i>
                         </div>
                         <div>
                             <h2 class="text-3xl font-black text-slate-900 tracking-tight">VoyaGen</h2>
-                            <p class="text-sm text-brand font-bold tracking-wider mt-0.5">開源、完全無伺服器的旅遊規劃工具</p>
+                            <p class="text-sm text-brand font-bold tracking-wider mt-0.5 text-balance">開源、完全無伺服器的旅遊規劃工具</p>
                         </div>
                     </div>
 
@@ -163,7 +163,7 @@
                             </h4>
                             <p class="text-xs text-slate-500">
                                 本專案由開發者 <strong>T.C.</strong> 設計與維護，專案代碼完全公開於 GitHub。如果您在使用過程中遇到任何疑問，或需要進行 Google OAuth 同意畫面審核諮詢，歡迎聯絡我們：
-                                <a href="mailto:tch-concepts@googlegroups.com" class="link-brand font-bold block mt-1">
+                                <a href="mailto:tch-concepts@googlegroups.com" class="link-brand font-bold block mt-1 break-all">
                                     <i class="fa-regular fa-envelope"></i> tch-concepts@googlegroups.com
                                 </a>
                             </p>
@@ -172,12 +172,12 @@
                 </div>
 
                 <!-- 尚未登入狀態卡片 (動態控制) -->
-                <div id="login-card-not-auth" class="bg-white rounded-3xl border border-slate-100 shadow-xl p-8 text-center space-y-6">
+                <div id="login-card-not-auth" class="bg-white rounded-3xl border border-slate-100 shadow-xl p-5 md:p-8 text-center space-y-6">
                     <div data-login-block></div>
                 </div>
 
                 <!-- 已登入狀態卡片 (動態控制) -->
-                <div id="login-card-auth" class="bg-white rounded-3xl border border-slate-100 shadow-xl p-8 text-center space-y-6 hidden">
+                <div id="login-card-auth" class="bg-white rounded-3xl border border-slate-100 shadow-xl p-5 md:p-8 text-center space-y-6 hidden">
                     <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-3xl shadow-inner">
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
@@ -197,11 +197,11 @@
                 </div>
 
                 <div class="mt-6 flex items-center justify-center gap-3 text-xs text-slate-400 font-medium">
-                    <a href="privacy.html" class="hover:text-slate-600 transition-colors">隱私權政策</a>
+                    <a href="privacy.html" class="tap-area hover:text-slate-600 transition-colors">隱私權政策</a>
                     <span>•</span>
-                    <a href="terms.html" class="hover:text-slate-600 transition-colors">服務條款</a>
+                    <a href="terms.html" class="tap-area hover:text-slate-600 transition-colors">服務條款</a>
                     <span>•</span>
-                    <a href="mailto:tch-concepts@googlegroups.com" class="hover:text-slate-600 transition-colors flex items-center gap-1">
+                    <a href="mailto:tch-concepts@googlegroups.com" class="tap-area hover:text-slate-600 transition-colors flex items-center gap-1">
                         <i class="fa-regular fa-envelope text-[10px]"></i>
                         <span>聯絡我們</span>
                     </a>
@@ -217,7 +217,7 @@
                 <div class="absolute top-10 right-20 w-4 h-4 bg-white/30 rounded-full blur-sm"></div>
                 <div class="absolute bottom-8 left-1/4 w-2 h-2 bg-white/20 rounded-full blur-sm"></div>
 
-                <div class="max-w-5xl mx-auto px-4 py-10 relative z-10 text-center md:text-left">
+                <div class="max-w-5xl mx-auto px-4 py-6 md:py-10 relative z-10 text-center md:text-left">
                     <p id="trip-subtitle" data-action="edit-header" class="font-bold tracking-widest text-sm md:text-base mb-2">✦ 旅遊行程 ✦</p>
                     <h1 id="trip-title" data-action="edit-header" class="text-3xl md:text-5xl font-black mb-4 tracking-wide leading-tight">加載中...</h1>
                     <div class="flex flex-col md:flex-row items-center justify-center md:justify-between gap-3 mt-4">
@@ -235,27 +235,28 @@
             <main class="max-w-5xl mx-auto px-4 py-8">
                 <div class="flex flex-col md:flex-row gap-6">
                     <!-- Day Selector Sidebar -->
-                    <div class="md:w-1/4">
+                    <div class="md:w-1/4 relative">
                         <div id="day-sidebar" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-2 md:sticky md:top-20 flex md:flex-col overflow-x-auto hide-scrollbar gap-1">
                             <div class="py-4 text-center text-slate-400 w-full">
                                 <i class="fa-solid fa-circle-notch fa-spin"></i>
                             </div>
                         </div>
+                        <div id="day-sidebar-fade" class="hidden md:hidden pointer-events-none absolute top-0 bottom-0 right-0 w-10 rounded-r-2xl bg-gradient-to-l from-white to-transparent"></div>
                     </div>
 
                     <!-- Timeline Content Box -->
                     <div class="md:w-3/4 min-w-0">
                     <!-- 工具列：在當天內容那一欄的最上方，寬度同行程項目那欄；捲動時固定在導覽列下方 (下載、匯出、分享、複製、顯示交通、編輯開關，編輯模式多出復原、重做、新增項目與存檔狀態) -->
-                    <div id="viewer-bar" class="print:hidden sticky top-16 z-40 mb-4 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
+                    <div id="viewer-bar" class="print:hidden md:sticky md:top-16 z-40 mb-4 bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm">
                         <div class="px-4 py-2 flex items-center flex-wrap gap-x-4 gap-y-2">
-                            <label class="inline-flex items-center cursor-pointer">
+                            <label class="inline-flex items-center min-h-11 md:min-h-0 cursor-pointer">
                                 <input type="checkbox" id="transfer-toggle" class="sr-only peer">
                                 <div class="toggle-slider relative w-11 h-6 bg-slate-200 rounded-full peer peer-disabled:opacity-50 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                                 <span class="ms-3 text-sm font-medium text-slate-600 select-none peer-disabled:opacity-50">顯示交通</span>
                             </label>
 
                             <!-- 編輯開關 (只有可寫的行程才顯示；樣式同「顯示交通」開關) -->
-                            <label id="btn-toggle-edit-mode" class="hidden inline-flex items-center cursor-pointer" data-tooltip="進入編輯模式">
+                            <label id="btn-toggle-edit-mode" class="hidden inline-flex items-center min-h-11 md:min-h-0 cursor-pointer" data-tooltip="進入編輯模式">
                                 <input type="checkbox" id="edit-mode-toggle" data-action="toggle-edit-mode" class="sr-only peer">
                                 <div class="toggle-slider relative w-11 h-6 bg-slate-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                                 <span class="ms-3 text-sm font-medium text-slate-600 select-none">編輯</span>
@@ -263,37 +264,37 @@
 
                             <!-- 編輯模式才顯示：復原、重做、新增項目、存檔狀態 -->
                             <div class="flex items-center gap-1.5">
-                                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
+                                <button id="btn-undo-toolbar" data-action="undo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="復原 (Undo)">
                                     <i class="fa-solid fa-rotate-left"></i>
                                 </button>
-                                <button id="btn-redo-toolbar" data-action="redo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="重做 (Redo)">
+                                <button id="btn-redo-toolbar" data-action="redo" disabled class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm disabled:opacity-40 disabled:cursor-not-allowed" data-tooltip="重做 (Redo)">
                                     <i class="fa-solid fa-rotate-right"></i>
                                 </button>
-                                <button id="btn-add-item-toolbar" data-action="add-item-current-day" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="新增項目" aria-label="新增項目">
+                                <button id="btn-add-item-toolbar" data-action="add-item-current-day" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="新增項目" aria-label="新增項目">
                                     <i class="fa-solid fa-plus"></i>
                                 </button>
                                 <button type="button" id="save-status" data-action="retry-save" disabled class="hidden text-xs font-bold rounded-lg px-2 py-1 transition-colors"></button>
                             </div>
 
                             <!-- 工具列動作組 (純 ICON 按鈕 + 毛玻璃浮動提示 + 統一尺寸 w-8 h-8) -->
-                            <div class="flex items-center gap-1.5 ml-auto">
+                            <div class="flex items-center gap-2 md:gap-1.5 ml-auto">
                                 <!-- 複製到我的雲端硬碟按鈕 (非擁有者/他人連結時顯示) -->
-                                <button id="btn-copy-to-drive-toolbar" data-action="copy-to-drive" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="複製到我的雲端硬碟">
+                                <button id="btn-copy-to-drive-toolbar" data-action="copy-to-drive" class="hidden bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200/80 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="複製到我的雲端硬碟">
                                     <i class="fa-solid fa-copy"></i>
                                 </button>
 
                                 <!-- 下載 YAML 行程 -->
-                                <button id="btn-download-yaml-toolbar" data-action="download-yaml" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="下載 YAML">
+                                <button id="btn-download-yaml-toolbar" data-action="download-yaml" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="下載 YAML">
                                     <i class="fa-solid fa-file-code"></i>
                                 </button>
 
                                 <!-- 匯出 PDF -->
-                                <button id="btn-export-pdf-toolbar" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="匯出 PDF">
+                                <button id="btn-export-pdf-toolbar" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="匯出 PDF">
                                     <i class="fa-solid fa-file-pdf"></i>
                                 </button>
 
                                 <!-- 複製分享網址 -->
-                                <button id="btn-share-toolbar" class="btn-theme-soft w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="分享">
+                                <button id="btn-share-toolbar" class="btn-theme-soft w-11 h-11 md:w-8 md:h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="分享">
                                     <i class="fa-solid fa-share-nodes"></i>
                                 </button>
                             </div>
@@ -315,7 +316,7 @@
     </div>
 
     <!-- Floating Toast Container -->
-    <div id="toast-container" class="fixed bottom-6 right-6 z-[70] flex flex-col gap-2"></div>
+    <div id="toast-container" class="fixed bottom-6 left-4 right-4 md:left-auto md:right-6 z-[70] flex flex-col gap-2"></div>
 
     <!-- Hidden Print Area -->
     <div id="print-all-days-area" class="hidden print:block"></div>

@@ -39,8 +39,8 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     const mapUrl = voyaSafe.safeHttpsUrl(item.map_link);
     if (mapUrl) {
         mapHtml = `
-            <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="ml-1 map-link-${colorTheme || 'theme'}" title="Google Maps導航">
-                <i class="fa-solid fa-location-dot text-[10px]"></i>
+            <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="ml-1 tap-area map-link-${colorTheme || 'theme'}" title="Google Maps導航">
+                <i class="fa-solid fa-location-dot"></i>
             </a>
         `;
     }
@@ -145,7 +145,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
 // 每天內容最下方的換天列：上一天、天數輸入框、下一天 (只有 1 天時不顯示)
 function renderDayNavHtml(dayNum, total) {
     if (!showDayNav(total)) return '';
-    const btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl px-3 h-9 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap';
+    const btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl px-3 h-11 md:h-9 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap';
     const prev = hasPrevDay(dayNum, total)
         ? `<button type="button" ${voyaSafe.actionAttrs('day-nav-step', { delta: -1 })} class="${btnClass}" aria-label="上一天">‹ 上一天</button>`
         : '';
@@ -156,7 +156,7 @@ function renderDayNavHtml(dayNum, total) {
         <div class="mt-8 pt-4 border-t border-slate-100 grid grid-cols-[1fr_auto_1fr] items-center gap-2 print:hidden">
             <div class="justify-self-start">${prev}</div>
             <div class="flex items-center gap-1 text-xs font-bold text-slate-600 whitespace-nowrap">
-                <input type="text" inputmode="numeric" value="${dayNum}" ${voyaSafe.actionAttrs('day-nav-input', { current: dayNum })} class="w-10 h-9 text-center text-xs font-bold border border-slate-200 rounded-xl bg-white" aria-label="輸入天數">
+                <input type="text" inputmode="numeric" value="${dayNum}" ${voyaSafe.actionAttrs('day-nav-input', { current: dayNum })} class="w-11 h-11 md:w-10 md:h-9 text-center text-xs font-bold border border-slate-200 rounded-xl bg-white" aria-label="輸入天數">
                 <span>/ ${total}</span>
             </div>
             <div class="justify-self-end">${next}</div>

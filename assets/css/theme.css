@@ -675,3 +675,11 @@ details summary::-webkit-details-marker { display: none; }
 .notice-brand-soft { background-color: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
 .nav-active-brand { color: #4f46e5; background-color: #eef2ff; }
 .panel-brand-soft { background-color: rgba(238, 242, 255, 0.5); border-color: #c7d2fe; }
+
+/* 手機寬度 (md 以下)：可點元素的點擊範圍至少 44x44，外觀與版面不變 */
+@media (max-width: 767px) {
+    .tap-area { position: relative; }
+    .tap-area::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .timeline-item, .timeline-item-transfer, .timeline-item-theme, .timeline-item-rose, .timeline-item-emerald,
+    .timeline-item-sky, .timeline-item-indigo, .timeline-item-amber { padding-left: 1.5rem; }
+}
