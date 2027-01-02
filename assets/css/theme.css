@@ -658,8 +658,8 @@ details summary::-webkit-details-marker { display: none; }
 /* toast 一般訊息 (深底)：用 hero 深底上的副標字色，六個主題都已驗過對比 */
 .toast-info-theme { color: var(--color-subtitle-text); border-color: color-mix(in srgb, var(--color-subtitle-text) 30%, transparent); }
 /* 拖曳放置提示：項目卡片外圈、天數頁籤底色與框 (選中的頁籤保留原樣) */
-.drop-theme { box-shadow: 0 0 0 2px var(--color-accent-primary); background-color: color-mix(in srgb, var(--color-accent-bg) 30%, transparent); }
-.day-btn:not(.active).drop-tab-theme { background-color: var(--color-accent-bg); border-color: var(--color-accent-primary); }
+.drop-theme { border-radius: 0.5rem; box-shadow: 0 0 0 2px var(--color-accent-primary); background-color: color-mix(in srgb, var(--color-accent-bg) 30%, transparent); }
+.day-btn:not(.active).drop-tab-theme { border-radius: 0.75rem; background-color: var(--color-accent-bg); border-color: var(--color-accent-primary); }
 .hover-soft-theme:hover { background-color: var(--color-accent-bg); border-color: var(--color-accent-light); }
 
 /* 品牌色共用類別 (不跟行程主題的畫面：行程庫、新增與匯入視窗、帳號選單、關於頁)，色值只用曜石黑與藍紫 */
