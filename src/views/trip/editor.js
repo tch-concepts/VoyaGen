@@ -272,13 +272,13 @@ function handleDropOnDay(event, targetDayNumber) {
 function handleItemDragOver(event) {
     event.preventDefault();
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.add('drop-theme');
     }
 }
 
 function handleItemDragLeave(event) {
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.remove('drop-theme');
     }
 }
 
@@ -287,7 +287,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
     event.preventDefault();
     event.stopPropagation();
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.remove('drop-theme');
     }
     if (!draggedItemInfo) return;
 

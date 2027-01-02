@@ -733,7 +733,7 @@ export const voyaRender = {
 };
 
 // 行程頁的按鈕：左側天數頁籤 (data-day)、工具列的複製與下載
-const DAY_TAB_DROP_CLASSES = ['bg-amber-100', 'border-amber-400'];
+const DAY_TAB_DROP_CLASSES = ['drop-tab-theme'];
 // BEGIN actions
 bindActions(document, {
     click: {

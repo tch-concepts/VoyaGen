@@ -3,3 +3,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* 品牌色 (與 assets/css/theme.css 的同名類別同值；這兩頁不載入 theme.css) */
+.text-brand { color: #4f46e5; }
+.link-brand { color: #4f46e5; }
+.link-brand:hover { color: #3730a3; }

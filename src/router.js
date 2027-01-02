@@ -59,9 +59,9 @@ export function navigateTo(routeName) {
     // 若非行程檢視頁，重置主題
     if (targetRoute !== 'viewer') {
         applyTheme({
-            accent_primary: '#0284c7',
-            accent_gradient_from: '#0284c7',
-            accent_gradient_to: '#06b6d4',
+            accent_primary: '#4f46e5',
+            accent_gradient_from: '#4f46e5',
+            accent_gradient_to: '#3730a3',
             banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
             banner_position: 'center',
             banner_overlay: 'rgba(15, 23, 42, 0.45)',
