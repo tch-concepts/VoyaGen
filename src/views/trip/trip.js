@@ -560,6 +560,7 @@ export async function init(forceReload = false) {
                     <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                 </button>
             `).join("");
+            updateDayFade();
         }
 
         // 3. 綁定開關事件與工具欄
@@ -728,6 +729,7 @@ function updateDayFade() {
         sidebar.dataset.fadeBound = '1';
         sidebar.addEventListener('scroll', updateDayFade, { passive: true });
         window.addEventListener('resize', updateDayFade);
+        if (typeof ResizeObserver === 'function') new ResizeObserver(updateDayFade).observe(sidebar); // 畫面從隱藏變可見時重算
     }
 }
 // 權限與複製工具
