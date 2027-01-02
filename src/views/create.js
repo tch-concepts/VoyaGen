@@ -9,7 +9,7 @@ import { showToast } from '../ui/toast.js';
 import { bindActions } from '../ui/actions.js';
 import { endSentence } from '../data/validate.js';
 import { buildNewTrip, DAYS_RANGE_MSG, DEFAULT_DAYS, DEFAULT_THEME, parseDays } from '../data/new-trip.js';
-import { THEME_LABELS, THEME_PALETTES } from '../data/themes.js';
+import { THEME_LABELS, THEME_PALETTES, THEME_SWATCH } from '../data/themes.js';
 
 /**
  * 用第 9 步的檔名規則在 Drive 建立新檔，成功後用帶 ?data= 的網址打開，並進入編輯模式。
@@ -33,7 +33,7 @@ function updateThemeSwatch() {
     const swatch = $('modal-create-theme-swatch');
     if (!select || !swatch) return;
     const palette = Object.prototype.hasOwnProperty.call(THEME_PALETTES, select.value) ? THEME_PALETTES[select.value] : null;
-    swatch.style.backgroundColor = palette ? palette.accent_primary : 'transparent';
+    swatch.style.backgroundColor = palette ? THEME_SWATCH[select.value] : 'transparent';
     swatch.classList.toggle('hidden', !palette);
 }
 
@@ -43,7 +43,7 @@ function fillThemeOptions(select, selectedKey) {
     for (const key of Object.keys(THEME_PALETTES)) {
         const opt = document.createElement('option');
         opt.value = key;
-        opt.textContent = `■ ${THEME_LABELS[key]}`;
+        opt.textContent = THEME_LABELS[key];
         opt.style.color = THEME_PALETTES[key].accent_primary;
         select.appendChild(opt);
     }

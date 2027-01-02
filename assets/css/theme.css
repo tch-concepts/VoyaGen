@@ -312,7 +312,7 @@ details summary::-webkit-details-marker { display: none; }
 }
 
 /* 標題與里程碑文字動態配色適配 */
-.text-indigo-900 {
+.text-theme-dark {
     color: var(--color-primary-mid) !important;
 }
 
@@ -645,3 +645,66 @@ details summary::-webkit-details-marker { display: none; }
 .notice-brand-icon { color: #4f46e5; }
 .notice-brand-title { color: #1e1b4b; }
 .notice-brand-text { color: #3730a3; }
+/* 跟主題的共用類別 (行程頁內：項目、當天、行程資訊視窗與工具列)，全部用主題變數 */
+.text-theme { color: var(--color-accent-primary); }
+/* 項目、當天、行程資訊視窗的上方橫條：主題深色底，文字與圖示用白色 */
+.modal-header-theme { background-color: var(--color-primary-mid); }
+.link-theme { color: var(--color-accent-primary); }
+.link-theme:hover { color: var(--color-primary-mid); }
+.input-theme:focus { outline: none; box-shadow: 0 0 0 2px var(--color-accent-primary); }
+.btn-theme { background: linear-gradient(135deg, var(--color-btn-gradient-from) 0%, var(--color-btn-gradient-to) 100%); color: #ffffff; }
+.btn-theme:hover { filter: brightness(1.15); }
+.seg-theme-on { background-color: color-mix(in srgb, var(--color-accent-primary) 14%, #ffffff); color: var(--color-primary-mid); border-color: var(--color-accent-primary); }
+/* toast 一般訊息 (深底)：用 hero 深底上的副標字色，六個主題都已驗過對比 */
+.toast-info-theme { color: var(--color-subtitle-text); border-color: color-mix(in srgb, var(--color-subtitle-text) 30%, transparent); }
+/* 拖曳放置提示：項目卡片外圈、天數頁籤底色與框 (選中的頁籤保留原樣) */
+.drop-theme { border-radius: 0.5rem; box-shadow: 0 0 0 2px var(--color-accent-primary); background-color: color-mix(in srgb, var(--color-accent-bg) 30%, transparent); }
+.day-btn:not(.active).drop-tab-theme { border-radius: 0.75rem; background-color: var(--color-accent-bg); border-color: var(--color-accent-primary); }
+.hover-soft-theme:hover { background-color: var(--color-accent-bg); border-color: var(--color-accent-light); }
+
+/* 品牌色共用類別 (不跟行程主題的畫面：行程庫、新增與匯入視窗、帳號選單、關於頁)，色值只用曜石黑與藍紫 */
+.text-brand { color: #4f46e5; }
+.text-brand-on-dark { color: #a5b4fc; }
+.link-brand { color: #4f46e5; }
+.link-brand:hover, .hover-brand:hover { color: #3730a3; }
+.input-brand:focus { outline: none; box-shadow: 0 0 0 2px #4f46e5; }
+.check-brand { accent-color: #4f46e5; }
+.btn-brand-soft { background-color: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; }
+.btn-brand-soft:hover { background-color: #e0e7ff; }
+.icon-brand-soft { background-color: #eef2ff; color: #4f46e5; }
+.notice-brand-soft { background-color: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; }
+.nav-active-brand { color: #4f46e5; background-color: #eef2ff; }
+.panel-brand-soft { background-color: rgba(238, 242, 255, 0.5); border-color: #c7d2fe; }
+
+/* 手機寬度 (md 以下)：可點元素的點擊範圍至少 44x44，外觀與版面不變 */
+@media (max-width: 767px) {
+    .tap-area { position: relative; }
+    .tap-area::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .timeline-item, .timeline-item-transfer, .timeline-item-theme, .timeline-item-rose, .timeline-item-emerald,
+    .timeline-item-sky, .timeline-item-indigo, .timeline-item-amber { padding-left: 1.5rem; }
+}
+
+/* 標題區的動作鈕 (複製到雲端、下載 YAML、匯出 PDF、分享)：白色半透明底，跟著標題區主題色；提示往下彈 (上方被標題區裁切) */
+.btn-hero-action { background-color: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.4); color: #ffffff; }
+.btn-hero-action:hover { background-color: rgba(255, 255, 255, 0.28); }
+/* 手機上只顯示圖示的控制項：提示文字只在手機出現 (電腦版已顯示文字) */
+@media (min-width: 768px) { .tip-mobile-only::before, .tip-mobile-only::after { display: none; } }
+#trip-actions [data-tooltip]::before { bottom: auto; top: 100%; border-color: transparent transparent rgba(15, 23, 42, 0.92) transparent; }
+#trip-actions [data-tooltip]::after { bottom: auto; top: calc(100% + 7px); }
+
+/* 行程庫手機版「更多」選單：選單項目已有文字，不再顯示氣泡提示 */
+@media (max-width: 767px) {
+    .card-menu [data-tooltip]::before, .card-menu [data-tooltip]::after { display: none; }
+}
+
+/* 工具列圖示鈕 (交通、復原、重做、新增項目)：24px 圓形，與編輯開關同高；存檔狀態同高 */
+/* 手機的 tap-area 用 ::after 放大點擊範圍，與提示的 ::after 撞在一起，會出現沒有字的黑框：
+   手機寬度且有滑鼠時，把 ::after 還原成提示；沒有滑鼠的裝置 (hover: none) 不顯示提示，::after 只當點擊範圍 */
+@media (max-width: 767px) and (hover: hover) {
+    #viewer-bar .tap-area[data-tooltip]::after { content: attr(data-tooltip); left: 50%; top: calc(100% + 7px); width: auto; height: auto; transform: translateX(-50%) translateY(4px); }
+    #viewer-bar .tap-area[data-tooltip]:hover::after { transform: translateX(-50%) translateY(0); }
+}
+@media (hover: none) {
+    #viewer-bar [data-tooltip]::before { display: none; }
+    #viewer-bar [data-tooltip]::after { background: none; border: 0; box-shadow: none; padding: 0; opacity: 1; pointer-events: auto; backdrop-filter: none; -webkit-backdrop-filter: none; transition: none; }
+}

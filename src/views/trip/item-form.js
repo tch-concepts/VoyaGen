@@ -126,7 +126,7 @@ export function addBulletInputRow(container, value = '') {
     const div = document.createElement('div');
     div.className = 'flex items-center gap-2 mb-2 bullet-row';
     div.innerHTML = `
-        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-indigo-500" value="${voyaSafe.escapeHtml(value)}" placeholder="例如：建議提前預訂門票">
+        <input type="text" class="bullet-input w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 input-theme" value="${voyaSafe.escapeHtml(value)}" placeholder="例如：建議提前預訂門票">
         <button type="button" data-action="remove-bullet-row" class="text-rose-500 hover:text-rose-700 px-2 py-1 text-xs">
             <i class="fa-solid fa-trash-can"></i>
         </button>
@@ -140,7 +140,7 @@ export const NOTE_ICONS = [
     'fa-solid fa-train', 'fa-solid fa-bed', 'fa-solid fa-wallet', 'fa-solid fa-bag-shopping', 'fa-solid fa-umbrella'
 ];
 export const DEFAULT_NOTE_ICON = 'fa-solid fa-lightbulb';
-const ICON_SELECTED = ['bg-indigo-100', 'text-indigo-700', 'border-indigo-400'];
+const ICON_SELECTED = ['seg-theme-on'];
 const SEGMENT_UNSELECTED = ['bg-transparent', 'text-slate-500', 'border-transparent', 'hover:bg-slate-100'];
 const ICON_UNSELECTED = ['bg-white', 'text-slate-500', 'border-slate-200', 'hover:bg-slate-100'];
 
@@ -280,7 +280,7 @@ export function saveItemModal() {
 
     // 紀錄 State 並存檔
     recordStateAndSave(data);
-    showToast('✅ 已更新項目', 'success');
+    showToast('已更新項目', 'success');
 }
 
 /**

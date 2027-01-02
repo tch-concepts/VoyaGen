@@ -390,7 +390,7 @@ function downloadCurrentYaml() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    showToast('🎉 已下載行程檔', 'success');
+    showToast('已下載行程檔', 'success');
 }
 
 // 從 URL 載入資料並初始化網頁 (支援 JSON 與 YAML 自動相容)
@@ -560,12 +560,13 @@ export async function init(forceReload = false) {
                     <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                 </button>
             `).join("");
+            updateDayFade();
         }
 
         // 3. 綁定開關事件與工具欄
         const toggleEl = document.getElementById('transfer-toggle');
         if (toggleEl) {
-            toggleEl.addEventListener('change', toggleTransfers);
+            toggleEl.addEventListener('click', toggleTransfers);
         }
 
         const btnPdfToolbar = document.getElementById('btn-export-pdf-toolbar');
@@ -685,11 +686,11 @@ export const renderItineraryData = (data) => {
             const dragAttrs = isEdit ? `draggable="true"` : '';
 
             return `
-                <button${voyaSafe.actionAttrs('day-tab', { day: dayNo })} id="btn-day${dayNo}" ${dragAttrs} class="day-btn flex-shrink-0 text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
+                <button${voyaSafe.actionAttrs('day-tab', { day: dayNo })} id="btn-day${dayNo}" ${dragAttrs} class="day-btn flex-shrink-0 max-w-[70vw] md:max-w-none text-left px-4 py-3 rounded-xl border border-slate-100 font-medium text-slate-600 hover:bg-slate-50 transition-all cursor-pointer">
                     <div class="flex items-center justify-between">
-                        <div>
+                        <div class="min-w-0">
                             Day ${dayNo}
-                            <span class="block text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
+                            <span class="block truncate text-xs font-normal opacity-80 mt-0.5">${voyaSafe.escapeHtml(day.day_title)}</span>
                         </div>
                         ${dayControls}
                     </div>
@@ -699,7 +700,7 @@ export const renderItineraryData = (data) => {
 
         if (isEdit) {
             sidebarHtml += `
-                <button data-action="add-day" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-indigo-600 hover:bg-indigo-50 hover:border-indigo-300 font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
+                <button data-action="add-day" class="day-btn flex-shrink-0 text-center px-4 py-3 rounded-xl border border-dashed border-slate-300 text-theme hover-soft-theme font-bold transition-all text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-sm">
                     <i class="fa-solid fa-plus text-xs"></i>
                     新增天數
                 </button>
@@ -707,6 +708,7 @@ export const renderItineraryData = (data) => {
         }
 
         sidebar.innerHTML = sidebarHtml;
+        updateDayFade();
     }
 
     checkPermissionsAndToggleUI();
@@ -717,6 +719,19 @@ export const renderItineraryData = (data) => {
     switchDay(startDay);
 };
 
+// 手機寬度下天數分頁可橫向滑動時，右側顯示漸層提示 (已捲到最右則隱藏)
+function updateDayFade() {
+    const sidebar = document.getElementById('day-sidebar');
+    const fade = document.getElementById('day-sidebar-fade');
+    if (!sidebar || !fade) return;
+    fade.classList.toggle('hidden', sidebar.scrollWidth - sidebar.clientWidth - sidebar.scrollLeft <= 4);
+    if (!sidebar.dataset.fadeBound) {
+        sidebar.dataset.fadeBound = '1';
+        sidebar.addEventListener('scroll', updateDayFade, { passive: true });
+        window.addEventListener('resize', updateDayFade);
+        if (typeof window.ResizeObserver === 'function') new window.ResizeObserver(updateDayFade).observe(sidebar); // 畫面從隱藏變可見時重算
+    }
+}
 // 權限與複製工具
 export const voyaRender = {
     checkPermissionsAndToggleUI,
@@ -733,7 +748,7 @@ export const voyaRender = {
 };
 
 // 行程頁的按鈕：左側天數頁籤 (data-day)、工具列的複製與下載
-const DAY_TAB_DROP_CLASSES = ['bg-amber-100', 'border-amber-400'];
+const DAY_TAB_DROP_CLASSES = ['drop-tab-theme'];
 // BEGIN actions
 bindActions(document, {
     click: {

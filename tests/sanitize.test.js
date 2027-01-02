@@ -259,8 +259,8 @@ test('renderItemHtml：編輯模式的卡片按鈕：左邊拖曳把手，右上
     assert.ok(html.includes('fa-grip-vertical') && html.includes('cursor-grab'), html);
     const order = ['title="上移"', 'title="下移"', 'title="移至天數"', 'title="刪除"'].map(s => html.indexOf(s));
     assert.ok(order.every(i => i > 0) && order.join() === [...order].sort((a, b) => a - b).join(), order.join());
-    assert.ok(/absolute top-2 right-2/.test(html) && /opacity-50 hover:opacity-100/.test(html), html);
-    assert.ok(/ml-3[^>]*title="刪除"/.test(html), html);
+    assert.ok(/md:absolute md:top-2 md:right-2/.test(html) && /opacity-50 hover:opacity-100/.test(html), html);
+    assert.ok(/md:ml-3[^>]*title="刪除"/.test(html), html);
     // 移至天數：圖示按鈕上疊一個透明的原生選單；第 1 天 (目前這天) 不能選，另一天可以選
     assert.ok(html.includes('fa-calendar-day') && html.includes('opacity-0'), html);
     assert.ok(html.includes('<option value="1" disabled>Day 1</option>') && html.includes('<option value="2" >Day 2</option>'), html);

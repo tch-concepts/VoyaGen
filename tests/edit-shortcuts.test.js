@@ -110,12 +110,28 @@ test('頂部工具列：在導覽列下方固定 (sticky top-16)，列印隱藏�
     assert.ok(html.includes('sticky top-0 z-50')); // 導覽列
 });
 
-test('頂部工具列：下載、匯出 PDF、分享、複製、顯示交通、編輯開關、復原、重做、新增項目、存檔狀態都在同一排', () => {
-    for (const id of ['transfer-toggle', 'btn-toggle-edit-mode', 'edit-mode-toggle', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-add-item-toolbar', 'save-status',
-        'btn-download-yaml-toolbar', 'btn-export-pdf-toolbar', 'btn-share-toolbar', 'btn-copy-to-drive-toolbar']) assert.ok(bar.includes(`id="${id}"`), id);
+test('頂部工具列：只留顯示交通、編輯開關、復原、重做、新增項目、存檔狀態；四顆動作鈕移到標題區', () => {
+    for (const id of ['transfer-toggle', 'btn-toggle-edit-mode', 'edit-mode-toggle', 'btn-undo-toolbar', 'btn-redo-toolbar', 'btn-add-item-toolbar', 'save-status']) assert.ok(bar.includes(`id="${id}"`), id);
+    const ids = ['btn-download-yaml-toolbar', 'btn-export-pdf-toolbar', 'btn-share-toolbar', 'btn-copy-to-drive-toolbar'];
+    for (const id of ids) assert.ok(!bar.includes(`id="${id}"`), `${id} 不在工具列`);
     assert.ok(!/ (onclick|onchange)=/.test(bar));
+    // 標題區：四顆都在 #trip-actions 裡，列印隱藏，外觀 32px (手機點擊範圍由 tap-area 擴到 44px)，不放在會開行程資訊視窗的元素 (edit-header) 裡面
+    const hero = html.slice(html.indexOf('id="hero-section"'), html.indexOf('</header>'));
+    const actions = hero.slice(hero.indexOf('id="trip-actions"'));
+    assert.ok(/id="trip-actions" class="[^"]*print:hidden/.test(hero), 'trip-actions print:hidden');
+    for (const id of ids) assert.ok(actions.includes(`id="${id}"`), `${id} 在標題區`);
+    assert.ok((actions.match(/btn-hero-action tap-area w-8 h-8/g) || []).length === 4);
+    for (const icon of ['fa-cloud-arrow-up', 'fa-download']) assert.ok(actions.includes(icon), icon);
+    assert.ok(!/<(h1|p|span)[^>]*data-action="edit-header"[^>]*>[^<]*<button/.test(hero));
 });
 
+test('顯示交通：fa-route 圖示鈕 (不是拉桿)，只有圖示，aria-pressed 與 aria-label 預設為隱藏狀態', () => {
+    const btn = tagOf('transfer-toggle');
+    assert.ok(btn.startsWith('<button') && btn.includes('aria-pressed="false"') && btn.includes('aria-label="顯示交通"') && btn.includes('data-tooltip="顯示交通"') && btn.includes('tap-area w-6 h-6 rounded-full'));
+    assert.ok(/id="transfer-toggle"[^>]*>\s*<i class="fa-solid fa-route"><\/i>\s*<\/button>/.test(html));
+    const tl = fs.readFileSync(new URL('../src/views/trip/timeline.js', import.meta.url), 'utf8');
+    assert.ok(tl.includes("on ? '隱藏交通' : '顯示交通'") && tl.includes("'aria-pressed'") && tl.includes("'aria-disabled'"));
+});
 test('編輯開關：左右滑動開關 (同「顯示交通」的樣式)，文字「編輯」，提示「進入編輯模式」，事件用 data-action', () => {
     const label = tagOf('btn-toggle-edit-mode');
     assert.ok(label.includes('data-tooltip="進入編輯模式"') && label.includes('hidden'));

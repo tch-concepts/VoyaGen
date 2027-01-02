@@ -3,6 +3,7 @@ import { toPositiveInt } from '../../data/validate.js';
 import { formatDayLabel } from '../../data/itinerary.js';
 import { formatDurationText, formatTimeText, timeState } from '../../data/time.js';
 import { voyaEditor } from './editor.js';
+import { showToast } from '../../ui/toast.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
 import { bindActions, itemParams, parsePositiveInt } from '../../ui/actions.js';
 import { hasPrevDay, hasNextDay, showDayNav, parseDayInput } from '../../data/day-nav.js';
@@ -39,8 +40,8 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     const mapUrl = voyaSafe.safeHttpsUrl(item.map_link);
     if (mapUrl) {
         mapHtml = `
-            <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="ml-1 map-link-${colorTheme || 'theme'}" title="Google Maps導航">
-                <i class="fa-solid fa-location-dot text-[10px]"></i>
+            <a href="${esc(mapUrl)}" target="_blank" rel="noopener noreferrer" class="ml-1 tap-area map-link-${colorTheme || 'theme'}" title="Google Maps導航">
+                <i class="fa-solid fa-location-dot"></i>
             </a>
         `;
     }
@@ -106,17 +107,17 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
         const iconBtn = `${iconBase} hover:text-slate-800`;
 
         editControlsHtml = `
-            <div class="absolute top-2 right-2 flex items-center gap-1 opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn}" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
-                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn}" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
+            <div class="flex justify-end gap-5 mb-1 md:mb-0 md:absolute md:top-2 md:right-2 md:gap-1 md:items-center opacity-50 hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: -1 })} class="${iconBtn} tap-area" title="上移" aria-label="上移"><i class="fa-solid fa-chevron-up"></i></button>
+                <button type="button" ${voyaSafe.actionAttrs('move-item', { day: dayNum, index: itemIdx, direction: 1 })} class="${iconBtn} tap-area" title="下移" aria-label="下移"><i class="fa-solid fa-chevron-down"></i></button>
                 <span class="relative ${iconBtn}" title="移至天數">
                     <i class="fa-solid fa-calendar-day"></i>
-                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" aria-label="移至天數">
+                    <select ${voyaSafe.actionAttrs('move-item-to-day', { day: dayNum, index: itemIdx })} class="absolute -inset-2.5 md:inset-0 w-auto h-auto opacity-0 cursor-pointer" aria-label="移至天數">
                         <option value="">移至天數...</option>
                         ${dayOptions}
                     </select>
                 </span>
-                <button type="button" ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="${iconBase} ml-3 hover:text-rose-600" title="刪除" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
+                <button type="button" ${voyaSafe.actionAttrs('delete-item', { day: dayNum, index: itemIdx })} class="${iconBase} tap-area md:ml-3 hover:text-rose-600" title="刪除" aria-label="刪除"><i class="fa-solid fa-trash-can"></i></button>
             </div>
         `;
     }
@@ -145,7 +146,7 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
 // 每天內容最下方的換天列：上一天、天數輸入框、下一天 (只有 1 天時不顯示)
 function renderDayNavHtml(dayNum, total) {
     if (!showDayNav(total)) return '';
-    const btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl px-3 h-9 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap';
+    const btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl px-3 h-11 md:h-9 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap';
     const prev = hasPrevDay(dayNum, total)
         ? `<button type="button" ${voyaSafe.actionAttrs('day-nav-step', { delta: -1 })} class="${btnClass}" aria-label="上一天">‹ 上一天</button>`
         : '';
@@ -156,7 +157,7 @@ function renderDayNavHtml(dayNum, total) {
         <div class="mt-8 pt-4 border-t border-slate-100 grid grid-cols-[1fr_auto_1fr] items-center gap-2 print:hidden">
             <div class="justify-self-start">${prev}</div>
             <div class="flex items-center gap-1 text-xs font-bold text-slate-600 whitespace-nowrap">
-                <input type="text" inputmode="numeric" value="${dayNum}" ${voyaSafe.actionAttrs('day-nav-input', { current: dayNum })} class="w-10 h-9 text-center text-xs font-bold border border-slate-200 rounded-xl bg-white" aria-label="輸入天數">
+                <input type="text" inputmode="numeric" value="${dayNum}" ${voyaSafe.actionAttrs('day-nav-input', { current: dayNum })} class="w-11 h-11 md:w-10 md:h-9 text-center text-xs font-bold border border-slate-200 rounded-xl bg-white" aria-label="輸入天數">
                 <span>/ ${total}</span>
             </div>
             <div class="justify-self-end">${next}</div>
@@ -219,8 +220,8 @@ export function switchDay(dayNum) {
     // 編輯模式：當日標題可以點 (開當日視窗)
     const dayTitleAttrs = voyaEditor.isEditMode() ? voyaSafe.actionAttrs('edit-day-title', { day: dayNum }) : '';
     const dayTitleClass = voyaEditor.isEditMode()
-        ? 'text-2xl font-black text-indigo-900 tracking-tight cursor-pointer rounded-lg hover:bg-slate-100'
-        : 'text-2xl font-black text-indigo-900 tracking-tight';
+        ? 'text-2xl font-black text-theme-dark tracking-tight cursor-pointer rounded-lg hover:bg-slate-100'
+        : 'text-2xl font-black text-theme-dark tracking-tight';
     const dayHeaderHtml = `
         <div class="mb-6 border-b pb-4 border-slate-100 flex items-center justify-between">
             <div>
@@ -235,31 +236,48 @@ export function switchDay(dayNum) {
     syncTransferToggle();
 }
 
-// 「顯示交通」開關：編輯模式強制開啟並停用；離開後回到原本的偏好 (localStorage 或 HTML 預設)
+// 「顯示交通」圖示鈕：編輯模式強制按下並停用；離開後回到原本的偏好 (localStorage，預設隱藏)
 export function syncTransferToggle() {
     const toggleEl = document.getElementById('transfer-toggle');
     if (toggleEl) {
         const forced = voyaEditor.isEditMode();
         const saved = localStorage.getItem('showTransfers');
         toggleEl.disabled = forced;
-        toggleEl.checked = forced ? true : (saved !== null ? saved === 'true' : toggleEl.defaultChecked);
+        toggleEl.setAttribute('aria-disabled', String(forced));
+        applyTransferToggle(forced ? true : saved === 'true');
+    } else {
+        applyTransferVisibility(true);
     }
-    toggleTransfers();
 }
 
-// 切換交通隱藏與顯示
-export function toggleTransfers() {
-    const toggleElement = document.getElementById('transfer-toggle');
-    if (!toggleElement) return;
+// 更新按鈕外觀、提示與 aria，並套用到時間軸
+function applyTransferToggle(on) {
+    const el = document.getElementById('transfer-toggle');
+    const label = on ? '隱藏交通' : '顯示交通';
+    el.setAttribute('aria-pressed', String(on));
+    el.setAttribute('aria-label', label);
+    el.setAttribute('data-tooltip', label);
+    el.classList.toggle('btn-theme', on);
+    for (const c of ['bg-white', 'text-slate-400', 'border-slate-200', 'opacity-70']) el.classList.toggle(c, !on);
+    el.classList.toggle('border-transparent', on);
+    if (!voyaEditor.isEditMode()) localStorage.setItem('showTransfers', on);
+    applyTransferVisibility(on);
+}
 
-    const isChecked = toggleElement.checked;
-    if (!voyaEditor.isEditMode()) localStorage.setItem('showTransfers', isChecked);
-
+function applyTransferVisibility(on) {
     document.querySelectorAll('.timeline-item-transfer').forEach(el => {
-        el.classList.toggle('hidden', !isChecked);
+        el.classList.toggle('hidden', !on);
     });
 }
 
+// 點擊切換交通隱藏與顯示
+export function toggleTransfers() {
+    const el = document.getElementById('transfer-toggle');
+    if (!el || el.disabled) return;
+    const on = el.getAttribute('aria-pressed') !== 'true';
+    applyTransferToggle(on);
+    showToast(on ? '已顯示交通' : '已隱藏交通', 'info');
+}
 // 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)，以及點卡片開編輯視窗
 // BEGIN actions
 bindActions(document, {

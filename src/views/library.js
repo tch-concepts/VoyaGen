@@ -23,8 +23,8 @@ function openSharedMenu(anchor, fileId, done) {
     const menu = document.createElement('div');
     menu.className = 'voya-share-menu fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl p-2 text-xs w-60';
     menu.innerHTML = `
-        <button type="button" data-menu="copy" class="w-full text-left px-3 py-2 rounded-lg hover:bg-slate-100 font-bold text-slate-700"><i class="fa-solid fa-link mr-1.5"></i>複製連結</button>
-        <button type="button" data-menu="stop" class="w-full text-left px-3 py-2 rounded-lg hover:bg-rose-50 font-bold text-rose-600"><i class="fa-solid fa-lock mr-1.5"></i>停止分享</button>
+        <button type="button" data-menu="copy" class="w-full text-left px-3 py-3 md:py-2 rounded-lg hover:bg-slate-100 font-bold text-slate-700"><i class="fa-solid fa-link mr-1.5"></i>複製連結</button>
+        <button type="button" data-menu="stop" class="w-full text-left px-3 py-3 md:py-2 rounded-lg hover:bg-rose-50 font-bold text-rose-600"><i class="fa-solid fa-lock mr-1.5"></i>停止分享</button>
         <p class="px-3 pt-1 pb-1 text-[11px] text-slate-400 leading-snug">已被複製的內容無法收回。</p>
     `;
     const rect = anchor.getBoundingClientRect();
@@ -87,10 +87,10 @@ const PRIVATE_NOTICE_KEY = 'voyagen_private_notice_dismissed';
 function privateNoticeHtml() {
     if (localStorage.getItem(PRIVATE_NOTICE_KEY) === '1') return '';
     return `
-        <div id="private-notice" class="col-span-full p-4 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-900 flex items-start gap-3">
+        <div id="private-notice" class="col-span-full p-4 rounded-xl notice-brand-soft text-sm flex items-start gap-3">
             <i class="fa-solid fa-lock mt-0.5"></i>
             <p class="flex-1 leading-relaxed">行程預設為私人。如需分享，請點選「分享」。</p>
-            <button type="button" id="private-notice-close" class="text-sky-700 hover:text-sky-900 text-xs font-bold px-2 py-1 rounded-lg hover:bg-sky-100" aria-label="關閉說明">關閉</button>
+            <button type="button" id="private-notice-close" class="notice-brand-text text-xs font-bold px-2 py-1 min-h-11 min-w-11 -my-3 md:min-h-0 md:min-w-0 md:my-0 rounded-lg hover:bg-white/60" aria-label="關閉說明">關閉</button>
         </div>
     `;
 }
@@ -125,7 +125,7 @@ function updateCardShare(fileId, state) {
     cardShare.set(fileId, share);
     const btn = document.querySelector(`#dashboard-list [data-action="share"][data-file-id="${fileId}"]`);
     if (!btn) return;
-    const card = btn.closest('.bg-white');
+    const card = btn.closest('.bg-white.rounded-2xl');
     const badge = card ? card.querySelector('.share-badge') : null;
     btn.classList.toggle('hidden', !share.canShare);
     if (badge) badge.classList.toggle('hidden', !share.canShare);
@@ -133,7 +133,9 @@ function updateCardShare(fileId, state) {
     btn.setAttribute('data-tooltip', v.tooltip);
     const icon = btn.querySelector('i');
     if (icon) icon.className = `fa-solid ${v.btnIcon}`;
-    const label = btn.querySelector('span');
+    const menuLabel = btn.querySelector('[data-menu-label]');
+    if (menuLabel) menuLabel.textContent = v.tooltip;
+    const label = btn.querySelector('[data-share-text]');
     if (label) label.textContent = v.btnText;
     if (badge) {
         badge.className = `${SHARE_BADGE_BASE} ${v.badgeClass}`;
@@ -199,7 +201,7 @@ export async function renderDashboard() {
 
     if (!loggedIn) {
         container.innerHTML = `
-            <div class="border-2 border-dashed border-slate-200 rounded-3xl p-8 md:p-10 text-center bg-white/50 col-span-full">
+            <div class="border-2 border-dashed border-slate-200 rounded-3xl p-5 md:p-10 text-center bg-white/50 col-span-full">
                 <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-4 text-xl">
                     <i class="fa-solid fa-cloud-arrow-up"></i>
                 </div>
@@ -212,7 +214,7 @@ export async function renderDashboard() {
 
     container.innerHTML = `
         <div class="col-span-full py-12 text-center text-slate-400">
-            <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 block text-indigo-600"></i>
+            <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 block text-brand"></i>
             <span class="text-xs font-medium">讀取 Google Drive 行程庫中...</span>
         </div>
     `;
@@ -223,8 +225,8 @@ export async function renderDashboard() {
 
         if (files.length === 0) {
             container.innerHTML = privateNoticeHtml() + `
-                <div class="border border-slate-200 rounded-2xl p-8 text-center bg-white col-span-full">
-                    <div class="w-12 h-12 rounded-full bg-amber-50 text-amber-500 flex items-center justify-center mx-auto mb-3 text-lg">
+                <div class="border border-slate-200 rounded-2xl p-5 md:p-8 text-center bg-white col-span-full">
+                    <div class="w-12 h-12 rounded-full icon-brand-soft flex items-center justify-center mx-auto mb-3 text-lg">
                         <i class="fa-solid fa-folder-open"></i>
                     </div>
                     <p class="text-xs text-slate-500 max-w-md mx-auto">您在 Google Drive 的 VoyaGen_Itineraries 資料夾中尚無行程。</p>
@@ -248,8 +250,8 @@ export async function renderDashboard() {
             const v = shareView(share);
             const shareBadge = !share.canShare ? '' : `<span class="${SHARE_BADGE_BASE} ${v.badgeClass}"><i class="fa-solid ${v.badgeIcon}"></i>${v.badgeText}</span>`;
             const shareBtn = !share.canShare ? '' : `
-                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200/80 h-8 px-2.5 rounded-xl transition-all flex items-center justify-center gap-1 text-xs font-bold shadow-sm" data-tooltip="${v.tooltip}">
-                            <i class="fa-solid ${v.btnIcon}"></i><span>${v.btnText}</span>
+                        <button type="button"${voyaSafe.actionAttrs('share', { fileId: file.id })} class="btn-brand-soft w-full md:w-auto h-11 md:h-8 px-3 md:px-2.5 rounded-xl transition-all flex items-center justify-start md:justify-center gap-2.5 md:gap-1 text-xs font-bold shadow-sm" data-tooltip="${v.tooltip}">
+                            <i class="fa-solid ${v.btnIcon}"></i><span data-menu-label class="md:hidden">${v.tooltip}</span><span data-share-text class="hidden md:inline">${v.btnText}</span>
                         </button>`;
             const modifiedDate = new Date(file.modifiedTime).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
             const displayName = esc(displayTitleOf(file));
@@ -259,34 +261,39 @@ export async function renderDashboard() {
                     <div>
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <input type="checkbox" class="dashboard-checkbox rounded border-slate-300 text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer shrink-0" ${voyaSafe.actionAttrs('select-item', { fileId: file.id })}>
-                                <h3 class="font-bold text-slate-800 text-base truncate" title="${displayName}">
-                                    <a href="${esc(shareUrl)}" class="hover:text-blue-600 transition-colors cursor-pointer">${displayName}</a>
+                                <label class="flex items-center justify-center w-11 h-11 -m-3.5 md:w-auto md:h-auto md:m-0 cursor-pointer shrink-0"><input type="checkbox" class="dashboard-checkbox rounded border-slate-300 check-brand w-4 h-4 cursor-pointer" ${voyaSafe.actionAttrs('select-item', { fileId: file.id })}></label>
+                                <h3 class="font-bold text-slate-800 text-base line-clamp-2 break-words" title="${displayName}">
+                                    <a href="${esc(shareUrl)}" class="hover-brand transition-colors cursor-pointer">${displayName}</a>
                                 </h3>
                             </div>
                         </div>
-                        <p class="text-xs text-slate-400 mb-4 flex items-center gap-1 pl-6">
+                        <p class="text-xs text-slate-400 mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 md:pl-6">
                             <i class="fa-regular fa-clock"></i>
                             最後更新：${esc(modifiedDate)}
                             ${shareBadge}
                         </p>
                     </div>
 
-                    <div class="flex items-center justify-between pt-3 border-t border-slate-100 gap-1.5 flex-wrap">
-                        <a href="${esc(shareUrl)}" class="flex-grow bg-blue-50 hover:bg-blue-100 text-blue-600 border border-blue-200/80 text-xs font-extrabold px-2.5 py-2 rounded-xl text-center transition-all flex items-center justify-center gap-1.5 shadow-sm h-8">
+                    <div class="relative flex items-center gap-2 md:justify-between md:flex-wrap md:gap-1.5 pt-3 border-t border-slate-100">
+                        <a href="${esc(shareUrl)}" class="flex-grow btn-brand-soft text-xs font-extrabold px-2.5 py-2 rounded-xl text-center transition-all flex items-center justify-center gap-1.5 shadow-sm h-11 md:h-8">
                             <i class="fa-solid fa-folder-open text-xs"></i>
                             <span>開啟行程</span>
                         </a>
-                        <button type="button"${voyaSafe.actionAttrs('download', { fileId: file.id })} class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="下載 YAML">
-                            <i class="fa-solid fa-file-code"></i>
+                        <button type="button" data-action="toggle-menu" aria-label="更多" aria-expanded="false" aria-haspopup="true" class="md:hidden w-11 h-11 shrink-0 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 flex items-center justify-center shadow-sm">
+                            <i class="fa-solid fa-ellipsis"></i>
                         </button>
-                        <button type="button"${voyaSafe.actionAttrs('pdf', { fileId: file.id })} class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm animate-fade-in" data-tooltip="匯出 PDF">
-                            <i class="fa-solid fa-file-pdf"></i>
-                        </button>
-                        ${shareBtn}
-                        <button type="button"${voyaSafe.actionAttrs('trash', { fileId: file.id })} class="bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200/80 w-8 h-8 rounded-xl transition-all flex items-center justify-center text-xs shadow-sm" data-tooltip="移至垃圾桶">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                        <div class="card-menu hidden md:contents absolute right-0 bottom-full mb-2 z-20 w-52 flex-col gap-1 p-1.5 bg-white border border-slate-200 rounded-xl shadow-lg">
+                            <button type="button"${voyaSafe.actionAttrs('download', { fileId: file.id })} class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 w-full md:w-8 h-11 md:h-8 px-3 md:px-0 rounded-xl transition-all flex items-center justify-start md:justify-center gap-2.5 text-xs shadow-sm animate-fade-in" data-tooltip="下載 YAML">
+                                <i class="fa-solid fa-file-code"></i><span class="font-bold md:hidden">下載 YAML</span>
+                            </button>
+                            <button type="button"${voyaSafe.actionAttrs('pdf', { fileId: file.id })} class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 w-full md:w-8 h-11 md:h-8 px-3 md:px-0 rounded-xl transition-all flex items-center justify-start md:justify-center gap-2.5 text-xs shadow-sm animate-fade-in" data-tooltip="匯出 PDF">
+                                <i class="fa-solid fa-file-pdf"></i><span class="font-bold md:hidden">匯出 PDF</span>
+                            </button>
+                            ${shareBtn}
+                            <button type="button"${voyaSafe.actionAttrs('trash', { fileId: file.id })} class="bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200/80 w-full md:w-8 h-11 md:h-8 px-3 md:px-0 rounded-xl transition-all flex items-center justify-start md:justify-center gap-2.5 text-xs shadow-sm" data-tooltip="移至垃圾桶">
+                                <i class="fa-solid fa-trash-can"></i><span class="font-bold md:hidden">移至垃圾桶</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -306,7 +313,7 @@ export async function renderDashboard() {
         // 只有 401 才是真的過期；403 是其他原因 (例如限流)，照原因顯示
         const isAuthError = err.message.includes('401');
         container.innerHTML = `
-            <div class="border-2 border-dashed ${isAuthError ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-white'} rounded-2xl p-8 text-center col-span-full">
+            <div class="border-2 border-dashed ${isAuthError ? 'border-rose-200 bg-rose-50/50' : 'border-slate-200 bg-white'} rounded-2xl p-5 md:p-8 text-center col-span-full">
                 <div class="w-12 h-12 rounded-full ${isAuthError ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-500'} flex items-center justify-center mx-auto mb-3 text-lg">
                     <i class="fa-solid ${isAuthError ? 'fa-lock' : 'fa-circle-exclamation'}"></i>
                 </div>
@@ -386,7 +393,7 @@ export async function deleteSelectedItineraries() {
     const token = ctx.login;
     if (!token) return;
 
-    showToast(`正在將 ${checkedBoxes.length} 個行程移至垃圾桶...`, 'info', 5000);
+    showToast(`正在將 ${checkedBoxes.length} 個行程移至垃圾桶…`, 'info', 5000);
 
     // 逐筆檢查回應，分開計算成功與失敗的筆數
     let trashedCount = 0;
@@ -407,7 +414,7 @@ export async function deleteSelectedItineraries() {
     // 固定顯示兩個數字；沒成功的可能是失敗，也可能是伺服器已處理但沒回應，所以請使用者重新整理確認
     const summary = `移至垃圾桶：成功 ${trashedCount} 個，沒成功 ${failedCount} 個。`;
     if (failedCount === 0) {
-        showToast(`🎉 ${summary}可從 Google Drive 垃圾桶還原。`, 'success', 5000);
+        showToast(`${summary}可從 Google Drive 垃圾桶還原。`, 'success', 5000);
     } else {
         showToast(`${summary}請重新整理行程庫確認。`, 'error', 8000);
     }
@@ -438,12 +445,12 @@ function getCardName(cb, fallback) {
 
 // 下載單個行程檔案至本地 (匯出 YAML)
 async function downloadJsonFromDashboard(fileId, fileName) {
-    const toast = showToast('正在下載行程 YAML 檔案...', 'info', 0);
+    const toast = showToast('正在下載行程 YAML 檔案…', 'info', 0);
     try {
         const data = await fetchItineraryFromDrive(fileId);
         triggerYamlDownload(data, fileName);
         toast.remove();
-        showToast('🎉 已下載行程檔', 'success');
+        showToast('已下載行程檔', 'success');
     } catch (err) {
         toast.remove();
         console.error(err);
@@ -453,7 +460,7 @@ async function downloadJsonFromDashboard(fileId, fileName) {
 
 // 匯出單個 PDF
 async function exportPdfFromDashboard(fileId) {
-    const toast = showToast('正在下載行程內容以準備列印...', 'info', 0);
+    const toast = showToast('正在下載行程內容以準備列印…', 'info', 0);
     try {
         const data = await fetchItineraryFromDrive(fileId);
         toast.remove();
@@ -471,7 +478,7 @@ export async function downloadSelectedJson() {
     if (checkboxes.length === 0) return;
 
     const total = checkboxes.length;
-    const progressToast = showToast(`正在準備批次下載 ${total} 個行程...`, 'info', 0);
+    const progressToast = showToast(`正在準備批次下載 ${total} 個行程…`, 'info', 0);
 
     let successCount = 0;
     for (let i = 0; i < total; i++) {
@@ -480,7 +487,7 @@ export async function downloadSelectedJson() {
         const name = getCardName(cb, `itinerary-${i + 1}`);
 
         if (progressToast) {
-            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 下載中：${name}...`;
+            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 下載中：${name}…`;
         }
 
         try {
@@ -495,7 +502,7 @@ export async function downloadSelectedJson() {
     }
 
     if (progressToast) progressToast.remove();
-    showToast(`批次下載：成功 ${successCount} 個，沒成功 ${total - successCount} 個。`, successCount === total ? 'success' : 'error');
+    showToast(`批次下載：成功 ${successCount} 個，失敗 ${total - successCount} 個。`, successCount === total ? 'success' : 'error');
 }
 
 // 批次匯出所選 PDF (每個行程彈出獨立 PDF 視窗)
@@ -504,7 +511,7 @@ export async function exportSelectedPdf() {
     if (checkboxes.length === 0) return;
 
     const total = checkboxes.length;
-    const progressToast = showToast(`正在準備批次匯出 ${total} 個行程 PDF...`, 'info', 0);
+    const progressToast = showToast(`正在準備批次匯出 ${total} 個行程 PDF…`, 'info', 0);
 
     const itineraries = [];
     
@@ -515,7 +522,7 @@ export async function exportSelectedPdf() {
         const rawName = getCardName(cb, `itinerary-${i + 1}`);
 
         if (progressToast) {
-            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 載入行程資料：${rawName}...`;
+            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 載入行程資料：${rawName}…`;
         }
 
         try {
@@ -536,6 +543,32 @@ export async function exportSelectedPdf() {
     await exportItineraryToPdf(itineraries);
 }
 
+// 手機版卡片的「更多」選單：點「更多」開關，點外面或按 Esc 關閉 (電腦版選單項目直接攤開，不受影響)
+function closeCardMenus(except) {
+    document.querySelectorAll('#dashboard-list .card-menu.flex').forEach(menu => {
+        if (menu === except) return;
+        menu.classList.remove('flex');
+        menu.classList.add('hidden');
+        const btn = menu.parentElement.querySelector('[data-action="toggle-menu"]');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+}
+function toggleCardMenu(btn) {
+    const menu = btn.parentElement.querySelector('.card-menu');
+    if (!menu) return;
+    const open = !menu.classList.contains('flex');
+    closeCardMenus(open ? menu : null);
+    menu.classList.toggle('flex', open);
+    menu.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', String(open));
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (e) => {
+        if (!(e.target.closest && e.target.closest('[data-action="toggle-menu"]'))) closeCardMenus(null);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCardMenus(null); });
+}
+
 // 行程庫畫面的按鈕：index.html 的批次列、卡片勾選與卡片按鈕
 // BEGIN actions
 bindActions(document, {
@@ -543,6 +576,7 @@ bindActions(document, {
         'batch-download': () => downloadSelectedJson(),
         'batch-export': () => exportSelectedPdf(),
         'batch-delete': () => deleteSelectedItineraries(),
+        'toggle-menu': (el) => toggleCardMenu(el),
         'share': (el) => onCardAction('share', el),
         'download': (el) => onCardAction('download', el),
         'pdf': (el) => onCardAction('pdf', el),

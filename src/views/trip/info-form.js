@@ -5,7 +5,7 @@ import { recordStateAndSave, requireWritable } from './editor.js';
 import { getItineraryData, getWritableFileId, voyaSession } from '../../services/store.js';
 import { showToast } from '../../ui/toast.js';
 import { bindActions } from '../../ui/actions.js';
-import { THEME_PALETTES, THEME_LABELS, THEME_ALIASES } from '../../data/themes.js';
+import { THEME_PALETTES, THEME_SWATCH, THEME_LABELS, THEME_ALIASES } from '../../data/themes.js';
 import { DAYS_RANGE_MSG, NEW_DAY_TITLE, parseDays } from '../../data/new-trip.js';
 
 let editingInfo = null; // { fileId, ctx, initialTheme }
@@ -24,7 +24,7 @@ function updateThemeSwatch() {
     const swatch = document.getElementById('modal-info-theme-swatch');
     if (!select || !swatch) return;
     const palette = Object.prototype.hasOwnProperty.call(THEME_PALETTES, select.value) ? THEME_PALETTES[select.value] : null;
-    swatch.style.backgroundColor = palette ? palette.accent_primary : 'transparent';
+    swatch.style.backgroundColor = palette ? THEME_SWATCH[select.value] : 'transparent';
     swatch.classList.toggle('hidden', !palette);
 }
 
@@ -39,7 +39,7 @@ function fillThemeOptions(select, selectedKey) {
     for (const key of Object.keys(THEME_PALETTES)) {
         const opt = document.createElement('option');
         opt.value = key;
-        opt.textContent = `■ ${THEME_LABELS[key]}`;
+        opt.textContent = THEME_LABELS[key];
         opt.style.color = THEME_PALETTES[key].accent_primary;
         select.appendChild(opt);
     }

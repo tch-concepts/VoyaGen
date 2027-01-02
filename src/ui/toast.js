@@ -11,10 +11,10 @@ export function showToast(message, type = 'info', duration = 3000) {
     const toast = document.createElement('div');
     const bgClass = type === 'success' ? 'bg-slate-900 text-emerald-400 border-emerald-500/30'
         : type === 'error' ? 'bg-rose-900 text-rose-200 border-rose-500/30'
-        : 'bg-slate-900 text-indigo-300 border-indigo-500/30';
+        : 'bg-slate-900 toast-info-theme';
     const icon = type === 'success' ? 'fa-circle-check text-emerald-400'
         : type === 'error' ? 'fa-circle-exclamation text-rose-400'
-        : 'fa-circle-info text-indigo-400';
+        : 'fa-circle-info toast-info-theme';
 
     toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-xl backdrop-blur-md flex items-center gap-3 text-sm font-bold animate-fade-in transition-all z-50`;
     // 訊息可能含行程檔、Drive 回傳的文字，不能當 HTML。

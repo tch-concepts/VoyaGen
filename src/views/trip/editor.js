@@ -76,7 +76,7 @@ function toggleEditMode(forceState = null, rerender = true) {
     syncTransferToggle();
     if (btn) {
         btn.setAttribute('data-tooltip', editModeActive ? '離開編輯模式' : '進入編輯模式');
-        if (editModeActive) showToast('✏ 已開啟編輯模式', 'info');
+        if (editModeActive) showToast('已開啟編輯模式', 'info');
     }
 
     // 重繪當前行程檢視
@@ -181,7 +181,7 @@ function moveItemToDay(fromDayNumber, itemIndex, toDayNumber) {
     toDay.timeline.push(movedItem);
 
     recordStateAndSave(data);
-    showToast(`🚚 已移至 Day ${toDayNumber}`, 'success');
+    showToast(`已移至 Day ${toDayNumber}`, 'success');
 }
 
 /**
@@ -201,7 +201,7 @@ function deleteItem(dayNumber, itemIndex) {
 
     day.timeline.splice(itemIndex, 1);
     recordStateAndSave(data);
-    showToast('🗑 已刪除項目', 'info');
+    showToast('已刪除項目', 'success');
 }
 
 /**
@@ -272,13 +272,13 @@ function handleDropOnDay(event, targetDayNumber) {
 function handleItemDragOver(event) {
     event.preventDefault();
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.add('drop-theme');
     }
 }
 
 function handleItemDragLeave(event) {
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.remove('drop-theme');
     }
 }
 
@@ -287,7 +287,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
     event.preventDefault();
     event.stopPropagation();
     if (event.currentTarget && event.currentTarget.classList) {
-        event.currentTarget.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/30');
+        event.currentTarget.classList.remove('drop-theme');
     }
     if (!draggedItemInfo) return;
 
@@ -309,7 +309,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         unscheduleItem(moved);
 
         recordStateAndSave(data);
-        showToast('↕ 已調整順序', 'info');
+        showToast('已調整順序', 'success');
     } else {
         // 跨天拖曳並插入至指定位置 (Cross day insert to specific position)
         const fromDayObj = data.days[fromDay - 1];
@@ -323,7 +323,7 @@ function handleItemDropOnItem(event, targetDayNumber, targetItemIndex) {
         unscheduleItem(moved);
 
         recordStateAndSave(data);
-        showToast(`🚚 已移至 Day ${targetDayNumber}`, 'success');
+        showToast(`已移至 Day ${targetDayNumber}`, 'success');
     }
 }
 
@@ -350,7 +350,7 @@ function addDay() {
     // 異步切換至新天數視圖
     switchDay(newDayNum);
 
-    showToast(`✨ 已新增 Day ${newDayNum}`, 'success');
+    showToast(`已新增 Day ${newDayNum}`, 'success');
 }
 
 /**
@@ -391,7 +391,7 @@ function deleteDay(dayNumber, event = null) {
     if (!data || !data.days) return;
 
     if (data.days.length <= 1) {
-        showToast('⚠ 行程至少須保留 1 天', 'warning');
+        showToast('行程至少須保留 1 天', 'info');
         return;
     }
 
@@ -412,7 +412,7 @@ function deleteDay(dayNumber, event = null) {
     const nextDayNum = Math.min(Math.max(currentIdx + 1, 1), data.days.length);
     switchDay(nextDayNum);
 
-    showToast('🗑 已刪除該日', 'info');
+    showToast('已刪除該日', 'success');
 }
 
 /**
@@ -508,7 +508,7 @@ export const voyaUndoStack = {
         if (!previousState) return;
         renderItineraryData(previousState);
         undoHistory.updateButtonState();
-        showToast('已復原上一次修改', 'info');
+        showToast('已復原上一次修改', 'success');
         saveRestoredState(previousState, '復原');
     },
     // 重做：檢查、重畫、存檔都和復原相同
@@ -518,7 +518,7 @@ export const voyaUndoStack = {
         if (!nextState) return;
         renderItineraryData(nextState);
         undoHistory.updateButtonState();
-        showToast('已重做上一次修改', 'info');
+        showToast('已重做上一次修改', 'success');
         saveRestoredState(nextState, '重做');
     }
 };
@@ -567,7 +567,11 @@ bindActions(document, {
         'delete-day': (el, event) => { const day = positiveIntParam(el, 'day'); if (day !== null) voyaEditor.deleteDay(day, event); },
     },
     change: {
-        'toggle-edit-mode': (el) => voyaEditor.toggleEditMode(!!el.checked),
+        'toggle-edit-mode': (el) => {
+            const was = voyaEditor.isEditMode();
+            voyaEditor.toggleEditMode(!!el.checked);
+            if (was && !voyaEditor.isEditMode()) showToast('已關閉編輯模式', 'info');
+        },
         'move-item-to-day': (el) => { const p = itemParams(el); const to = parsePositiveInt(el.value); if (p && to !== null) voyaEditor.moveItemToDay(p.day, p.index, to); },
     },
 });

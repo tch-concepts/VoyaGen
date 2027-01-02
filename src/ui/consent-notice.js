@@ -19,8 +19,8 @@ export const CONSENT_NOTICE_HTML = `<div class="p-4 rounded-xl notice-brand text
 </div>`;
 
 // 「尚未授權」畫面 (登入後沒勾雲端硬碟、或讀 Drive 回 403 缺權限)
-export const SCOPE_MISSING_HTML = `<div class="border-2 border-dashed border-indigo-200 bg-indigo-50/50 rounded-2xl p-8 text-center col-span-full">
-    <div class="w-12 h-12 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto mb-3 text-lg">
+export const SCOPE_MISSING_HTML = `<div class="border-2 border-dashed panel-brand-soft rounded-2xl p-8 text-center col-span-full">
+    <div class="w-12 h-12 rounded-full icon-brand-soft flex items-center justify-center mx-auto mb-3 text-lg">
         <i class="fa-solid fa-lock"></i>
     </div>
     <h3 class="font-bold text-slate-800 text-base mb-1">${SCOPE_MISSING_TITLE}</h3>

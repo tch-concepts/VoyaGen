@@ -15,7 +15,7 @@ function stubEl() {
 // 存檔狀態按鈕：記下顯示的文字、隱藏與否、能不能點
 const statusClasses = new Set(['hidden']);
 const statusEl = {
-    textContent: '', disabled: true,
+    textContent: '', innerHTML: '', setAttribute() {}, disabled: true,
     classList: {
         toggle: (c, f) => { if (f === undefined ? !statusClasses.has(c) : f) statusClasses.add(c); else statusClasses.delete(c); },
         contains: c => statusClasses.has(c), add: c => statusClasses.add(c), remove: c => statusClasses.delete(c)
@@ -272,22 +272,22 @@ await test('存檔狀態文字：編輯模式才顯示；儲存中、已儲存�
     assert.ok(statusEl.classList.contains('hidden'), '非編輯模式不顯示');
     status.setSaveStatusVisible(true);
     assert.ok(!statusEl.classList.contains('hidden'));
-    assert.strictEqual(statusEl.textContent, '儲存中');
+    assert.strictEqual(statusEl.innerHTML.includes('>儲存中</span>'), true);
     assert.strictEqual(statusEl.disabled, true);
     release.resolve();
     await flush();
-    assert.strictEqual(statusEl.textContent, '已儲存');
+    assert.strictEqual(statusEl.innerHTML.includes('>已儲存</span>'), true);
     saver.submit({ n: 2 }, 'F');
     release.reject(new Error('x'));
     await flush();
-    assert.strictEqual(statusEl.textContent, '未儲存，按一下重試');
+    assert.strictEqual(statusEl.innerHTML.includes('>未儲存，按一下重試</span>'), true);
     assert.strictEqual(statusEl.disabled, false);
     // 點了重試
     for (const fn of listeners.click || []) fn({ target: { nodeType: 1, closest: () => ({ getAttribute: () => 'retry-save', parentElement: null }), getAttribute: () => 'retry-save' }, stopPropagation() {} });
     assert.strictEqual(saver.getState().state, 'saving');
     release.resolve();
     await flush();
-    assert.strictEqual(statusEl.textContent, '已儲存');
+    assert.strictEqual(statusEl.innerHTML.includes('>已儲存</span>'), true);
     saver.clear();
     assert.ok(statusEl.classList.contains('hidden'), '清空後隱藏');
 });

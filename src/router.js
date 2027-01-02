@@ -59,9 +59,9 @@ export function navigateTo(routeName) {
     // 若非行程檢視頁，重置主題
     if (targetRoute !== 'viewer') {
         applyTheme({
-            accent_primary: '#0284c7',
-            accent_gradient_from: '#0284c7',
-            accent_gradient_to: '#06b6d4',
+            accent_primary: '#4f46e5',
+            accent_gradient_from: '#4f46e5',
+            accent_gradient_to: '#3730a3',
             banner_image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2000&q=80',
             banner_position: 'center',
             banner_overlay: 'rgba(15, 23, 42, 0.45)',
@@ -82,10 +82,10 @@ export function navigateTo(routeName) {
     // 更新導覽列 Active 狀態
     document.querySelectorAll('.nav-link').forEach(link => {
         if (link.getAttribute('data-route') === targetRoute) {
-            link.classList.add('text-indigo-600', 'bg-indigo-50/80', 'font-bold');
+            link.classList.add('nav-active-brand', 'font-bold');
             link.classList.remove('text-slate-600', 'hover:bg-slate-100/80');
         } else {
-            link.classList.remove('text-indigo-600', 'bg-indigo-50/80', 'font-bold');
+            link.classList.remove('nav-active-brand', 'font-bold');
             link.classList.add('text-slate-600', 'hover:bg-slate-100/80');
         }
     });
