@@ -635,3 +635,13 @@ details summary::-webkit-details-marker { display: none; }
 /* 編輯模式：滑過項目卡片時顯示主題色外框 (outline 不影響卡片大小與版面)；卡片 (已是 relative) 浮到最上層，外框才不會被下一張卡片蓋住 */
 .edit-card:hover { outline: 2px solid var(--color-accent-primary); outline-offset: -2px; border-radius: 0.5rem; z-index: 10; }
 #transfer-toggle:disabled ~ * { cursor: not-allowed; }
+
+/* 品牌色 (不跟行程主題的頁面：關於頁、行程庫未登入、登入卡片、授權提醒) */
+.btn-brand { background-color: #0b1532; color: #ffffff; }
+.btn-brand:hover { background-color: #1a2a4f; }
+.btn-brand-outline { background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+.btn-brand-outline:hover { background-color: #f8fafc; border-color: #94a3b8; }
+.notice-brand { background-color: #ffffff; border: 2px solid #4f46e5; }
+.notice-brand-icon { color: #4f46e5; }
+.notice-brand-title { color: #1e1b4b; }
+.notice-brand-text { color: #3730a3; }

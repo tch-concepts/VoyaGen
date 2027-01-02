@@ -1,4 +1,5 @@
-﻿import assert from 'assert';
+import assert from 'assert';
+import fs from 'fs';
 import { THEME_PALETTES, THEME_LABELS, THEME_ALIASES, DESIGNER_PALETTES } from '../src/data/themes.js';
 
 console.log('測試主題調色盤 (themes)...\n');
@@ -63,5 +64,19 @@ for (const k of keys) {
         console.log('   ' + nums.join(' | '));
     });
 }
+check('品牌色 (不跟主題的頁面) 對比 >= 4.5', () => {
+    const css = fs.readFileSync(new URL('../assets/css/theme.css', import.meta.url), 'utf8');
+    const get = (sel, prop) => {
+        const m = css.match(new RegExp('\\' + sel + '\\s*\\{[^}]*?(?:^|[\\s;])' + prop + ':\\s*(#[0-9a-fA-F]{6})'));
+        assert.ok(m, `${sel} ${prop}`);
+        return m[1];
+    };
+    min('btn-brand', get('.btn-brand', 'color'), get('.btn-brand', 'background-color'), 'btn');
+    min('btn-brand:hover', '#ffffff', get('.btn-brand:hover', 'background-color'), 'btn hover');
+    min('outline', get('.btn-brand-outline', 'color'), get('.btn-brand-outline', 'background-color'), 'outline');
+    min('notice title', get('.notice-brand-title', 'color'), get('.notice-brand', 'background-color'), 'title');
+    min('notice text', get('.notice-brand-text', 'color'), get('.notice-brand', 'background-color'), 'text');
+    min('notice icon', get('.notice-brand-icon', 'color'), get('.notice-brand', 'background-color'), 'icon');
+});
 if (failed) { console.error(`\n${failed} 項失敗`); process.exit(1); }
 console.log('\n全部通過');
