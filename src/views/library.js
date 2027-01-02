@@ -15,6 +15,7 @@ import { exportItineraryToPdf } from './trip/print.js';
 import { bindActions } from '../ui/actions.js';
 import { registerUiHooks } from '../services/ui-hooks.js';
 import { CONSENT_NOTICE_HTML, SCOPE_MISSING_HTML } from '../ui/consent-notice.js';
+import { LOGIN_TITLE, loginBlockHtml } from '../ui/login-block.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {
@@ -202,14 +203,7 @@ export async function renderDashboard() {
                 <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-4 text-xl">
                     <i class="fa-solid fa-cloud-arrow-up"></i>
                 </div>
-                <h3 class="font-black text-slate-900 text-2xl mb-2">${voyaSafe.escapeHtml(voyaAuth.loginMsg('尚未連結 Google Drive 帳號'))}</h3>
-                <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">登入 Google 帳號授權後，系統將為您建立專屬行程雲端資料夾，並列出所有行程。</p>
-                
-                <div class="mb-6">${CONSENT_NOTICE_HTML}</div>
-
-                <button data-action="auth-login" class="bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-md">
-                    立即登入 Google 帳號
-                </button>
+                ${loginBlockHtml(voyaSafe.escapeHtml(voyaAuth.loginMsg(LOGIN_TITLE)))}
             </div>
         `;
         dropSignedInControls(); // 卡片已經拿掉：勾選計數歸零、批次鍵停用、分享選單關掉
@@ -319,8 +313,8 @@ export async function renderDashboard() {
                 <h3 class="font-bold text-slate-800 text-base mb-1">${isAuthError ? 'Google Drive 授權已過期或失效' : '讀取雲端資料夾失敗'}</h3>
                 <p class="text-xs text-slate-500 max-w-md mx-auto mb-2">${isAuthError ? '請點擊下方按鈕重新完成 Google 帳號授權連線。' : voyaSafe.escapeHtml(err.message)}</p>
                 <div class="mb-4">${CONSENT_NOTICE_HTML}</div>
-                <button data-action="auth-login" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
-                    <svg class="w-4 h-4 inline-block mr-1.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+                <button data-action="auth-login" class="btn-brand text-xs font-bold px-5 py-2.5 rounded-xl transition-all shadow-sm">
+                    <svg class="w-5 h-5 inline-block mr-1.5 align-middle rounded-full bg-white p-0.5" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
                     重新連結 Google 帳號
                 </button>
             </div>

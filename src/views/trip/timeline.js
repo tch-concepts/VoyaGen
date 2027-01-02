@@ -4,7 +4,8 @@ import { formatDayLabel } from '../../data/itinerary.js';
 import { formatDurationText, formatTimeText, timeState } from '../../data/time.js';
 import { voyaEditor } from './editor.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
-import { bindActions, itemParams } from '../../ui/actions.js';
+import { bindActions, itemParams, parsePositiveInt } from '../../ui/actions.js';
+import { hasPrevDay, hasNextDay, showDayNav, parseDayInput } from '../../data/day-nav.js';
 
 // 編輯模式下，可以點的文字後面加的淡色鉛筆圖示
 const EDIT_PENCIL_HTML = '<i class="edit-pencil fa-solid fa-pen text-xs opacity-40 ml-2"></i>';
@@ -141,6 +142,34 @@ export function renderItemHtml(item, colorTheme = '', dayNum = null, itemIdx = n
     `;
 }
 
+// 每天內容最下方的換天列：上一天、天數輸入框、下一天 (只有 1 天時不顯示)
+function renderDayNavHtml(dayNum, total) {
+    if (!showDayNav(total)) return '';
+    const btnClass = 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl px-3 h-9 text-xs font-bold shadow-sm transition-all cursor-pointer whitespace-nowrap';
+    const prev = hasPrevDay(dayNum, total)
+        ? `<button type="button" ${voyaSafe.actionAttrs('day-nav-step', { delta: -1 })} class="${btnClass}" aria-label="上一天">‹ 上一天</button>`
+        : '';
+    const next = hasNextDay(dayNum, total)
+        ? `<button type="button" ${voyaSafe.actionAttrs('day-nav-step', { delta: 1 })} class="${btnClass}" aria-label="下一天">下一天 ›</button>`
+        : '';
+    return `
+        <div class="mt-8 pt-4 border-t border-slate-100 grid grid-cols-[1fr_auto_1fr] items-center gap-2 print:hidden">
+            <div class="justify-self-start">${prev}</div>
+            <div class="flex items-center gap-1 text-xs font-bold text-slate-600 whitespace-nowrap">
+                <input type="text" inputmode="numeric" value="${dayNum}" ${voyaSafe.actionAttrs('day-nav-input', { current: dayNum })} class="w-10 h-9 text-center text-xs font-bold border border-slate-200 rounded-xl bg-white" aria-label="輸入天數">
+                <span>/ ${total}</span>
+            </div>
+            <div class="justify-self-end">${next}</div>
+        </div>
+    `;
+}
+
+// 換到指定天數並捲回最上方 (行程標題)
+function goToDay(dayNum) {
+    switchDay(dayNum);
+    const title = document.getElementById('trip-title');
+    if (title && typeof title.scrollIntoView === 'function') title.scrollIntoView({ block: 'start' });
+}
 // 切換天數
 export function switchDay(dayNum) {
     // dayNum 會進 id 和事件程式，只收正整數
@@ -184,6 +213,8 @@ export function switchDay(dayNum) {
             </div>
         `;
     }
+
+    timelineHtml += renderDayNavHtml(dayNum, days.length);
 
     // 編輯模式：當日標題可以點 (開當日視窗)
     const dayTitleAttrs = voyaEditor.isEditMode() ? voyaSafe.actionAttrs('edit-day-title', { day: dayNum }) : '';
@@ -234,6 +265,20 @@ export function toggleTransfers() {
 bindActions(document, {
     click: {
         'timeline-item': (el, event) => voyaEditor.handleItemCardClick(el, event),
+        'day-nav-step': (el) => {
+            const cur = parsePositiveInt(localStorage.getItem('selectedDay')) || 1;
+            const delta = el.getAttribute('data-delta') === '-1' ? -1 : 1;
+            goToDay(cur + delta);
+        },
+    },
+    change: {
+        'day-nav-input': (el) => {
+            const total = ((itineraryData && itineraryData.days) || []).length;
+            const cur = parsePositiveInt(el.getAttribute('data-current'));
+            const target = parseDayInput(el.value, total);
+            if (target === null || target === cur) { el.value = cur; return; }
+            goToDay(target);
+        },
     },
     dragstart: {
         'timeline-item': (el, event) => { const p = itemParams(el); if (p) voyaEditor.handleDragStart(event, p.day, p.index); },
