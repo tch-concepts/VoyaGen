@@ -729,7 +729,7 @@ function updateDayFade() {
         sidebar.dataset.fadeBound = '1';
         sidebar.addEventListener('scroll', updateDayFade, { passive: true });
         window.addEventListener('resize', updateDayFade);
-        if (typeof ResizeObserver === 'function') new ResizeObserver(updateDayFade).observe(sidebar); // 畫面從隱藏變可見時重算
+        if (typeof window.ResizeObserver === 'function') new window.ResizeObserver(updateDayFade).observe(sidebar); // 畫面從隱藏變可見時重算
     }
 }
 // 權限與複製工具
