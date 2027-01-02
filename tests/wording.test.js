@@ -31,25 +31,25 @@ const has = (src, s) => assert.ok(src.includes(s), `應有：${s}`);
 const lacks = (src, s) => assert.ok(!src.includes(s), `不應有：${s}`);
 
 test('提示精簡版', () => {
-    has(library, "'🎉 已下載行程檔'"); has(trip, "'🎉 已下載行程檔'");
-    has(editor, "'✏ 已開啟編輯模式'"); has(editor, "'🗑 已刪除項目'"); has(editor, "'↕ 已調整順序'");
-    has(itemForm, "'✅ 已更新項目'");
-    has(editor, '`🚚 已移至 Day ${toDayNumber}`'); has(editor, '`🚚 已移至 Day ${targetDayNumber}`');
-    has(editor, '`✨ 已新增 Day ${newDayNum}`'); has(editor, "'🗑 已刪除該日'"); has(editor, "'⚠ 行程至少須保留 1 天'");
-    has(importJs, '`🎉 已上傳 ${successCount}/${total} 個行程`');
+    has(library, "'已下載行程檔'"); has(trip, "'已下載行程檔'");
+    has(editor, "'已開啟編輯模式'"); has(editor, "'已關閉編輯模式'"); has(editor, "showToast('已刪除項目', 'success')"); has(editor, "showToast('已調整順序', 'success')");
+    has(itemForm, "'已更新項目'");
+    has(editor, '`已移至 Day ${toDayNumber}`'); has(editor, '`已移至 Day ${targetDayNumber}`');
+    has(editor, '`已新增 Day ${newDayNum}`'); has(editor, "showToast('已刪除該日', 'success')"); has(editor, "showToast('行程至少須保留 1 天', 'info')");
+    has(importJs, '`已上傳 ${successCount}/${total} 個行程`');
     for (const old of ['下載成功', '景點已刪除', '已調整景點卡片順序', '景點內容已更新', '已將景點移至', '最少需保留', '已刪除天數', '成功完成', '已開啟手動編輯模式']) {
         for (const src of [editor, library, trip, importJs, itemForm]) lacks(src, old);
     }
 });
 
 test('垃圾桶還原那句保留不動', () => {
-    has(library, '🎉 ${summary}可從 Google Drive 垃圾桶還原。');
+    has(library, '`${summary}可從 Google Drive 垃圾桶還原。');
 });
 
 test('已確認的字句：不加句號的短句', () => {
     has(infoForm, "showToast('請輸入標題', 'error')"); has(dayForm, "showToast('請輸入標題', 'error')");
     has(read('src/data/new-trip.js'), "'天數須介於 1 至 60 天'"); has(create, 'showToast(DAYS_RANGE_MSG'); has(importJs, "showToast('已複製', 'success'");
-    has(editor, "showToast('已復原上一次修改', 'info')"); has(editor, "showToast('已重做上一次修改', 'info')");
+    has(editor, "showToast('已復原上一次修改', 'success')"); has(editor, "showToast('已重做上一次修改', 'success')");
     has(dayForm, "showToast('已更新標題', 'success')"); has(infoForm, "showToast('已更新行程資訊', 'success')");
     for (const old of ['請輸入標題。', '天數須介於 1 至 30 天。', '天數須介於 1 至 30 天', "'已複製。'", '標題已更新。', '行程資訊已更新。', '已復原上一次修改。', '已重做上一次修改。']) {
         for (const src of [create, importJs, infoForm, dayForm, editor]) lacks(src, old);
@@ -84,6 +84,24 @@ test('項目視窗字句：照擁有者核准的用語，不留舊字句', () =>
     has(itemForm, 'placeholder="例如：建議提前預訂門票"'); has(itemForm, 'placeholder="標題"'); has(itemForm, 'placeholder="內容"');
     has(editor, "'此項目'}」嗎？"); has(editor, '及其中所有項目嗎？');
     lacks(editor, '景點簡介'); lacks(editor, '所有景點');
+});
+test('通知：交通開關、批次下載字句，進行中通知用「…」', () => {
+    const timeline = read('src/views/trip/timeline.js');
+    has(timeline, "on ? '已顯示交通' : '已隱藏交通'");
+    has(library, '成功 ${successCount} 個，失敗 ${total - successCount} 個。');
+    lacks(library, '批次下載：成功 ${successCount} 個，沒成功');
+    for (const src of [library, importJs]) lacks(src, '...`, \'info\', 0');
+    lacks(library, "'正在下載行程 YAML 檔案...'");
+});
+
+test('所有 showToast 字串不含 emoji', () => {
+    const files = ['src/views/library.js', 'src/views/import.js', 'src/views/create.js', 'src/views/trip/editor.js', 'src/views/trip/item-form.js',
+        'src/views/trip/trip.js', 'src/views/trip/info-form.js', 'src/views/trip/day-form.js', 'src/views/trip/timeline.js', 'src/views/trip/print.js', 'src/views/trip/save-status.js'];
+    const emoji = /\p{Extended_Pictographic}/u;
+    for (const f of files) {
+        const src = read(f);
+        for (const m of src.matchAll(/showToast\(([^\n]*)/g)) assert.ok(!emoji.test(m[1]), `${f} 的 showToast 含 emoji：${m[1]}`);
+    }
 });
 if (failed > 0) {
     console.error(`\n❌ ${failed} 個測試案例未通過。`);

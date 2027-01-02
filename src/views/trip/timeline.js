@@ -3,6 +3,7 @@ import { toPositiveInt } from '../../data/validate.js';
 import { formatDayLabel } from '../../data/itinerary.js';
 import { formatDurationText, formatTimeText, timeState } from '../../data/time.js';
 import { voyaEditor } from './editor.js';
+import { showToast } from '../../ui/toast.js';
 import { getItineraryData, itineraryData } from '../../services/store.js';
 import { bindActions, itemParams, parsePositiveInt } from '../../ui/actions.js';
 import { hasPrevDay, hasNextDay, showDayNav, parseDayInput } from '../../data/day-nav.js';
@@ -273,7 +274,9 @@ function applyTransferVisibility(on) {
 export function toggleTransfers() {
     const el = document.getElementById('transfer-toggle');
     if (!el || el.disabled) return;
-    applyTransferToggle(el.getAttribute('aria-pressed') !== 'true');
+    const on = el.getAttribute('aria-pressed') !== 'true';
+    applyTransferToggle(on);
+    showToast(on ? '已顯示交通' : '已隱藏交通', 'info');
 }
 // 編輯模式下時間軸項目的拖曳 (項目放開在另一個項目上，換位置)，以及點卡片開編輯視窗
 // BEGIN actions

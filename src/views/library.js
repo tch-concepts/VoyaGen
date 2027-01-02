@@ -393,7 +393,7 @@ export async function deleteSelectedItineraries() {
     const token = ctx.login;
     if (!token) return;
 
-    showToast(`正在將 ${checkedBoxes.length} 個行程移至垃圾桶...`, 'info', 5000);
+    showToast(`正在將 ${checkedBoxes.length} 個行程移至垃圾桶…`, 'info', 5000);
 
     // 逐筆檢查回應，分開計算成功與失敗的筆數
     let trashedCount = 0;
@@ -414,7 +414,7 @@ export async function deleteSelectedItineraries() {
     // 固定顯示兩個數字；沒成功的可能是失敗，也可能是伺服器已處理但沒回應，所以請使用者重新整理確認
     const summary = `移至垃圾桶：成功 ${trashedCount} 個，沒成功 ${failedCount} 個。`;
     if (failedCount === 0) {
-        showToast(`🎉 ${summary}可從 Google Drive 垃圾桶還原。`, 'success', 5000);
+        showToast(`${summary}可從 Google Drive 垃圾桶還原。`, 'success', 5000);
     } else {
         showToast(`${summary}請重新整理行程庫確認。`, 'error', 8000);
     }
@@ -445,12 +445,12 @@ function getCardName(cb, fallback) {
 
 // 下載單個行程檔案至本地 (匯出 YAML)
 async function downloadJsonFromDashboard(fileId, fileName) {
-    const toast = showToast('正在下載行程 YAML 檔案...', 'info', 0);
+    const toast = showToast('正在下載行程 YAML 檔案…', 'info', 0);
     try {
         const data = await fetchItineraryFromDrive(fileId);
         triggerYamlDownload(data, fileName);
         toast.remove();
-        showToast('🎉 已下載行程檔', 'success');
+        showToast('已下載行程檔', 'success');
     } catch (err) {
         toast.remove();
         console.error(err);
@@ -460,7 +460,7 @@ async function downloadJsonFromDashboard(fileId, fileName) {
 
 // 匯出單個 PDF
 async function exportPdfFromDashboard(fileId) {
-    const toast = showToast('正在下載行程內容以準備列印...', 'info', 0);
+    const toast = showToast('正在下載行程內容以準備列印…', 'info', 0);
     try {
         const data = await fetchItineraryFromDrive(fileId);
         toast.remove();
@@ -478,7 +478,7 @@ export async function downloadSelectedJson() {
     if (checkboxes.length === 0) return;
 
     const total = checkboxes.length;
-    const progressToast = showToast(`正在準備批次下載 ${total} 個行程...`, 'info', 0);
+    const progressToast = showToast(`正在準備批次下載 ${total} 個行程…`, 'info', 0);
 
     let successCount = 0;
     for (let i = 0; i < total; i++) {
@@ -487,7 +487,7 @@ export async function downloadSelectedJson() {
         const name = getCardName(cb, `itinerary-${i + 1}`);
 
         if (progressToast) {
-            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 下載中：${name}...`;
+            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 下載中：${name}…`;
         }
 
         try {
@@ -502,7 +502,7 @@ export async function downloadSelectedJson() {
     }
 
     if (progressToast) progressToast.remove();
-    showToast(`批次下載：成功 ${successCount} 個，沒成功 ${total - successCount} 個。`, successCount === total ? 'success' : 'error');
+    showToast(`批次下載：成功 ${successCount} 個，失敗 ${total - successCount} 個。`, successCount === total ? 'success' : 'error');
 }
 
 // 批次匯出所選 PDF (每個行程彈出獨立 PDF 視窗)
@@ -511,7 +511,7 @@ export async function exportSelectedPdf() {
     if (checkboxes.length === 0) return;
 
     const total = checkboxes.length;
-    const progressToast = showToast(`正在準備批次匯出 ${total} 個行程 PDF...`, 'info', 0);
+    const progressToast = showToast(`正在準備批次匯出 ${total} 個行程 PDF…`, 'info', 0);
 
     const itineraries = [];
     
@@ -522,7 +522,7 @@ export async function exportSelectedPdf() {
         const rawName = getCardName(cb, `itinerary-${i + 1}`);
 
         if (progressToast) {
-            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 載入行程資料：${rawName}...`;
+            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 載入行程資料：${rawName}…`;
         }
 
         try {

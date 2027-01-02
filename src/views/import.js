@@ -128,7 +128,7 @@ export async function uploadLocalJsonFile(fileInput) {
         return;
     }
 
-    const progressToast = showToast(`正在準備上傳 ${total} 個行程...`, 'info', 0);
+    const progressToast = showToast(`正在準備上傳 ${total} 個行程…`, 'info', 0);
     let openedSingle = false;
 
     for (let i = 0; i < total; i++) {
@@ -141,7 +141,7 @@ export async function uploadLocalJsonFile(fileInput) {
         const fileName = file.name;
 
         if (progressToast) {
-            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 上傳中：${fileName}...`;
+            progressToast.querySelector('span').innerText = `[${i + 1}/${total}] 上傳中：${fileName}…`;
         }
 
         try {
@@ -168,7 +168,7 @@ export async function uploadLocalJsonFile(fileInput) {
     if (progressToast) progressToast.remove();
 
     if (successCount > 0 && !openedSingle) {
-        showToast(`🎉 已上傳 ${successCount}/${total} 個行程`, 'success', 3500);
+        showToast(`已上傳 ${successCount}/${total} 個行程`, 'success', 3500);
         await renderDashboard();
     }
 
