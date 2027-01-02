@@ -691,3 +691,7 @@ details summary::-webkit-details-marker { display: none; }
     body:has(.edit-actions > :not(.hidden)) { padding-bottom: 5rem; }
     body:has(.edit-actions > :not(.hidden)) #toast-container { bottom: 5rem; }
 }
+
+/* 標題區右上角的動作鈕：提示往下彈 (上方被標題區裁切) */
+#trip-actions [data-tooltip]::before { bottom: auto; top: 100%; border-color: transparent transparent rgba(15, 23, 42, 0.92) transparent; }
+#trip-actions [data-tooltip]::after { bottom: auto; top: calc(100% + 7px); }
