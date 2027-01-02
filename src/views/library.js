@@ -15,6 +15,7 @@ import { exportItineraryToPdf } from './trip/print.js';
 import { bindActions } from '../ui/actions.js';
 import { registerUiHooks } from '../services/ui-hooks.js';
 import { CONSENT_NOTICE_HTML, SCOPE_MISSING_HTML } from '../ui/consent-notice.js';
+import { LOGIN_TITLE, loginBlockHtml } from '../ui/login-block.js';
 
 // 已分享的行程：小選單讓人選「複製連結」或「停止分享」
 function openSharedMenu(anchor, fileId, done) {
@@ -202,14 +203,7 @@ export async function renderDashboard() {
                 <div class="w-14 h-14 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto mb-4 text-xl">
                     <i class="fa-solid fa-cloud-arrow-up"></i>
                 </div>
-                <h3 class="font-black text-slate-900 text-2xl mb-2">${voyaSafe.escapeHtml(voyaAuth.loginMsg('尚未連結 Google Drive 帳號'))}</h3>
-                <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">登入 Google 帳號授權後，系統將為您建立專屬行程雲端資料夾，並列出所有行程。</p>
-                
-                <div class="mb-6">${CONSENT_NOTICE_HTML}</div>
-
-                <button data-action="auth-login" class="btn-brand text-sm font-bold px-6 py-3 rounded-xl transition-all shadow-md">
-                    立即登入 Google 帳號
-                </button>
+                ${loginBlockHtml(voyaSafe.escapeHtml(voyaAuth.loginMsg(LOGIN_TITLE)))}
             </div>
         `;
         dropSignedInControls(); // 卡片已經拿掉：勾選計數歸零、批次鍵停用、分享選單關掉
